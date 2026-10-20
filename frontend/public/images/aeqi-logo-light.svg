@@ -1,0 +1,19 @@
+<svg viewBox="0 0 240 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <g transform="translate(10, 5) scale(0.125)">
+    <path
+      d="M511.5 331.5L707 439L511.5 555.5L316 439Z"
+      stroke="#141210"
+      stroke-width="43"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M316 538L511.5 655L707 538"
+      stroke="#141210"
+      stroke-width="43"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </g>
+  <text x="80" y="41" fill="#141210" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="34" letter-spacing="-0.03em">aeqi</text>
+</svg>

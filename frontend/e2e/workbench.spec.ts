@@ -1,19 +1,19 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test.describe("ClauseGuard Workbench E2E & Visual Verification", () => {
+test.describe("Aeqi Workbench E2E & Visual Verification", () => {
   test.beforeEach(async ({ page }) => {
     page.on("console", (msg) => console.log("BROWSER LOG:", msg.type(), msg.text()));
     page.on("pageerror", (err) => console.log("BROWSER ERROR:", err.message));
     page.on("request", (req) => console.log("REQ:", req.method(), req.url()));
     page.on("response", (res) => console.log("RES:", res.status(), res.url()));
     // Set viewport or default
-    await page.goto("/");
+    await page.goto("/app");
   });
 
   test("Home screen accessibility and visual presentation", async ({ page }) => {
     // Verify wordmark and theme toggle
-    await expect(page.getByText("ClauseGuard", { exact: true })).toBeVisible();
+    await expect(page.getByText("Aeqi", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("heading", {
         name: "Review contracts for tampering, contradictions and key terms",
@@ -44,18 +44,18 @@ test.describe("ClauseGuard Workbench E2E & Visual Verification", () => {
     await page.getByText("Clean Contract").click();
 
     // Wait for redirection to document report
-    await page.waitForURL(/\/documents\/.+/);
+    await page.waitForURL(/\/app\/documents\/.+/);
 
     // Wait for processing to complete and summary card to appear
     await expect(page.getByTestId("risk-badge")).toBeVisible({ timeout: 25000 });
     await expect(page.getByTestId("risk-badge")).toContainText("LOW");
 
-    // Return to home
-    await page.goto("/");
+    // Return to workbench home
+    await page.goto("/app");
 
     // 2. Upload Amount & Date Discrepancy Sample
     await page.getByText("Amount & Date Discrepancy").click();
-    await page.waitForURL(/\/documents\/.+/);
+    await page.waitForURL(/\/app\/documents\/.+/);
 
     // Wait for analysis completion
     await expect(page.getByTestId("risk-badge")).toBeVisible({ timeout: 25000 });
@@ -127,12 +127,25 @@ test.describe("ClauseGuard Workbench E2E & Visual Verification", () => {
       timeout: 15000,
     });
 
-    // Return to home
-    await page.goto("/");
+    // Return to workbench home
+    await page.goto("/app");
 
-    // 5. Upload Edited PDF Sample
+    // 5. Test Duplicate PDF Upload Handling
+    await page.getByText("Amount & Date Discrepancy").click();
+    // Re-uploading an identical file triggers deduplicated: true
+    // Assert user-friendly notice and link are rendered
+    await expect(page.getByText("You already uploaded this file")).toBeVisible({ timeout: 10000 });
+    const viewDocLink = page.getByRole("link", { name: /view existing document/i });
+    await expect(viewDocLink).toBeVisible();
+    await viewDocLink.click();
+    await page.waitForURL(/\/app\/documents\/.+/);
+
+    // Return to workbench home
+    await page.goto("/app");
+
+    // 6. Upload Edited PDF Sample
     await page.getByText("Edited PDF Contract").click();
-    await page.waitForURL(/\/documents\/.+/);
+    await page.waitForURL(/\/app\/documents\/.+/);
     await expect(page.getByTestId("risk-badge")).toBeVisible({ timeout: 25000 });
 
     // Assert High band and revision / edit finding
@@ -141,7 +154,7 @@ test.describe("ClauseGuard Workbench E2E & Visual Verification", () => {
       page.getByText("Post-creation revision or alteration").first()
     ).toBeVisible();
 
-    // 6. Delete document workflow
+    // 7. Delete document workflow
     await page.getByRole("button", { name: /Delete/i }).first().click();
     await expect(page.getByText("Delete document")).toBeVisible();
     await Promise.all([
@@ -149,7 +162,7 @@ test.describe("ClauseGuard Workbench E2E & Visual Verification", () => {
       page.getByTestId("confirm-delete-btn").click(),
     ]);
 
-    // Assert returned to home
-    await expect(page).toHaveURL("/");
+    // Assert returned to workbench home
+    await expect(page).toHaveURL("/app");
   });
 });

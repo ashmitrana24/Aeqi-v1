@@ -229,7 +229,7 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
     try {
       await api.deleteDocument(docId);
       queryClient.invalidateQueries({ queryKey: ["documents"] });
-      router.push("/");
+      router.push("/app");
     } catch {
       setIsDeleting(false);
     }
@@ -293,7 +293,7 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
         </p>
         <div className="mt-6">
           <Link
-            href="/"
+            href="/app"
             className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-medium text-white hover:opacity-90"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -319,7 +319,7 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
       <div className="sticky top-14 z-20 flex h-13 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 sm:px-6">
         <div className="flex items-center gap-3 truncate">
           <Link
-            href="/"
+            href="/app"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             aria-label="Back to document list"
           >

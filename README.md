@@ -50,12 +50,12 @@ legal-doc/
     ├── package.json               # Next.js 16, Tailwind CSS v4, TanStack Query, react-pdf
     ├── Dockerfile                 # Multi-stage production container build
     ├── README.md                  # Frontend architecture, components, and workflows
-    ├── public/                    # Bundled PDF worker and synthetic contract samples
+    ├── public/                    # Bundled PDF worker, marketing assets, and synthetic contract samples
     ├── src/
-    │   ├── app/                   # Next.js App Router (Homepage and Document Report)
-    │   ├── components/            # UI components (Workbench, PDF Viewer, Stepper, Tabs)
-    │   └── lib/                   # API client, OpenAPI types, and PDF coordinate math
-    ├── tests/                     # Vitest unit test suite (18 tests)
+    │   ├── app/                   # Next.js App Router (Landing, Auth, Workbench & Reports)
+    │   ├── components/            # UI components (Workbench, Landing, PDF Viewer, Stepper, Tabs)
+    │   └── lib/                   # API client, OpenAPI types, constants, and PDF coordinate math
+    ├── tests/                     # Vitest unit test suite (33 tests across 6 suites)
     └── e2e/                       # Playwright end-to-end and Axe accessibility tests
 ```
 
@@ -267,16 +267,19 @@ A polished contract integrity review workbench built with Next.js 16 (App Router
 
 ---
 
-## Web App
+## Web App & Review Workbench
 
 ### Visual Gallery
 
 | View | Light Theme | Dark Theme |
 | :--- | :--- | :--- |
+| **Marketing Landing (Desktop)** | ![Landing Desktop Light](docs/screenshots/landing-desktop-light.png) | — |
 | **Workbench (Desktop)** | ![Report Desktop Light](docs/screenshots/home-desktop-light.png) | ![Report Desktop Dark](docs/screenshots/home-desktop-dark.png) |
 | **Contract Report (Desktop)** | ![Report Desktop Light](docs/screenshots/report-desktop-light.png) | ![Report Desktop Dark](docs/screenshots/report-desktop-dark.png) |
-| **Mobile Home (375px)** | ![Home Mobile Light](docs/screenshots/home-mobile-light.png) | ![Home Mobile Dark](docs/screenshots/home-mobile-dark.png) |
-| **Mobile Report (375px)** | ![Report Mobile Light](docs/screenshots/report-mobile-light.png) | ![Report Mobile Dark](docs/screenshots/report-mobile-dark.png) |
+| **Mobile Home (390px)** | ![Home Mobile Light](docs/screenshots/home-mobile-light.png) | ![Home Mobile Dark](docs/screenshots/home-mobile-dark.png) |
+| **Mobile Report (390px)** | ![Report Mobile Light](docs/screenshots/report-mobile-light.png) | ![Report Mobile Dark](docs/screenshots/report-mobile-dark.png) |
+
+Detailed architectural decision records for the unified Next.js application, authentication integration, and proxy routing are documented in [DECISIONS.md (D-51 through D-56)](file:///c:/Users/Loq/Desktop/Projects/legal-doc/DECISIONS.md#architectural-decisions-and-rationale-module-9-unified-frontend--auth-integration).
 
 ---
 

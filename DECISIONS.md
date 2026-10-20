@@ -459,5 +459,76 @@
   4. Legacy Document Migration: Added `python -m clauseguard.auth.claim_legacy --email <target>` CLI allowing organizations to migrate documents created prior to authentication into an identified account.
 - **Impact**: Secure, frictionless onboarding across all environments with complete auditability.
 
+---
+
+# Architectural Decisions and Rationale (Module 9: Unified Frontend & Auth Integration)
+
+## D-51: Unified Next.js Route Architecture & Workbench App Shell Separation
+- **Context**: The repository contained a standalone review workbench in `frontend/` alongside an independently designed marketing and auth frontend in `landing-import/`. Having disconnected entry points created routing ambiguities, duplicated design systems, and lacked an authenticated application shell.
+- **Decision**: Merged the marketing landing page and auth flows into the host Next.js application:
+  1. Root `/` serves the public marketing landing page, legal privacy policy (`/privacy`), and terms of service (`/terms`).
+  2. The review workbench was moved from `/` to `/app`, and report views moved to `/app/documents/[id]`.
+  3. Created an isolated App Shell layout (`frontend/src/app/app/layout.tsx`) wrapping workbench pages with session awareness, unverified email banners, theme toggling, and user menu controls.
+  4. Authentication entry points unified under `/login` (supporting tabbed login/signup), `/verify-email`, `/forgot-password`, `/reset-password`, and `/app/settings`.
+- **Impact**: Clean single-application architecture with clear separation between public marketing and protected workbench spaces.
+
+---
+
+## D-52: First-Party Proxy Rewrites, Origin Preservation & CSRF Double-Submit
+- **Context**: The backend enforces strict HTTP-only cookies (`cg_session`, `cg_csrf`), double-submit CSRF headers (`X-CSRF-Token`), and origin verification against `CORS_ALLOWED_ORIGINS`. Storing session tokens in browser `localStorage` introduces XSS token-exfiltration vulnerabilities.
+- **Decision**:
+  1. Configured Next.js proxy rewrites in `next.config.ts`: `/api/:path*` forwards to `${INTERNAL_API_URL || "http://localhost:8000"}/:path*`.
+  2. Preserved the incoming `Origin` header (`http://localhost:3000`) across all proxy rewrites, perfectly aligning with backend CORS validation.
+  3. Implemented typed `ClauseGuardClient` (`frontend/src/lib/api/client.ts`):
+     - Uses first-party session cookies with `credentials: "include"`. Never touches `localStorage` for credentials.
+     - Automatically reads `cg_csrf` cookie and injects `X-CSRF-Token` header on all mutation requests (`POST`, `PUT`, `PATCH`, `DELETE`).
+     - Centralizes 401 redirection to `/login?next=...` and parses 429 `Retry-After` headers for rate limit countdowns.
+- **Impact**: Enterprise-grade security preventing token theft, eliminating CORS preflight overhead, and automating CSRF defense transparently.
+
+---
+
+## D-53: OpenAPI 3.1 Type Generation and Client Contract
+- **Context**: Hand-written TypeScript API models quickly drift out of synchronization with backend Pydantic schemas across 30 endpoints.
+- **Decision**:
+  1. Exported the authoritative OpenAPI 3.1 JSON specification from FastAPI into `frontend/openapi.json`.
+  2. Integrated `openapi-typescript` with script `npm run gen:api` generating complete type definitions in `frontend/src/lib/api/schema.d.ts`.
+  3. Re-exported typed interfaces through `frontend/src/lib/api.ts`, maintaining 100% backward compatibility with existing workbench components.
+- **Impact**: End-to-end type safety across all document, finding, risk, clause, ask, and auth endpoints.
+
+---
+
+## D-54: Server-Aware Edge Middleware and Open-Redirect Protection
+- **Context**: Unauthenticated access to workbench routes (`/app/*`) must be gated before rendering heavy client bundles. In addition, post-login redirects using `?next=...` query parameters can be exploited for open-redirect phishing attacks.
+- **Decision**:
+  1. Implemented Next.js edge middleware (`frontend/src/middleware.ts`): inspects the `cg_session` cookie on all `/app/*` routes. If missing, issues an immediate HTTP 307 redirect to `/login?next={path}`.
+  2. Implemented `isValidNextPath` and `sanitizeNextPath` in `frontend/src/lib/utils.ts`:
+     - Restricts redirect targets to relative paths beginning with a single slash (`/`).
+     - Rejects protocol-relative URLs (`//attacker.com`), backslash escapes (`/\`), and URI schemes (`javascript:`, `http:`, `https:`, `data:`).
+     - Safely falls back to `/app` for invalid inputs.
+- **Impact**: Instant server-side route gating with bulletproof open-redirect prevention.
+
+---
+
+## D-55: Duplicate PDF Upload Detection and Deduplication Handling
+- **Context**: The backend maintains a unique database index on `(user_id, file_hash)`. When a user uploads an identical PDF, the backend returns HTTP 200 with `{ document_id, job_id, deduplicated: true }` instead of HTTP 202.
+- **Decision**:
+  1. In `HomePage` (`frontend/src/app/app/page.tsx`), inspected `data.deduplicated`.
+  2. When `deduplicated: true`, the UI displays an inline notification banner: *"You already uploaded this file"* with a prominent link to view the existing analysis report (`/app/documents/{document_id}`).
+  3. Avoids redundant job queuing or re-analysis while preventing user confusion.
+- **Impact**: Seamless deduplication UX adhering to backend idempotency contracts.
+
+---
+
+## D-56: Landing Page Honesty Calibration and Centralized Disclaimers
+- **Context**: The imported landing page featured mock benchmark metrics comparing against arbitrary third-party models, unauthenticated assistant chat placeholders, and aggressive claims ("detects fraud").
+- **Decision**:
+  1. Replaced all placeholder stats with real evaluation results from `README.md`: 100.0% precision on PDF forensics, 100.0% recall on amount/figure mismatch, 100.0% on date shift, 85.1% on party swap, 0.00% clean false alarm rate, and 87.0% on unseen CUAD contracts.
+  2. Replaced "detects fraud" with honest contractual language: *"flags structural, numerical, and chronological anomalies for human review"*.
+  3. Clarified assistant branding: Assistant is named **Aeqi**; product is named **ClauseGuard**.
+  4. Denoted assistant availability: Stated clearly that Aeqi is available once signed in and contracts are uploaded, requiring explicit user consent prior to dispatching contract excerpts to external LLMs.
+  5. Built dedicated `LimitsSection` backed by centralized constants in `frontend/src/lib/constants/disclaimers.ts` (English language only, scanned PDF OCR limitations, student research project disclaimer, not legal advice).
+  6. Replaced ~70KB GSAP runtime with lightweight CSS transitions and `IntersectionObserver` observing `prefers-reduced-motion` and pausing when off-screen.
+- **Impact**: Honest, legally compliant presentation upholding academic and engineering integrity.
+
 
 

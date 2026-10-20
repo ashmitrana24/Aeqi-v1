@@ -1,0 +1,5 @@
+<svg viewBox="0 0 120 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M0 4L11.5 28H19.5L8 4H0Z" fill="#000000" />
+  <path d="M21.5 4L14 19.5L18.5 28L31.5 4H21.5Z" fill="#000000" fill-opacity="0.85" />
+  <text x="38" y="23" fill="#000000" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="20" letter-spacing="-0.03em">vendr</text>
+</svg>

@@ -12,7 +12,7 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-const THEME_STORAGE_KEY = "clauseguard_theme";
+const THEME_STORAGE_KEY = "aeqi_theme";
 
 function applyTheme(t: Theme) {
   if (typeof document === "undefined") return;

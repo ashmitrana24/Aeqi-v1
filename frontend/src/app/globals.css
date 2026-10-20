@@ -2,6 +2,29 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono), var(--font-dm-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-stone-50: #fafaf9;
+  --color-stone-100: #f5f5f4;
+  --color-stone-200: #e7e5e4;
+  --color-stone-300: #d6d3d1;
+  --color-stone-400: #a6a09b;
+  --color-stone-500: #79716b;
+  --color-stone-600: #57534d;
+  --color-stone-700: #44403b;
+  --color-stone-800: #292524;
+  --color-stone-850: #201d1b;
+  --color-stone-900: #1c1917;
+  --color-stone-950: #0c0a09;
+
+  --color-blue-01: #ddebfc;
+  --color-blue-02: #b0cff6;
+  --color-blue-03: #1252a1;
+  --color-blue-04: #0a3a74;
+}
+
 @layer base {
   :root {
     --bg-app: #fcfcfd;
@@ -81,6 +104,66 @@ body {
   flex-direction: column;
 }
 
+.bg-grid-stone {
+  background-image: 
+    linear-gradient(to right, rgba(120, 113, 108, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(120, 113, 108, 0.08) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.bg-grid-blueprint {
+  background-color: #dbeafe;
+  background-image: 
+    linear-gradient(to right, rgba(37, 99, 235, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 99, 235, 0.12) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Tactile 3D buttons */
+.btn-primary {
+  font-family: var(--font-dm-mono), var(--font-mono), monospace;
+  text-transform: uppercase;
+  background-color: #1c1917;
+  color: #fafaf9;
+  border-left: 1px solid #0c0a09;
+  border-right: 1px solid #0c0a09;
+  border-top: 1px solid #0c0a09;
+  border-bottom: 2px solid #0c0a09;
+  transition: all 0.15s ease;
+}
+
+.btn-primary:hover {
+  background-color: #292524;
+  color: #e7e5e4;
+}
+
+.btn-primary:active {
+  border-bottom-width: 1px;
+  transform: translateY(1px);
+}
+
+.btn-secondary {
+  font-family: var(--font-dm-mono), var(--font-mono), monospace;
+  text-transform: uppercase;
+  background-color: #fafaf9;
+  color: #292524;
+  border-left: 1px solid #79716b;
+  border-right: 1px solid #79716b;
+  border-top: 1px solid #79716b;
+  border-bottom: 2px solid #57534d;
+  transition: all 0.15s ease;
+}
+
+.btn-secondary:hover {
+  background-color: #f5f5f4;
+  color: #1c1917;
+}
+
+.btn-secondary:active {
+  border-bottom-width: 1px;
+  transform: translateY(1px);
+}
+
 @keyframes highlight-pulse {
   0% {
     box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.7);
@@ -100,11 +183,38 @@ body {
   animation: highlight-pulse 1.2s ease-out 1;
 }
 
+@keyframes apiProgress {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+@keyframes schematicFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(3px) scale(0.995);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-schematic-fade {
+  animation: schematicFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .animate-schematic-fade {
+    animation: none !important;
   }
 }
