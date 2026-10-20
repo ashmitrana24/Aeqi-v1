@@ -176,6 +176,9 @@ def _execute_parsing(
         if doc is None:
             raise PermanentError(f"Document {document_id} not found in DB")
         storage_key = doc.storage_key
+        owner_id = doc.user_id
+
+    logger.info("Executing parsing for document %s (owner: %s, job: %s)", document_id, owner_id, job_id)
 
     try:
         pdf_bytes = store.read(storage_key)

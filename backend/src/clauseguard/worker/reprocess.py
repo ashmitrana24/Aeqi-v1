@@ -35,6 +35,7 @@ from clauseguard.db.models import (
     FindingRow,
     Page,
     RiskSummaryRow,
+    User,
 )
 from clauseguard.db.session import get_session
 from clauseguard.forensics.models import ForensicsSettings
@@ -418,6 +419,12 @@ def main() -> None:
         default="parse,forensics,consistency,clauses,summary",
         help="Comma-separated list of stages (parse,forensics,consistency,clauses,summary).",
     )
+    parser.add_argument(
+        "--user",
+        type=str,
+        default=None,
+        help="Filter reprocessed documents by owner user ID or email.",
+    )
 
     args = parser.parse_args()
     stages = parse_stages_arg(args.stages)
@@ -428,15 +435,42 @@ def main() -> None:
     print(f"Stages: {', '.join(sorted(stages))}")
 
     with get_session() as session:
+        user_filter = None
+        if args.user:
+            try:
+                user_uuid = uuid.UUID(args.user)
+                target_user = session.get(User, user_uuid)
+            except ValueError:
+                target_user = session.execute(
+                    select(User).where(User.email == args.user.strip().lower())
+                ).scalar_one_or_none()
+            if not target_user:
+                print(f"Error: User '{args.user}' not found.", file=sys.stderr)
+                sys.exit(1)
+            user_filter = target_user.id
+            print(f"Scoping to user: {target_user.email} ({target_user.id})")
+
         if args.document:
             try:
                 doc_uuid = uuid.UUID(args.document)
             except ValueError:
                 print(f"Error: Invalid UUID: {args.document}", file=sys.stderr)
                 sys.exit(1)
-            doc_ids = [doc_uuid]
+            stmt = select(Document.id).where(Document.id == doc_uuid)
+            if user_filter:
+                stmt = stmt.where(Document.user_id == user_filter)
+            doc_ids = session.execute(stmt).scalars().all()
+            if not doc_ids:
+                print(
+                    f"Error: Document {doc_uuid} not found or does not belong to user {args.user}.",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
         else:
-            doc_ids = session.execute(select(Document.id).order_by(Document.created_at.asc())).scalars().all()
+            stmt = select(Document.id).order_by(Document.created_at.asc())
+            if user_filter:
+                stmt = stmt.where(Document.user_id == user_filter)
+            doc_ids = session.execute(stmt).scalars().all()
 
         total_docs = len(doc_ids)
         print(f"Found {total_docs} document(s) to process.\n")

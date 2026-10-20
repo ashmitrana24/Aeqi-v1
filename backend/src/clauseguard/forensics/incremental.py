@@ -60,7 +60,7 @@ def _page_content_hash(page: pymupdf.Page) -> str:
         # get_text("rawdict") gives us raw character codes including invisible text
         raw = page.get_text("rawdict", flags=pymupdf.TEXT_PRESERVE_WHITESPACE)
         serialized = repr(raw).encode()
-        return hashlib.md5(serialized).hexdigest()
+        return hashlib.md5(serialized, usedforsecurity=False).hexdigest()
     except Exception:
         return ""
 

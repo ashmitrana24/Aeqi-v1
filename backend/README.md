@@ -604,5 +604,66 @@ Results across 474 contracts in `data/generated_seed4242`:
 - `tamper_date_shift`: **100.0% Med/High band** (Target $\ge 90.0\%$) -> **MET**
 - `tamper_xref_break`: **100.0% Med/High band** (Target $\ge 90.0\%$) -> **MET**
 
+---
+
+## 11. Authentication, Sessions & Per-User Data Isolation
+
+ClauseGuard features a multi-tenant authentication and strict data isolation system designed specifically for sensitive legal contracts.
+
+### 11.1 Security Architecture
+- **Stateful Server-Side Sessions**: Stored in PostgreSQL with 14-day sliding expiration and 30-day absolute expiration cap. Client receives a 32-byte cryptographically secure random token in an `HttpOnly`, `SameSite=Lax`, `Secure` cookie (`cg_session`). The database stores only the SHA-256 hash of the token.
+- **Argon2id Password Hashing**: Hashed using OWASP-recommended settings (64 MiB RAM, 3 iterations, 4 parallelism lanes). Includes an optional server-side HMAC-SHA256 pepper (`AUTH_PEPPER`), rejection of top 10,000 common passwords, and constant-time dummy hashing against user enumeration.
+- **Double-Submit CSRF**: Mutating requests (`POST`, `PUT`, `PATCH`, `DELETE`) require both `cg_csrf` cookie and `X-CSRF-Token` header, validated against `CORS_ALLOWED_ORIGINS`.
+- **Strict 404 Policy**: Any access to documents, jobs, findings, clauses, pages, risk summaries, or conversations owned by another user returns HTTP `404 Not Found` (never 403 or 200), preventing resource existence enumeration.
+- **Content-Addressed Storage Reference Counting**: Deduplicated uploaded agreements share disk files. Files are physically unlinked from storage only when the reference count across all users drops to zero.
+
+### 11.2 Authentication Endpoints
+- `GET /v1/auth/csrf`: Retrieve fresh CSRF token and set `cg_csrf` cookie.
+- `POST /v1/auth/signup`: Create user account and dispatch verification email.
+- `POST /v1/auth/login`: Authenticate email/password and establish server session.
+- `POST /v1/auth/logout`: Revoke active session and clear authentication cookies.
+- `GET /v1/auth/me`: Get current user profile and verification status.
+- `POST /v1/auth/verify-email`: Verify email with 32-byte single-use token.
+- `POST /v1/auth/resend-verification`: Resend verification email link (rate-limited).
+- `POST /v1/auth/request-password-reset`: Request password reset email (constant-time response).
+- `POST /v1/auth/reset-password`: Set new password using token from reset email.
+- `POST /v1/auth/change-password`: Update password for current session and revoke concurrent sessions.
+- `DELETE /v1/auth/account`: Delete user account, cascade-deleting all associated contracts and releasing file references.
+
+### 11.3 CLI Administration Tools
+
+#### Claim Legacy Documents
+Migrate contracts created prior to authentication (owned by `legacy@local.invalid`) to a real user:
+```bash
+python -m clauseguard.auth.claim_legacy --email user@example.com
+```
+
+#### User-Scoped Reprocessing
+Reprocess stored documents filtered by owner user ID or email address:
+```bash
+python -m clauseguard.worker.reprocess --all --user user@example.com --stages parse,forensics,consistency,clauses,summary
+```
+
+### 11.4 Environment Variables & Configuration
+| Variable | Default | Description |
+|---|---|---|
+| `AUTH_PEPPER` | `""` | Optional server-side secret key for HMAC-SHA256 password pre-hashing. |
+| `AUTH_REQUIRE_EMAIL_VERIFICATION` | `false` | When `true`, unverified accounts receive HTTP 403 on upload and QA actions. |
+| `AUTH_MAILER_BACKEND` | `"console"` | `"console"` (writes files to `storage/mails/`) or `"smtp"` (production email). |
+| `SMTP_HOST` | `"localhost"` | SMTP server hostname. |
+| `SMTP_PORT` | `587` | SMTP server port. |
+| `SMTP_USERNAME` | `""` | SMTP authentication username. |
+| `SMTP_PASSWORD` | `""` | SMTP authentication password. |
+| `SMTP_FROM_EMAIL` | `"noreply@clauseguard.local"` | From address for outgoing emails. |
+| `SMTP_USE_TLS` | `true` | Enable STARTTLS for SMTP connections. |
+| `CORS_ALLOWED_ORIGINS` | `"http://localhost:3000"` | Comma-separated allowlist of frontend origins. Wildcard `*` is rejected. |
+
+### 11.5 Production Deployment Requirements
+In production environments:
+1. Always set `COOKIE_SECURE=true` or serve behind a TLS reverse proxy (Nginx, Caddy, Cloudflare) that terminates HTTPS.
+2. Define a strong, random `AUTH_PEPPER` secret in your secret manager.
+3. Configure an SMTP provider (e.g. AWS SES, SendGrid, Postmark) and set `AUTH_MAILER_BACKEND=smtp` and `AUTH_REQUIRE_EMAIL_VERIFICATION=true`.
+
+
 
 

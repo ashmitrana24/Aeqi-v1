@@ -384,4 +384,80 @@
   4. *Relative Relevance Gating*: Compute relative score $S_{rel} = \frac{S_{top}}{\sum \text{IDF}_t \cdot (k_1 + 1)}$. Tuned threshold $0.08$ on CUAD VAL blocks $< 0.43\%$ of answerable queries while blocking 100% of out-of-vocabulary unanswerable queries regardless of contract length.
 - **Impact**: Evaluated on 85 test questions: Citation Validity rose from 84.7% (72/85) to **98.8%** (84/85), meeting the $\ge 98\%$ target. Relative gate blocks only 0.23% of answerable queries on held-out CUAD TEST while gating completely out-of-contract questions.
 
+---
+
+# Architectural Decisions: Authentication & Multi-Tenant Isolation
+
+## D-44: Server-Side Database Sessions vs. Stateless JWTs
+- **Context**: ClauseGuard secures sensitive and confidential legal contracts. Authentication credentials must support instant server-side revocation (on logout, password change, account deletion, or suspicious activity) without waiting for token expiry. Furthermore, storing JWTs in browser localStorage or sessionStorage exposes credentials to Cross-Site Scripting (XSS).
+- **Decision**:
+  1. Implemented stateful, server-side sessions stored in PostgreSQL `sessions` table.
+  2. The client receives an opaque 32-byte cryptographically secure random token (`secrets.token_urlsafe(32)`) delivered exclusively via an `HttpOnly`, `SameSite=Lax`, `Secure` cookie named `cg_session`.
+  3. The database stores only the SHA-256 hash of the session token (`token_hash`), ensuring database dumps do not reveal usable session credentials.
+  4. Implemented dual expiry: **14-day sliding expiration** (`expires_at` extended upon authenticated activity) bounded strictly by a **30-day absolute expiration cap** (`absolute_expires_at`).
+  5. Session rotation generates a fresh session ID and token on sensitive state changes (e.g., password change), immediately revoking all concurrent sessions.
+- **Impact**: Zero XSS token exfiltration risk; immediate, deterministic revocation capability across all active sessions.
+
+## D-45: Argon2id Password Hashing and Defense-in-Depth Peppering
+- **Context**: Password hashes must resist modern GPU/ASIC offline dictionary and brute-force attacks while accommodating legitimate server load.
+- **Decision**:
+  1. Adopted Argon2id (hybrid data-dependent and data-independent memory-hard function) via `argon2-cffi`.
+  2. Configured OWASP-recommended parameters: memory cost `m=65536` (64 MiB), time cost `t=3` iterations, parallelism `p=4` lanes, salt length 16 bytes, hash length 32 bytes.
+  3. Optional server-side pepper: When `AUTH_PEPPER` is configured in the environment, passwords are pre-hashed using HMAC-SHA256 (`hmac.new(pepper, password, sha256).digest()`) prior to Argon2id. Even if an attacker obtains the SQL database, passwords cannot be verified without the pepper key stored separately in environment/KMS.
+  4. Enforced password policy: Minimum 12 characters, maximum 128 characters (to prevent DoS attacks on argon2), rejection of top 10,000 common/compromised passwords from SecLists, and rejection of passwords containing the user's email or name.
+  5. Constant-time dummy verification (`verify_dummy_password`) executed on nonexistent usernames to prevent user enumeration via timing differentials.
+- **Impact**: State-of-the-art password storage meeting top compliance standards; zero credential timing leaks.
+
+## D-46: Strict 404 Policy for Cross-Tenant Data Isolation
+- **Context**: In multi-tenant contract platforms, an attacker can enumerate whether a specific document, finding, job, or conversation ID exists by observing `403 Forbidden` vs `404 Not Found`.
+- **Decision**:
+  1. Enforced per-user scoping on every single data route: `Document.user_id == current_user.id`.
+  2. For child entities (`jobs`, `findings`, `clauses`, `pages`, `attributes`, `conversations`, `messages`), ownership is resolved via explicit SQL JOIN to `documents`.
+  3. If a resource exists in the database but is owned by another user (or does not exist at all), the API strictly returns `404 Not Found` (never 403, 200, or 500).
+- **Impact**: Complete mathematical data isolation across tenants; zero cross-tenant ID enumeration possible.
+
+## D-47: Content-Addressed Storage Reference Counting and Safe Physical Deletion
+- **Context**: The storage layer uses SHA-256 content-addressing to deduplicate identical uploaded contracts. If User A and User B upload the identical agreement, deleting User A's document must not delete User B's physical file on disk.
+- **Decision**:
+  1. `Document` model enforces unique constraint per-user: `UniqueConstraint("user_id", "sha256", name="uq_documents_user_sha256")`. Two different users can upload the same file without collision.
+  2. Both `Document` rows reference the identical `storage_key` (`ab/cd/sha256.pdf`).
+  3. On document deletion (`DELETE /v1/documents/{id}` or `DELETE /v1/documents?confirm=true`), the transaction checks whether any other active document references the same `storage_key`:
+     `SELECT count(*) FROM documents WHERE storage_key = :key AND id != :doc_id`.
+  4. Only when the reference count drops to zero does `FileStore.delete(storage_key)` physically unlink the file from disk.
+- **Impact**: Maximum disk efficiency through deduplication without any risk of orphaned or prematurely deleted contract files.
+
+## D-48: Double-Submit Anti-CSRF Architecture with Safe Origin Verification
+- **Context**: Browser cookie authentication is vulnerable to Cross-Site Request Forgery (CSRF). Because the API serves SPA frontends over CORS with credentials enabled, standard same-origin defenses must be fortified.
+- **Decision**:
+  1. Implemented double-submit cookie pattern: The server issues a cryptographically random token in the `cg_csrf` cookie (`SameSite=Lax`).
+  2. For all mutating HTTP methods (`POST`, `PUT`, `PATCH`, `DELETE`), `CSRFMiddleware` enforces:
+     - Header `X-CSRF-Token` matches the `cg_csrf` cookie.
+     - Header `Origin` or `Referer` strictly matches an allowlisted origin in `CORS_ALLOWED_ORIGINS` (wildcard `*` is explicitly disallowed with credentials).
+  3. Safe idempotent methods (`GET`, `HEAD`, `OPTIONS`) and public unauthenticated entrypoints (`/v1/auth/csrf`, `/v1/auth/login`, `/v1/auth/signup`) are exempt.
+- **Impact**: Full CSRF protection for cross-origin SPA and same-origin frontends without requiring heavy server-side token storage.
+
+## D-49: Multi-Tiered Rate Limiting and Exponential Lockout
+- **Context**: Authentication endpoints are high-value targets for credential stuffing, brute-force attacks, and password-reset email spamming.
+- **Decision**:
+  1. Implemented Redis-backed sliding window rate limiters:
+     - `POST /v1/auth/signup`: 10 per IP per hour.
+     - `POST /v1/auth/request-password-reset`: 5 per email and 5 per IP per hour.
+     - `POST /v1/auth/resend-verification`: 5 per email per hour.
+     - `POST /v1/documents/{id}/ask`: 20 per document per user per minute.
+  2. Login Lockout: Failed login attempts track failed counts per IP and email. Upon 5 consecutive failures, exponential backoff locks out the account starting at 1 second, doubling up to a maximum cap of 1 hour (3,600s). Successful login immediately resets the failure counter.
+  3. Returns standard HTTP 429 with `Retry-After` header.
+- **Impact**: Effective mitigation of credential stuffing and resource exhaustion attacks.
+
+## D-50: Configurable Email Verification and Account Ownership Lifecycle
+- **Context**: Production environments require verified emails to prevent spam and impersonation, while local development or staging tests should operate friction-free.
+- **Decision**:
+  1. Added `AUTH_REQUIRE_EMAIL_VERIFICATION` (default `false` in development, `true` in production).
+  2. Dependency `get_verified_user` gates sensitive operative actions (uploading contracts, asking questions, changing passwords). If unverified and required, returns HTTP `403 Forbidden` with `{ "error": "email_not_verified" }`.
+  3. Abstract mailer interface (`BaseMailer`) with two concrete implementations:
+     - `ConsoleFileMailer`: Writes emails as text files to `storage/mails/` and logs redacted links in dev.
+     - `SMTPMailer`: Dispatches TLS/STARTTLS emails via configured SMTP server in production.
+  4. Legacy Document Migration: Added `python -m clauseguard.auth.claim_legacy --email <target>` CLI allowing organizations to migrate documents created prior to authentication into an identified account.
+- **Impact**: Secure, frictionless onboarding across all environments with complete auditability.
+
+
 

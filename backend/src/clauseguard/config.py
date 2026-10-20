@@ -6,7 +6,7 @@ No value is hardcoded here except sensible defaults.
 
 from __future__ import annotations
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -117,6 +117,53 @@ class Settings(BaseSettings):
         description="Per-document time budget for clause classification (seconds)",
     )
 
+    # --- Environment & Security ---
+    env: str = Field(
+        default="development",
+        validation_alias=AliasChoices("env", "app_env", "environment"),
+        description="Environment: development | test | production",
+    )
+    session_cookie_secure: bool | None = Field(
+        default=None,
+        validation_alias=AliasChoices("session_cookie_secure", "cookie_secure"),
+        description="Explicit flag for cookie Secure attribute (defaults to is_production)",
+    )
+    secret_key: str = Field(
+        default="insecure-dev-secret-key-clauseguard-replace",
+        description="Secret key for signing and encryption",
+    )
+    pepper: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("pepper", "auth_pepper"),
+        description="Optional pepper for argon2id password hashing",
+    )
+    cookie_name: str = Field(default="cg_session", description="Session cookie name")
+    csrf_cookie_name: str = Field(default="cg_csrf", description="CSRF double-submit cookie name")
+    frontend_base_url: str = Field(default="http://localhost:3000", description="Base URL of frontend application")
+    cors_allowed_origins: list[str] | str = Field(
+        default=["http://localhost:3000"],
+        description="Allowed CORS origins list or comma-separated string",
+    )
+    require_email_verification: bool = Field(
+        default=True,
+        validation_alias=AliasChoices("require_email_verification", "auth_require_email_verification"),
+        description="Whether users must verify email before uploading/asking",
+    )
+
+    # --- Email & SMTP ---
+    mail_backend: str = Field(
+        default="console",
+        validation_alias=AliasChoices("mail_backend", "auth_mailer_backend"),
+        description="Mail backend: console | smtp",
+    )
+    mail_storage_dir: str = Field(default="./storage/mails", description="Directory to save outgoing mail in console mode")
+    smtp_host: str = Field(default="localhost", description="SMTP host")
+    smtp_port: int = Field(default=587, description="SMTP port")
+    smtp_username: str | None = Field(default=None, description="SMTP username")
+    smtp_password: str | None = Field(default=None, description="SMTP password")
+    smtp_use_tls: bool = Field(default=True, description="Use STARTTLS for SMTP")
+    smtp_from_email: str = Field(default="noreply@clauseguard.local", description="Sender address for outgoing emails")
+
     # --- CORS ---
     cors_origins: list[str] | str = Field(
         default=["http://localhost:3000"],
@@ -194,9 +241,20 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins_list(self) -> list[str]:
-        if isinstance(self.cors_origins, list):
-            return self.cors_origins
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        raw = self.cors_allowed_origins if self.cors_allowed_origins else self.cors_origins
+        if isinstance(raw, list):
+            return raw
+        return [o.strip() for o in raw.split(",") if o.strip()]
+
+    @property
+    def is_production(self) -> bool:
+        return self.env.lower() in ("production", "prod")
+
+    @property
+    def cookie_secure(self) -> bool:
+        if self.session_cookie_secure is not None:
+            return self.session_cookie_secure
+        return self.is_production
 
 
 _settings: Settings | None = None

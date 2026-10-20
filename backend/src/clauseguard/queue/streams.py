@@ -48,10 +48,14 @@ def enqueue(
     client: _redis_mod.Redis,  # type: ignore[type-arg]
     stream: str,
     job_id: uuid.UUID | str,
+    user_id: uuid.UUID | str | None = None,
 ) -> str:
-    """XADD a job_id to *stream*.  Returns the generated stream entry ID."""
-    entry_id: str = client.xadd(stream, {"job_id": str(job_id)})  # type: ignore[assignment]
-    logger.debug("Enqueued job %s -> entry %s", job_id, entry_id)
+    """XADD a job_id (and optional user_id) to *stream*. Returns the generated stream entry ID."""
+    payload: dict[str, Any] = {"job_id": str(job_id)}
+    if user_id is not None:
+        payload["user_id"] = str(user_id)
+    entry_id: str = client.xadd(stream, payload)  # type: ignore[assignment]
+    logger.debug("Enqueued job %s (user: %s) -> entry %s", job_id, user_id, entry_id)
     return entry_id
 
 

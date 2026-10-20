@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Generator
 from pathlib import Path
+from typing import Any
 
 import pytest
 import redis
@@ -19,13 +20,34 @@ from clauseguard.storage.file_store import FileStore
 
 @pytest.fixture(autouse=True)
 def clean_db() -> Generator[None, None, None]:
-    """Truncate all application tables before each integration test."""
+    """Truncate all existing application tables before each integration test."""
+    from sqlalchemy import inspect
     engine = _get_engine()
-    with engine.begin() as conn:
-        conn.execute(text("TRUNCATE TABLE messages, conversations, findings, analysis_runs, clauses, pages, jobs, documents CASCADE"))
+    candidate_tables = [
+        "messages", "conversations", "findings", "finding_feedback", "analysis_runs",
+        "clause_labels", "document_attributes", "risk_summaries", "clauses", "pages",
+        "jobs", "documents", "email_tokens", "sessions", "users"
+    ]
+    def _truncate() -> None:
+        insp = inspect(engine)
+        existing = set(insp.get_table_names())
+        to_truncate = [t for t in candidate_tables if t in existing]
+        if to_truncate:
+            with engine.begin() as conn:
+                conn.execute(text(f"TRUNCATE TABLE {', '.join(to_truncate)} CASCADE"))
+
+        try:
+            cfg = get_settings()
+            r = redis.Redis.from_url(cfg.redis_url, decode_responses=True)
+            rl_keys = r.keys("cg:rl:*")
+            if rl_keys:
+                r.delete(*rl_keys)
+        except Exception:
+            pass
+
+    _truncate()
     yield
-    with engine.begin() as conn:
-        conn.execute(text("TRUNCATE TABLE messages, conversations, findings, analysis_runs, clauses, pages, jobs, documents CASCADE"))
+    _truncate()
 
 
 @pytest.fixture
@@ -71,7 +93,47 @@ def file_store(test_cfg: Settings) -> FileStore:
 
 
 @pytest.fixture
-def client(test_cfg: Settings, file_store: FileStore) -> Generator[TestClient, None, None]:
+def test_user() -> Generator[Any, None, None]:
+    """Create a verified test user in the clean database."""
+    from datetime import UTC, datetime
+
+    from clauseguard.auth.passwords import hash_password
+    from clauseguard.db.models import User
+    from clauseguard.db.session import get_session
+
+    with get_session() as session:
+        user = User(
+            email="testuser@example.com",
+            password_hash=hash_password("Password123!Valid"),
+            email_verified_at=datetime.now(UTC),
+        )
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+        yield user
+
+
+@pytest.fixture
+def client(
+    test_cfg: Settings,
+    file_store: FileStore,
+    test_user: Any,
+) -> Generator[TestClient, None, None]:
+    from clauseguard.auth.csrf import generate_csrf_token
+    from clauseguard.auth.sessions import create_session
+    from clauseguard.db.session import get_session
+
     app = create_app()
-    with TestClient(app) as test_client:
+    with TestClient(app, base_url="http://localhost:3000") as test_client:
+        with get_session() as s:
+            sess, raw_session_token = create_session(s, test_user)
+
+        csrf_token = generate_csrf_token()
+        test_client.cookies.set("cg_session", raw_session_token)
+        test_client.cookies.set("cg_csrf", csrf_token)
+        test_client.headers.update({
+            "Origin": "http://localhost:3000",
+            "X-CSRF-Token": csrf_token,
+        })
         yield test_client
+

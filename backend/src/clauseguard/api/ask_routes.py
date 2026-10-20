@@ -38,12 +38,14 @@ from clauseguard.ask.privacy import (
 )
 from clauseguard.ask.retrieval import retrieve_evidence
 from clauseguard.ask.suggestions import generate_document_suggestions
+from clauseguard.auth.deps import get_current_user, get_verified_user
 from clauseguard.config import Settings
 from clauseguard.db.models import (
     Conversation,
     Document,
     FindingRow,
     Message,
+    User,
 )
 from clauseguard.db.session import get_session
 from clauseguard.llm import get_provider
@@ -62,25 +64,48 @@ from clauseguard.schemas.api import (
 logger = logging.getLogger(__name__)
 ask_router = APIRouter(tags=["Ask ClauseGuard"])
 
-# Per-document in-memory rate limiter (sliding window of timestamps)
-_DOC_RATE_LIMITS: dict[uuid.UUID, list[float]] = {}
+# Per-user per-document in-memory rate limiter (sliding window of timestamps)
+_USER_DOC_RATE_LIMITS: dict[Any, list[float]] = {}
+_DOC_RATE_LIMITS = _USER_DOC_RATE_LIMITS
 
 
-def check_document_rate_limit(document_id: uuid.UUID, max_per_min: int = 20) -> None:
-    """Enforce a sliding window per-document request rate limit."""
+def check_document_rate_limit(
+    user_id_or_doc_id: uuid.UUID,
+    document_id: uuid.UUID | None = None,
+    max_per_min: int = 20,
+    max_per_user_per_min: int = 60,
+) -> None:
+    """Enforce a sliding window per-user and per-document request rate limit."""
     now = time.time()
-    timestamps = _DOC_RATE_LIMITS.setdefault(document_id, [])
-    # Retain only timestamps from the last 60 seconds
-    valid_timestamps = [t for t in timestamps if now - t < 60.0]
-    _DOC_RATE_LIMITS[document_id] = valid_timestamps
+    # 1. Per-document limit (scoped to user + document)
+    doc_key = (user_id_or_doc_id, user_id_or_doc_id) if document_id is None else (user_id_or_doc_id, document_id)
+    doc_timestamps = _USER_DOC_RATE_LIMITS.setdefault(doc_key, [])
+    valid_doc_timestamps = [t for t in doc_timestamps if now - t < 60.0]
+    _USER_DOC_RATE_LIMITS[doc_key] = valid_doc_timestamps
 
-    if len(valid_timestamps) >= max_per_min:
+    if len(valid_doc_timestamps) >= max_per_min:
         raise HTTPException(
             status_code=429,
             detail="Rate limit exceeded for this document. Please wait before asking another question.",
             headers={"Retry-After": "60"},
         )
-    _DOC_RATE_LIMITS[document_id].append(now)
+
+    # 2. Per-user limit across all documents
+    if document_id is not None:
+        user_key = (user_id_or_doc_id, "user_all_docs")
+        user_timestamps = _USER_DOC_RATE_LIMITS.setdefault(user_key, [])
+        valid_user_timestamps = [t for t in user_timestamps if now - t < 60.0]
+        _USER_DOC_RATE_LIMITS[user_key] = valid_user_timestamps
+        if len(valid_user_timestamps) >= max_per_user_per_min:
+            raise HTTPException(
+                status_code=429,
+                detail="Rate limit exceeded for user. Please wait before asking another question.",
+                headers={"Retry-After": "60"},
+            )
+        _USER_DOC_RATE_LIMITS[user_key].append(now)
+
+    _USER_DOC_RATE_LIMITS[doc_key].append(now)
+
 
 
 @ask_router.get("/v1/llm/status", response_model=LLMStatusResponse)
@@ -112,9 +137,12 @@ def get_llm_status(cfg: Annotated[Settings, Depends(get_cfg)]) -> LLMStatusRespo
 def get_ask_suggestions(
     document_id: uuid.UUID,
     db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ) -> AskSuggestionsResponse:
     """Return tailored question suggestions for the specified document."""
-    doc = db.get(Document, document_id)
+    doc = db.execute(
+        select(Document).where(Document.id == document_id, Document.user_id == current_user.id)
+    ).scalar_one_or_none()
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
 
@@ -135,20 +163,31 @@ async def ask_clauseguard(
     request: Request,
     db: Annotated[Session, Depends(get_db)],
     cfg: Annotated[Settings, Depends(get_cfg)],
+    current_user: Annotated[User, Depends(get_verified_user)],
 ) -> Any:
     """Grounded question answering over an uploaded contract with verified citations and SSE support."""
-    # 1. Enforce per-document rate limit
-    check_document_rate_limit(document_id, max_per_min=cfg.ask_rate_limit_per_minute)
+    # 1. Enforce per-user per-document rate limit
+    check_document_rate_limit(current_user.id, document_id, max_per_min=cfg.ask_rate_limit_per_minute)
 
-    doc = db.get(Document, document_id)
+    doc = db.execute(
+        select(Document).where(Document.id == document_id, Document.user_id == current_user.id)
+    ).scalar_one_or_none()
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
 
     # Resolve or create conversation
     conv_id = req_body.conversation_id
     if conv_id is not None:
-        conv = db.get(Conversation, conv_id)
-        if not conv or conv.document_id != document_id:
+        conv = db.execute(
+            select(Conversation)
+            .join(Document, Conversation.document_id == Document.id)
+            .where(
+                Conversation.id == conv_id,
+                Document.id == document_id,
+                Document.user_id == current_user.id,
+            )
+        ).scalar_one_or_none()
+        if not conv:
             raise HTTPException(status_code=404, detail="Conversation not found for this document")
     else:
         # Create new conversation
@@ -382,9 +421,12 @@ async def _stream_ask_generator(
 def list_document_conversations(
     document_id: uuid.UUID,
     db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ) -> list[ConversationListItem]:
     """List all conversation threads associated with a document."""
-    doc = db.get(Document, document_id)
+    doc = db.execute(
+        select(Document).where(Document.id == document_id, Document.user_id == current_user.id)
+    ).scalar_one_or_none()
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
 
@@ -402,9 +444,11 @@ def list_document_conversations(
         items.append(
             ConversationListItem(
                 id=c.id,
-                title=c.title,
+                document_id=c.document_id,
+                title=c.title or "",
                 message_count=msg_count,
                 created_at=c.created_at.isoformat(),
+                updated_at=c.updated_at.isoformat() if c.updated_at else c.created_at.isoformat(),
             )
         )
     return items
@@ -418,9 +462,14 @@ def list_document_conversations(
 def get_conversation_detail(
     conversation_id: uuid.UUID,
     db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ) -> ConversationDetailResponse:
     """Retrieve full transcript of a conversation."""
-    conv = db.get(Conversation, conversation_id)
+    conv = db.execute(
+        select(Conversation)
+        .join(Document, Conversation.document_id == Document.id)
+        .where(Conversation.id == conversation_id, Document.user_id == current_user.id)
+    ).scalar_one_or_none()
     if not conv:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
@@ -452,6 +501,7 @@ def get_conversation_detail(
         document_id=conv.document_id,
         title=conv.title,
         created_at=conv.created_at.isoformat(),
+        updated_at=conv.updated_at.isoformat() if conv.updated_at else conv.created_at.isoformat(),
         messages=message_items,
     )
 
@@ -464,12 +514,18 @@ def get_conversation_detail(
 def delete_conversation(
     conversation_id: uuid.UUID,
     db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
 ) -> Response:
     """Delete a conversation and all its messages."""
-    conv = db.get(Conversation, conversation_id)
+    conv = db.execute(
+        select(Conversation)
+        .join(Document, Conversation.document_id == Document.id)
+        .where(Conversation.id == conversation_id, Document.user_id == current_user.id)
+    ).scalar_one_or_none()
     if not conv:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
     db.delete(conv)
     db.commit()
     return Response(status_code=204)
+

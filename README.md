@@ -13,6 +13,7 @@ legal-doc/
 ├── docker-compose.yml             # Postgres, Redis, API, Worker, and Next.js Web App orchestration
 ├── docs/                          # Architectural and API documentation
 │   ├── ask-api.md                 # Complete API contract, TypeScript types & SSE protocol
+│   ├── auth-api.md                # Authentication, sessions & user isolation API specification
 │   └── screenshots/               # Full-page screenshots (Desktop/Mobile, Light/Dark)
 ├── data/generated/                # Labeled ground-truth clean & tampered contracts
 ├── datagen/                       # MODULE 1: Synthetic Dataset & Forgery Generator
@@ -21,18 +22,19 @@ legal-doc/
 │   ├── DECISIONS.md
 │   ├── src/datagen/               # Synthesizer, ReportLab renderer, tamper pipeline
 │   └── tests/                     # 85 tests: quality gates, labels, and tamper verifiers
-├── backend/                       # MODULES 2, 3, 4, 5, 6 & 8: Pipeline, Forensics, Consistency, Clauses, Ask & Risk
+├── backend/                       # MODULES 2, 3, 4, 5, 6, 8 & AUTH: Pipeline, Forensics, Consistency, Clauses, Ask, Risk & Auth
 │   ├── pyproject.toml
 │   ├── alembic.ini                # PostgreSQL schema migrations
 │   ├── Dockerfile                 # Container image for API, Worker, and Sweeper
 │   ├── README.md                  # In-depth pipeline, API walkthrough, benchmarks
 │   ├── DECISIONS.md               # Architecture decision records
-│   ├── alembic/                   # Database migrations (0001_initial to 0005_conversations)
+│   ├── alembic/                   # Database migrations (0001_initial to 0006_auth_and_user_isolation)
 │   ├── eval/                      # Evaluation harness & benchmarks (forensics, consistency, risk)
 │   ├── src/clauseguard/
+│   │   ├── auth/                  # Argon2id, server sessions, double-submit CSRF, rate limit, mailer
 │   │   ├── config.py              # Pydantic v2 settings & dynamic environment overrides
-│   │   ├── db/                    # SQLAlchemy 2.0 models (Document, Job, Finding, RiskSummary, Conversation, Message)
-│   │   ├── storage/               # SHA-256 content-addressed atomic FileStore
+│   │   ├── db/                    # SQLAlchemy 2.0 models (User, Session, EmailToken, Document, Job, Finding, RiskSummary, Conversation, Message)
+│   │   ├── storage/               # SHA-256 content-addressed atomic FileStore with ref-counting
 │   │   ├── parsing/               # PyMuPDF span extractor, NFC normalizer, clause segmenter
 │   │   ├── queue/                 # Redis Streams, consumer groups, full-jitter backoff
 │   │   ├── api/                   # FastAPI endpoints (upload, documents, risk, findings, clauses, ask)

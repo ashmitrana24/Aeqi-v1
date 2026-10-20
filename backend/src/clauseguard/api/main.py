@@ -1,42 +1,99 @@
-"""FastAPI application factory.
+"""FastAPI application factory for ClauseGuard.
 
-NOTE: This API has no authentication and is designed solely for local or internal network
-review workbenches. It MUST NOT be exposed publicly without an authenticating reverse proxy.
+Configures secure email and password authentication, per-user data isolation,
+CSRF double-submit protection, and security headers.
 """
 
 from __future__ import annotations
 
-from fastapi import FastAPI, Request
+import logging
+
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from clauseguard.api.ask_routes import ask_router
+from clauseguard.api.auth_routes import auth_router
 from clauseguard.api.routes import router
+from clauseguard.auth.deps import AuthError
+from clauseguard.auth.middleware import CSRFMiddleware, SecurityHeadersMiddleware
 from clauseguard.config import get_settings
 from clauseguard.logging_setup import configure_logging
 from clauseguard.schemas.api import ErrorResponse
+
+logger = logging.getLogger(__name__)
 
 
 def create_app() -> FastAPI:
     configure_logging()
     cfg = get_settings()
+
+    # Startup security check for production
+    if cfg.is_production:
+        if (
+            not cfg.secret_key
+            or cfg.secret_key == "insecure-dev-secret-key-clauseguard-replace"
+            or "insecure" in cfg.secret_key.lower()
+        ):
+            raise RuntimeError(
+                "CRITICAL SECURITY ERROR: SECRET_KEY must be securely configured in production."
+            )
+        if not cfg.cookie_secure:
+            raise RuntimeError(
+                "CRITICAL SECURITY ERROR: Session cookies must have Secure flag enabled in production."
+            )
+
+    # Validate CORS origins: never allow '*' with credentials
+    cors_origins = cfg.cors_origins_list
+    if "*" in cors_origins:
+        raise RuntimeError(
+            "CRITICAL SECURITY ERROR: Wildcard '*' CORS origin is not permitted with credentials enabled."
+        )
+
     app = FastAPI(
         title="ClauseGuard",
         description="Contract integrity and risk analysis platform",
         version="0.3.0",
     )
 
-    # CORS configuration
+    # Middleware execution order in Starlette:
+    # Requests: SecurityHeaders -> CSRF -> CORS -> Router
+    # Responses: Router -> CORS -> CSRF -> SecurityHeaders
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(CSRFMiddleware)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=cfg.cors_origins_list,
+        allow_origins=cors_origins,
         allow_credentials=True,
-        allow_methods=["*"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["*"],
+        expose_headers=["Retry-After"],
     )
 
+    app.include_router(auth_router)
     app.include_router(router)
     app.include_router(ask_router)
+
+    @app.exception_handler(AuthError)
+    async def _auth_err(request: Request, exc: AuthError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            headers=exc.headers,
+            content=ErrorResponse(error=exc.error, detail=exc.detail).model_dump(),
+        )
+
+    @app.exception_handler(HTTPException)
+    async def _http_exception(request: Request, exc: HTTPException) -> JSONResponse:
+        err_code = "unauthorized" if exc.status_code == 401 else (
+            "forbidden" if exc.status_code == 403 else (
+                "not_found" if exc.status_code == 404 else "http_error"
+            )
+        )
+        return JSONResponse(
+            status_code=exc.status_code,
+            headers=exc.headers or {},
+            content=ErrorResponse(error=err_code, detail=str(exc.detail)).model_dump(),
+        )
 
     @app.exception_handler(404)
     async def _not_found(request: Request, exc: Exception) -> JSONResponse:

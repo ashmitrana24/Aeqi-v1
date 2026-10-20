@@ -222,6 +222,7 @@ class HealthResponse(BaseModel):
 class ErrorResponse(BaseModel):
     error: str = Field(description="Machine-readable error code")
     detail: str = Field(description="Human-readable message")
+    reason: str | None = Field(default=None, description="Granular reason code for errors such as weak_password")
 
 
 # --- Module 6: Ask ClauseGuard & LLM Schemas ---

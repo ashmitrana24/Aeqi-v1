@@ -143,5 +143,6 @@ def test_risk_summary_end_to_end_and_endpoints(
     assert client.get(f"/v1/documents/{doc_id}/file").status_code == 404
     assert client.get(f"/v1/documents/{doc_id}/risk").status_code == 404
 
-    # Idempotent delete returns 204
-    assert client.delete(f"/v1/documents/{doc_id}").status_code == 204
+    # Subsequent delete of deleted document returns 404 under per-user isolation policy
+    assert client.delete(f"/v1/documents/{doc_id}").status_code == 404
+

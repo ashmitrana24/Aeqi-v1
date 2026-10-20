@@ -6,6 +6,7 @@ import threading
 import time
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from unittest.mock import patch
 
 import pymupdf
@@ -215,6 +216,7 @@ def test_sweeper_enqueues_un_enqueued_job(
     test_cfg: Settings,
     redis_client: redis.Redis,
     file_store: FileStore,
+    test_user: Any,
 ) -> None:
     """Create committed job with enqueued_at null -> sweeper enqueues and it finishes."""
     pdf_bytes = _make_pdf()
@@ -229,6 +231,7 @@ def test_sweeper_enqueues_un_enqueued_job(
     with get_session() as s:
         doc = Document(
             id=doc_id,
+            user_id=test_user.id,
             sha256=sha256,
             original_filename="sweeper_test.pdf",
             size_bytes=len(pdf_bytes),

@@ -1,11 +1,14 @@
-"""API route handlers.
+"""API route handlers with per-user data isolation.
 
-POST /v1/documents        – upload PDF
-GET  /v1/jobs/{job_id}    – job status
-GET  /v1/documents/{id}   – document metadata + job status + clause count
-GET  /v1/documents/{id}/pages   – paginated pages
-GET  /v1/documents/{id}/clauses – paginated clauses
-GET  /healthz             – postgres + redis health
+POST /v1/documents        – upload PDF (verified user only)
+GET  /v1/documents        – list current user's documents
+DELETE /v1/documents      – bulk delete all current user's documents
+GET  /v1/jobs/{job_id}    – job status (owner only)
+GET  /v1/documents/{id}   – document metadata + job status (owner only)
+GET  /v1/documents/{id}/pages   – paginated pages (owner only)
+GET  /v1/documents/{id}/clauses – paginated clauses (owner only)
+GET  /healthz             – postgres + redis health (public)
+GET  /v1/finding-types    – finding type catalog (public)
 """
 
 from __future__ import annotations
@@ -20,10 +23,11 @@ from typing import Annotated, Any
 import pymupdf
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from fastapi.responses import JSONResponse
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from clauseguard.api.deps import get_cfg, get_db, get_store
+from clauseguard.auth.deps import get_current_user, get_verified_user
 from clauseguard.clauses.taxonomy import get_label_definition
 from clauseguard.config import Settings
 from clauseguard.db.models import (
@@ -37,6 +41,7 @@ from clauseguard.db.models import (
     Job,
     Page,
     RiskSummaryRow,
+    User,
 )
 from clauseguard.db.session import check_connection as pg_check
 from clauseguard.queue import streams as qs
@@ -97,8 +102,12 @@ async def upload_document(
     db: Session = Depends(get_db),
     store: FileStore = Depends(get_store),
     cfg: Settings = Depends(get_cfg),
+    current_user: User = Depends(get_verified_user),
 ) -> JSONResponse:
-    """Upload a PDF.  Returns 202 (new) or 200 (duplicate)."""
+    """Upload a PDF. Verified users only.
+
+    Returns 202 (new) or 200 (duplicate for current user).
+    """
     # --- Stream + validate without loading unbounded into memory ---
     max_bytes = cfg.max_upload_bytes
     buf = io.BytesIO()
@@ -151,11 +160,14 @@ async def upload_document(
         if not doc.is_closed:
             doc.close()
 
-    # --- SHA-256 deduplication ---
+    # --- SHA-256 deduplication (per-user scoped) ---
     sha256 = hashlib.sha256(pdf_bytes).hexdigest()
 
     existing_doc = db.execute(
-        select(Document).where(Document.sha256 == sha256)
+        select(Document).where(
+            Document.user_id == current_user.id,
+            Document.sha256 == sha256,
+        )
     ).scalar_one_or_none()
 
     if existing_doc is not None:
@@ -174,11 +186,12 @@ async def upload_document(
             ).model_dump(mode="json"),
         )
 
-    # --- Store file and create DB records in ONE transaction ---
+    # --- Store file in shared content-addressed store ---
     storage_key = store.save(pdf_bytes, sha256)
 
     new_doc = Document(
         id=uuid.uuid4(),
+        user_id=current_user.id,
         sha256=sha256,
         original_filename=file.filename or "upload.pdf",
         size_bytes=total,
@@ -197,19 +210,17 @@ async def upload_document(
     )
     db.add(new_doc)
     db.add(new_job)
-    db.flush()  # Get IDs assigned
+    db.flush()
 
     job_id = new_job.id
     doc_id = new_doc.id
-    # Commit happens when dependency exits; we need it committed before XADD
     db.commit()
 
-    # --- XADD to Redis stream (best effort; sweeper recovers failures) ---
+    # --- XADD to Redis stream ---
     try:
         redis_client = qs._make_client(cfg.redis_url)
         qs.ensure_consumer_group(redis_client, cfg.redis_stream, cfg.redis_consumer_group)
-        entry_id = qs.enqueue(redis_client, cfg.redis_stream, job_id)
-        # Update enqueued_at
+        entry_id = qs.enqueue(redis_client, cfg.redis_stream, job_id, user_id=current_user.id)
         now = datetime.now(UTC)
         db.execute(
             Job.__table__.update()
@@ -219,8 +230,11 @@ async def upload_document(
         db.commit()
         logger.info("Job %s enqueued as stream entry %s", job_id, entry_id)
     except Exception as exc:
-        # XADD failed – sweeper will re-enqueue
-        logger.error("XADD failed for job %s: %s (sweeper will recover)", job_id, exc)
+        logger.error(
+            "Failed to enqueue job %s to redis; sweeper will pick it up: %s",
+            job_id,
+            exc,
+        )
 
     return JSONResponse(
         status_code=202,
@@ -233,16 +247,14 @@ async def upload_document(
 
 
 # ---------------------------------------------------------------------------
-# Helpers for Risk and Stages
+# Job Stage Helper
 # ---------------------------------------------------------------------------
 
 
 def _compute_job_stages(job: Job, db: Session) -> list[JobStageItem]:
     stages: list[JobStageItem] = []
-    # 1. upload
     stages.append(JobStageItem(key="upload", label="Upload", status="done"))
 
-    # 2. parse
     page_count = db.execute(
         select(func.count()).where(Page.document_id == job.document_id)
     ).scalar_one()
@@ -256,7 +268,6 @@ def _compute_job_stages(job: Job, db: Session) -> list[JobStageItem]:
         parse_status = "pending"
     stages.append(JobStageItem(key="parse", label="Document Parsing", status=parse_status))
 
-    # Fetch runs
     runs = {
         r.module: r
         for r in db.execute(
@@ -280,14 +291,10 @@ def _compute_job_stages(job: Job, db: Session) -> list[JobStageItem]:
             return "skipped"
         return "pending"
 
-    # 3. forensics
     stages.append(JobStageItem(key="forensics", label="PDF Forensics", status=_module_status("pdf_forensics")))
-    # 4. consistency
     stages.append(JobStageItem(key="consistency", label="Consistency Checks", status=_module_status("consistency")))
-    # 5. clauses
     stages.append(JobStageItem(key="clauses", label="Clause Classification", status=_module_status("clauses")))
 
-    # 6. summary
     has_risk = db.execute(
         select(RiskSummaryRow.document_id).where(RiskSummaryRow.document_id == job.document_id)
     ).scalar_one_or_none() is not None
@@ -371,18 +378,18 @@ def _get_or_compute_risk_summary(db: Session, document_id: uuid.UUID, cfg: Setti
 
 
 # ---------------------------------------------------------------------------
-# GET /v1/finding-types
+# GET /v1/finding-types (Public)
 # ---------------------------------------------------------------------------
 
 
 @router.get("/v1/finding-types", response_model=FindingTypeListResponse)
-def list_finding_types() -> FindingTypeListResponse:
+def get_finding_types() -> FindingTypeListResponse:
     catalog = get_catalog()
     return FindingTypeListResponse(items=list(catalog.values()))
 
 
 # ---------------------------------------------------------------------------
-# GET /v1/documents
+# GET /v1/documents (Owner only)
 # ---------------------------------------------------------------------------
 
 
@@ -393,9 +400,13 @@ def list_documents(
     status: str | None = Query(None, description="Filter by latest job status"),
     db: Session = Depends(get_db),
     cfg: Settings = Depends(get_cfg),
+    current_user: User = Depends(get_current_user),
 ) -> PaginatedDocumentsResponse:
+    """List documents owned by the current authenticated user."""
     all_docs = db.execute(
-        select(Document).order_by(Document.created_at.desc())
+        select(Document)
+        .where(Document.user_id == current_user.id)
+        .order_by(Document.created_at.desc())
     ).scalars().all()
 
     filtered_docs = []
@@ -455,7 +466,48 @@ def list_documents(
 
 
 # ---------------------------------------------------------------------------
-# GET /v1/jobs/{job_id}
+# DELETE /v1/documents (Bulk delete all user's documents)
+# ---------------------------------------------------------------------------
+
+
+@router.delete("/v1/documents", status_code=204)
+def bulk_delete_documents(
+    confirm: Annotated[bool, Query(description="Must be set to true to confirm deletion")] = False,
+    db: Session = Depends(get_db),
+    store: FileStore = Depends(get_store),
+    current_user: User = Depends(get_current_user),
+) -> Response:
+    """Bulk delete all documents owned by the current user."""
+    if not confirm:
+        raise HTTPException(
+            status_code=400,
+            detail="Confirmation required. Set confirm=true to delete all documents.",
+        )
+
+    user_docs = db.execute(
+        select(Document).where(Document.user_id == current_user.id)
+    ).scalars().all()
+
+    storage_keys = [d.storage_key for d in user_docs]
+
+    # Delete all documents owned by user
+    db.execute(delete(Document).where(Document.user_id == current_user.id))
+    db.flush()
+
+    # Clean up orphaned physical files
+    for key in storage_keys:
+        refs = db.execute(
+            select(func.count(Document.id)).where(Document.storage_key == key)
+        ).scalar_one()
+        if refs == 0:
+            store.delete(key)
+
+    db.commit()
+    return Response(status_code=204)
+
+
+# ---------------------------------------------------------------------------
+# GET /v1/jobs/{job_id} (Owner only)
 # ---------------------------------------------------------------------------
 
 
@@ -463,8 +515,14 @@ def list_documents(
 def get_job(
     job_id: uuid.UUID,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ) -> JobStatusResponse:
-    job = db.execute(select(Job).where(Job.id == job_id)).scalar_one_or_none()
+    job = db.execute(
+        select(Job)
+        .join(Document, Job.document_id == Document.id)
+        .where(Job.id == job_id, Document.user_id == current_user.id)
+    ).scalar_one_or_none()
+
     if job is None:
         raise HTTPException(status_code=404, detail="Job not found")
 
@@ -486,7 +544,7 @@ def get_job(
 
 
 # ---------------------------------------------------------------------------
-# GET /v1/documents/{document_id}
+# GET /v1/documents/{document_id} (Owner only)
 # ---------------------------------------------------------------------------
 
 
@@ -494,8 +552,15 @@ def get_job(
 def get_document(
     document_id: uuid.UUID,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ) -> DocumentResponse:
-    doc = db.execute(select(Document).where(Document.id == document_id)).scalar_one_or_none()
+    doc = db.execute(
+        select(Document).where(
+            Document.id == document_id,
+            Document.user_id == current_user.id,
+        )
+    ).scalar_one_or_none()
+
     if doc is None:
         raise HTTPException(status_code=404, detail="Document not found")
 
@@ -539,7 +604,7 @@ def get_document(
 
 
 # ---------------------------------------------------------------------------
-# GET /v1/documents/{document_id}/risk
+# GET /v1/documents/{document_id}/risk (Owner only)
 # ---------------------------------------------------------------------------
 
 
@@ -548,13 +613,14 @@ def get_document_risk(
     document_id: uuid.UUID,
     db: Session = Depends(get_db),
     cfg: Settings = Depends(get_cfg),
+    current_user: User = Depends(get_current_user),
 ) -> RiskSummary:
-    _assert_doc_exists(db, document_id)
+    _assert_doc_exists(db, document_id, user_id=current_user.id)
     return _get_or_compute_risk_summary(db, document_id, cfg)
 
 
 # ---------------------------------------------------------------------------
-# GET /v1/documents/{document_id}/file
+# GET /v1/documents/{document_id}/file (Owner only)
 # ---------------------------------------------------------------------------
 
 
@@ -563,8 +629,15 @@ def get_document_file(
     document_id: uuid.UUID,
     db: Session = Depends(get_db),
     store: FileStore = Depends(get_store),
+    current_user: User = Depends(get_current_user),
 ) -> Response:
-    doc = db.get(Document, document_id)
+    doc = db.execute(
+        select(Document).where(
+            Document.id == document_id,
+            Document.user_id == current_user.id,
+        )
+    ).scalar_one_or_none()
+
     if doc is None:
         raise HTTPException(status_code=404, detail="Document not found")
 
@@ -584,7 +657,7 @@ def get_document_file(
 
 
 # ---------------------------------------------------------------------------
-# DELETE /v1/documents/{document_id}
+# DELETE /v1/documents/{document_id} (Owner only, ref-counted)
 # ---------------------------------------------------------------------------
 
 
@@ -593,18 +666,35 @@ def delete_document(
     document_id: uuid.UUID,
     db: Session = Depends(get_db),
     store: FileStore = Depends(get_store),
+    current_user: User = Depends(get_current_user),
 ) -> Response:
-    doc = db.get(Document, document_id)
-    if doc is not None:
-        storage_key = doc.storage_key
-        db.delete(doc)
-        db.commit()
+    doc = db.execute(
+        select(Document).where(
+            Document.id == document_id,
+            Document.user_id == current_user.id,
+        )
+    ).scalar_one_or_none()
+
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    storage_key = doc.storage_key
+    db.delete(doc)
+    db.flush()
+
+    # Shared store reference counting
+    other_refs = db.execute(
+        select(func.count(Document.id)).where(Document.storage_key == storage_key)
+    ).scalar_one()
+    if other_refs == 0:
         store.delete(storage_key)
+
+    db.commit()
     return Response(status_code=204)
 
 
 # ---------------------------------------------------------------------------
-# GET /v1/documents/{document_id}/findings
+# GET /v1/documents/{document_id}/findings (Owner only)
 # ---------------------------------------------------------------------------
 
 
@@ -616,8 +706,9 @@ def get_findings(
     module: str | None = Query(None, description="Filter by module: pdf_forensics|consistency"),
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
+    current_user: User = Depends(get_current_user),
 ) -> PaginatedFindings:
-    _assert_doc_exists(db, document_id)
+    _assert_doc_exists(db, document_id, user_id=current_user.id)
 
     query = select(FindingRow).where(FindingRow.document_id == document_id)
     count_query = select(func.count()).where(FindingRow.document_id == document_id)
@@ -648,7 +739,6 @@ def get_findings(
         select(Clause).where(Clause.document_id == document_id).order_by(Clause.order_idx)
     ).scalars().all()
 
-    # Pre-fetch feedbacks for this document
     finding_ids = [f.id for f in rows]
     feedback_map = {}
     if finding_ids:
@@ -711,7 +801,7 @@ def get_findings(
 
 
 # ---------------------------------------------------------------------------
-# POST & DELETE /v1/findings/{finding_id}/feedback
+# POST & DELETE /v1/findings/{finding_id}/feedback (Owner only)
 # ---------------------------------------------------------------------------
 
 
@@ -720,8 +810,14 @@ def create_or_update_feedback(
     finding_id: uuid.UUID,
     payload: FindingFeedbackRequest,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ) -> FindingFeedbackItem:
-    f_row = db.get(FindingRow, finding_id)
+    f_row = db.execute(
+        select(FindingRow)
+        .join(Document, FindingRow.document_id == Document.id)
+        .where(FindingRow.id == finding_id, Document.user_id == current_user.id)
+    ).scalar_one_or_none()
+
     if f_row is None:
         raise HTTPException(status_code=404, detail="Finding not found")
 
@@ -755,16 +851,25 @@ def create_or_update_feedback(
 def delete_feedback(
     finding_id: uuid.UUID,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ) -> Response:
-    fb = db.get(FindingFeedbackRow, finding_id)
-    if fb is not None:
-        db.delete(fb)
-        db.commit()
+    fb = db.execute(
+        select(FindingFeedbackRow)
+        .join(FindingRow, FindingFeedbackRow.finding_id == FindingRow.id)
+        .join(Document, FindingRow.document_id == Document.id)
+        .where(FindingFeedbackRow.finding_id == finding_id, Document.user_id == current_user.id)
+    ).scalar_one_or_none()
+
+    if fb is None:
+        raise HTTPException(status_code=404, detail="Feedback not found")
+
+    db.delete(fb)
+    db.commit()
     return Response(status_code=204)
 
 
 # ---------------------------------------------------------------------------
-# GET /v1/documents/{document_id}/analysis
+# GET /v1/documents/{document_id}/analysis (Owner only)
 # ---------------------------------------------------------------------------
 
 
@@ -772,8 +877,9 @@ def delete_feedback(
 def get_analysis_runs(
     document_id: uuid.UUID,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ) -> list[AnalysisRunResponse]:
-    _assert_doc_exists(db, document_id)
+    _assert_doc_exists(db, document_id, user_id=current_user.id)
     rows = (
         db.execute(
             select(AnalysisRun)
@@ -800,7 +906,7 @@ def get_analysis_runs(
 
 
 # ---------------------------------------------------------------------------
-# GET /v1/documents/{document_id}/pages
+# GET /v1/documents/{document_id}/pages (Owner only)
 # ---------------------------------------------------------------------------
 
 
@@ -810,8 +916,9 @@ def get_pages(
     db: Session = Depends(get_db),
     limit: Annotated[int, Query(ge=1, le=200)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
+    current_user: User = Depends(get_current_user),
 ) -> PaginatedPages:
-    _assert_doc_exists(db, document_id)
+    _assert_doc_exists(db, document_id, user_id=current_user.id)
     total = db.execute(
         select(func.count()).where(Page.document_id == document_id)
     ).scalar_one()
@@ -841,7 +948,7 @@ def get_pages(
 
 
 # ---------------------------------------------------------------------------
-# GET /v1/documents/{document_id}/clauses
+# GET /v1/documents/{document_id}/clauses (Owner only)
 # ---------------------------------------------------------------------------
 
 
@@ -851,8 +958,9 @@ def get_clauses(
     db: Session = Depends(get_db),
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
+    current_user: User = Depends(get_current_user),
 ) -> PaginatedClauses:
-    _assert_doc_exists(db, document_id)
+    _assert_doc_exists(db, document_id, user_id=current_user.id)
     total = db.execute(
         select(func.count()).where(Clause.document_id == document_id)
     ).scalar_one()
@@ -864,7 +972,6 @@ def get_clauses(
         .offset(offset)
     ).scalars().all()
 
-    # Fetch labels for these clauses
     clause_ids = [c.clause_id for c in rows]
     labels_by_clause: dict[str, list[ClauseLabelItem]] = {}
     if clause_ids:
@@ -908,7 +1015,7 @@ def get_clauses(
 
 
 # ---------------------------------------------------------------------------
-# GET /v1/documents/{document_id}/clause-types
+# GET /v1/documents/{document_id}/clause-types (Owner only)
 # ---------------------------------------------------------------------------
 
 
@@ -916,8 +1023,9 @@ def get_clauses(
 def get_clause_types(
     document_id: uuid.UUID,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ) -> ClauseTypesResponse:
-    _assert_doc_exists(db, document_id)
+    _assert_doc_exists(db, document_id, user_id=current_user.id)
     labels = db.execute(
         select(ClauseLabelRow)
         .where(ClauseLabelRow.document_id == document_id)
@@ -958,7 +1066,7 @@ def get_clause_types(
 
 
 # ---------------------------------------------------------------------------
-# GET /v1/documents/{document_id}/attributes
+# GET /v1/documents/{document_id}/attributes (Owner only)
 # ---------------------------------------------------------------------------
 
 
@@ -966,8 +1074,9 @@ def get_clause_types(
 def get_document_attributes(
     document_id: uuid.UUID,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ) -> DocumentAttributesResponse:
-    _assert_doc_exists(db, document_id)
+    _assert_doc_exists(db, document_id, user_id=current_user.id)
     attr_row = db.execute(
         select(DocumentAttributeRow)
         .where(DocumentAttributeRow.document_id == document_id)
@@ -991,7 +1100,7 @@ def get_document_attributes(
 
 
 # ---------------------------------------------------------------------------
-# GET /healthz
+# GET /healthz (Public)
 # ---------------------------------------------------------------------------
 
 
@@ -1018,9 +1127,10 @@ def healthz(cfg: Settings = Depends(get_cfg)) -> JSONResponse:
 # ---------------------------------------------------------------------------
 
 
-def _assert_doc_exists(db: Session, document_id: uuid.UUID) -> None:
-    exists = db.execute(
-        select(Document.id).where(Document.id == document_id)
-    ).scalar_one_or_none()
+def _assert_doc_exists(db: Session, document_id: uuid.UUID, user_id: uuid.UUID | None = None) -> None:
+    query = select(Document.id).where(Document.id == document_id)
+    if user_id is not None:
+        query = query.where(Document.user_id == user_id)
+    exists = db.execute(query).scalar_one_or_none()
     if exists is None:
         raise HTTPException(status_code=404, detail="Document not found")
