@@ -530,5 +530,42 @@
   6. Replaced ~70KB GSAP runtime with lightweight CSS transitions and `IntersectionObserver` observing `prefers-reduced-motion` and pausing when off-screen.
 - **Impact**: Honest, legally compliant presentation upholding academic and engineering integrity.
 
+---
+
+## D-57: Redirect Loop Prevention and Synchronized Session Eviction
+- **Context**: When a session is invalidated on the server (e.g. password changed or account deleted in another tab/device), client requests return HTTP 401. Previous Next.js middleware redirected requests with stale `cg_session` cookies back to `/app`, while client-side 401 handlers redirected to `/login?next=/app`, generating an infinite redirect loop.
+- **Decision**:
+  1. Updated Next.js edge middleware (`frontend/src/middleware.ts`): only redirect authenticated users from `/login` to `/app` when `!request.nextUrl.searchParams.has("next")`. If an explicit `next` parameter is present, user remains on `/login` to authenticate.
+  2. Updated backend exception handler (`backend/src/clauseguard/api/main.py`): on 401 exceptions, explicitly delete `cg_session` and `cg_csrf` cookies via `delete_cookie(..., path="/")`.
+  3. Query client invalidation: on successful login, `queryClient.clear()` purges stale user profile and document cache.
+- **Impact**: Clean, deterministic single redirect to `/login` upon session revocation without browser redirect thrashing.
+
+---
+
+## D-58: Ask Aeqi SSE Streaming, Citation Grounding, and Semantic Token Isolation
+- **Context**: Module 6 requires an intelligent assistant ("Ask Aeqi") providing grounded answers with clickable citations over uploaded contracts, adhering strictly to workbench design tokens and zero markdown rendering.
+- **Decision**:
+  1. Streaming client (`frontend/src/lib/api/ask.ts`): built using standard `fetch` + `ReadableStream` (`getReader()`), handling `metadata`, `: keep-alive`, `citation`, `delta`, and `done` events with `AbortController` cancellation.
+  2. Plain-text citation parsing: answers are rendered in plain text (no markdown parsing), parsing bracketed references (`[1]`, `[Clause 3.1]`, `[chunk_id]`) into interactive citation chips (`rounded-full bg-[var(--accent-subtle)] text-[var(--accent)] font-mono text-xs`). Clicking scrolls the PDF viewer to the cited page and pulses the bounding box with `.highlight-selected`.
+  3. Expandable Sources disclosure: renders verified chunk excerpts, clause headings, and page badges below each assistant response.
+  4. Cross-tab entry points: added "Explain in plain English" to clause cards in `ClausesTab` and "Ask Aeqi about this issue" to finding cards in `FindingsTab`, seamlessly navigating to the Ask tab with pre-filled context.
+  5. Workbench semantic tokens only: strictly restricted colors to semantic tokens (`--bg-card`, `--border-subtle`, `--text-primary`, `--accent`, etc.), ensuring identical visual harmony in light and dark modes.
+- **Impact**: Highly responsive, fully grounded contract question answering with verified citations and zero UI regressions.
+
+---
+
+## D-59: Ask Aeqi Verification Integrity, Strict Naming, and Privacy Consent Lifecycle
+- **Context**: The assistant completion pass required reconciling strict naming ("Aeqi" product assistant branding, zero instances of "ClauseGuard" in user-facing text), verified citation integrity, privacy consent gating, and non-destructive unverified warnings.
+- **Decision**:
+  1. Strict Naming: All user-facing UI labels, headers, buttons, placeholders, empty states, and accessibility announcements strictly use **"Aeqi"** or **"Ask Aeqi"**.
+  2. Unverified Warning: Scripted or hallucinated claims emit a done-event with `verified: false` and `unverified_reasons`. The UI renders an amber `Couldn't verify` caveat box listing issues while preserving the assistant's generated answer text.
+  3. Clean Abstention: Grounded abstentions (e.g. "The provided document does not mention...") render cleanly without any warning banners.
+  4. Privacy Consent: Non-local LLM providers trigger an accessible privacy consent modal (`sessionStorage`-backed: `aeqi_consent_accepted`, `aeqi_consent_declined`). Declining disables text entry with a helpful prompt; accepting enables entry immediately.
+  5. Verified Citation Chips: Citation chips are constructed strictly from verified clause sources (`Clause <num/heading> · p<page>`), with clause 0 formatted as `Preamble · p<page>` (never `§ 0`). Unlinked references like `[99]` remain plain text.
+  6. Accessibility & Keyboard Navigation: Added `aria-live="polite"` region for completed answers, accessible labels for action buttons, clear confirmation dialogs, and mobile back-navigation buttons.
+- **Impact**: Full compliance with the Module 6 / Module 9 specification with 100% test pass rate across Vitest and Playwright desktop & mobile suites.
+
+
+
 
 

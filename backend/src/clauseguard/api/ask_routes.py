@@ -242,6 +242,7 @@ async def ask_clauseguard(
             last_user_query=last_user_query,
             last_assistant_heading=last_assistant_heading,
             hidden_findings=hidden_findings,
+            focus_clause_ids=req_body.focus_clause_ids,
         )
 
         assistant_msg = Message(
@@ -255,6 +256,14 @@ async def ask_clauseguard(
         db.add(assistant_msg)
         db.commit()
 
+        unverified_reasons = list(exec_res.verification.warnings)
+        for cid in exec_res.verification.unverified_clause_ids:
+            unverified_reasons.append(f"Clause {cid} was cited but not found in evidence.")
+        for q in exec_res.verification.unverified_quotes:
+            unverified_reasons.append(f"Quote \"{q[:60]}...\" could not be verified in the text.")
+        for m in exec_res.verification.unverified_monetary_amounts:
+            unverified_reasons.append(f"Amount {m} was not found in evidence.")
+
         return AskAnswerResponse(
             conversation_id=conv_id,
             message_id=assistant_msg.id,
@@ -266,6 +275,9 @@ async def ask_clauseguard(
             latency_ms=exec_res.latency_ms,
             hidden_text_excluded=exec_res.hidden_text_excluded,
             verification_kind=exec_res.verification.kind,
+            verified=exec_res.verification.is_grounded,
+            unverified_reasons=unverified_reasons,
+            masked_count=0,
         )
 
     # SSE Streaming mode
@@ -279,6 +291,7 @@ async def ask_clauseguard(
             last_user_query=last_user_query,
             last_assistant_heading=last_assistant_heading,
             hidden_findings=hidden_findings,
+            focus_clause_ids=req_body.focus_clause_ids,
         ),
         media_type="text/event-stream",
         headers={
@@ -298,6 +311,7 @@ async def _stream_ask_generator(
     last_user_query: str | None,
     last_assistant_heading: str | None,
     hidden_findings: list[FindingRow],
+    focus_clause_ids: list[str] | None = None,
 ) -> AsyncIterator[str]:
     """Asynchronous SSE generator with disconnect detection, keep-alive, and message persistence."""
     t0 = time.perf_counter()
@@ -322,6 +336,7 @@ async def _stream_ask_generator(
             top_k=5,
             last_user_query=last_user_query,
             last_assistant_heading=last_assistant_heading,
+            focus_clause_ids=focus_clause_ids,
         )
 
         citations = build_citations(retrieval.chunks)
@@ -342,6 +357,9 @@ async def _stream_ask_generator(
                 "latency_ms": elapsed_ms,
                 "hidden_text_excluded": False,
                 "verification_kind": "abstention",
+                "verified": True,
+                "unverified_reasons": [],
+                "masked_count": 0,
             }
             yield f"event: done\ndata: {json.dumps(done_payload)}\n\n"
 
@@ -388,14 +406,28 @@ async def _stream_ask_generator(
         elapsed_ms = int((time.perf_counter() - t0) * 1000)
         token_count = max(1, len(complete_text.split()))
 
-        # Yield done event with hidden_text_excluded flag and verification_kind
-        v_kind = "abstention" if is_abstention_answer(complete_text) else "answered"
+        # Grounding verification
+        verification = verify_grounding(raw_complete_text, retrieval.chunks, overview_block=retrieval.overview_block)
+        v_kind = verification.kind
+        is_verified = verification.is_grounded if status != "retrieve_only" else False
+        unverified_reasons: list[str] = list(verification.warnings)
+        for cid in verification.unverified_clause_ids:
+            unverified_reasons.append(f"Clause {cid} was cited but not found in evidence.")
+        for q in verification.unverified_quotes:
+            unverified_reasons.append(f"Quote \"{q[:60]}...\" could not be verified in the text.")
+        for m in verification.unverified_monetary_amounts:
+            unverified_reasons.append(f"Amount {m} was not found in evidence.")
+
+        # Yield done event with complete verification fields
         done_payload = {
             "status": status,
             "token_count": token_count,
             "latency_ms": elapsed_ms,
             "hidden_text_excluded": hidden_excluded,
             "verification_kind": v_kind,
+            "verified": is_verified,
+            "unverified_reasons": unverified_reasons,
+            "masked_count": len(pii_mapping),
         }
         yield f"event: done\ndata: {json.dumps(done_payload)}\n\n"
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { AeqiLogo } from "@/components/landing/Icons";
 import { HeroIsometricDrawing } from "@/components/landing/HeroIsometricDrawing";
 import { api, ApiError } from "@/lib/api";
@@ -22,6 +23,7 @@ const TRUSTED_COMPANIES = [
 function AuthForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
 
   const initialMode = searchParams.get("mode") === "signup" ? "signup" : "login";
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
@@ -132,6 +134,7 @@ function AuthForm() {
           password,
           remember_me: rememberMe,
         });
+        queryClient.clear();
         router.push(nextPath);
       }
     } catch (err: unknown) {

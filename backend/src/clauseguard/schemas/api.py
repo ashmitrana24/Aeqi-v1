@@ -264,6 +264,7 @@ class AskRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=2000, description="User question about the contract")
     conversation_id: uuid.UUID | None = Field(default=None, description="Optional existing conversation UUID")
     stream: bool = Field(default=True, description="Whether to stream response via Server-Sent Events")
+    focus_clause_ids: list[str] | None = Field(default=None, description="Optional clause IDs to focus retrieval/explanation on")
 
 
 class AskAnswerResponse(BaseModel):
@@ -277,6 +278,9 @@ class AskAnswerResponse(BaseModel):
     latency_ms: int | None = None
     hidden_text_excluded: bool = False
     verification_kind: str = Field(default="answered", description="'answered' | 'abstention'")
+    verified: bool = True
+    unverified_reasons: list[str] = Field(default_factory=list)
+    masked_count: int = 0
 
 
 class MessageItem(BaseModel):

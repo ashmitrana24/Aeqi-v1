@@ -1,15 +1,24 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Search, Tag, FileText } from "lucide-react";
+import { Search, Tag, FileText, Sparkles } from "lucide-react";
 import type { ClauseResponse } from "@/lib/api";
 
 interface ClausesTabProps {
   clauses: ClauseResponse[];
   onSelectPage: (page: number) => void;
+  onAskAboutClause?: (clause: ClauseResponse) => void;
+  isAskAvailable?: boolean;
+  isUserVerified?: boolean;
 }
 
-export function ClausesTab({ clauses, onSelectPage }: ClausesTabProps) {
+export function ClausesTab({
+  clauses,
+  onSelectPage,
+  onAskAboutClause,
+  isAskAvailable = true,
+  isUserVerified = true,
+}: ClausesTabProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
 
@@ -154,6 +163,32 @@ export function ClausesTab({ clauses, onSelectPage }: ClausesTabProps) {
               <p className="mt-2 text-[11px] text-[var(--text-secondary)] line-clamp-1 leading-normal font-sans">
                 {preview}...
               </p>
+
+              {/* Explain in plain English entry point */}
+              {onAskAboutClause && (
+                <div className="mt-2.5 pt-2 border-t border-[var(--border-subtle)] flex justify-end">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onAskAboutClause(c);
+                    }}
+                    disabled={!isAskAvailable || !isUserVerified}
+                    title={
+                      !isUserVerified
+                        ? "Email verification required to use the assistant"
+                        : !isAskAvailable
+                        ? "Assistant is currently unavailable"
+                        : `Explain clause ${c.clause_id || c.heading} in plain English`
+                    }
+                    aria-label="Explain in plain English"
+                    className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-subtle)] px-2 py-1 text-[11px] font-medium text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white transition-colors border border-[var(--accent)]/20 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    <span>Explain in plain English</span>
+                  </button>
+                </div>
+              )}
             </div>
           );
         })}

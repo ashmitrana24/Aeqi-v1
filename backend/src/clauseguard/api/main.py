@@ -76,11 +76,16 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(AuthError)
     async def _auth_err(request: Request, exc: AuthError) -> JSONResponse:
-        return JSONResponse(
+        res = JSONResponse(
             status_code=exc.status_code,
             headers=exc.headers,
             content=ErrorResponse(error=exc.error, detail=exc.detail).model_dump(),
         )
+        if exc.status_code == 401:
+            cfg = get_settings()
+            res.delete_cookie(cfg.cookie_name, path="/")
+            res.delete_cookie("cg_csrf", path="/")
+        return res
 
     @app.exception_handler(HTTPException)
     async def _http_exception(request: Request, exc: HTTPException) -> JSONResponse:

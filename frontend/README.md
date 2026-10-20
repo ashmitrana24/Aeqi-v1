@@ -112,13 +112,14 @@ NEXT_PUBLIC_API_URL=/api
 ```bash
 npm test
 ```
-**33 passing unit tests across 6 test suites**:
+**45 passing unit tests across 7 test suites**:
 1. `tests/upload-validation.test.ts`: File size, extension, and MIME type validation.
 2. `tests/pdf-coordinates.test.ts`: PDF viewport coordinate transformation math.
 3. `tests/components.test.tsx`: Risk badges, gauges, severity pills, and findings.
 4. `tests/auth-validation.test.ts`: Open redirect sanitization and password reason code mapping.
 5. `tests/api-client.test.ts`: CSRF double-submit injection, 401 redirection, 429 Retry-After parsing, and duplicate upload handling.
 6. `tests/duplicate-upload.test.tsx`: Duplicate upload notification and document link component rendering.
+7. `tests/ask.test.tsx`: Ask Aeqi SSE event parsing (`metadata`, `citation`, `delta`, `done`), keep-alive comment filtering, rate limit parsing, clean abort handling, character limit enforcing, and conversation clearing.
 
 ### 6.2 Linting & Type Checking
 ```bash
@@ -134,7 +135,10 @@ npx tsc --noEmit
 npx playwright test
 ```
 Test suites include:
+- `e2e/part2-ask-completion.spec.ts`: Part 2.2 comprehensive Ask Aeqi specification covering streaming, citations, unverified warning note, clean abstention, search mode, consent dialog, explain actions from clauses/findings, stop/copy/regenerate/clear, 429 rate limit message, unverified user lockout, multi-user isolation, and Axe accessibility audits in light & dark mode.
+- `e2e/ask-flow.spec.ts`: Module 6 Ask Aeqi end-to-end suite (question suggestions, SSE live streaming, citation chips, source disclosure accordions, bi-directional PDF pulse highlight, cross-tab entry points from Clauses and Findings, character limiting, and Stop generation).
+- `e2e/phase0-auth-isolation.spec.ts`: Phase 0 comprehensive authentication, session lifecycle, multi-tenant isolation, redirect loop defense, and cookie security audit.
 - `e2e/auth-flow.spec.ts`: Landing page presentation, honesty checks, unauthenticated `/app` redirection, open redirect protection, and password policy reason codes.
 - `e2e/workbench.spec.ts`: Clean, discrepancy, and edited contract workflows, highlight selection, feedback persistence, duplicate upload handling, and document deletion.
-- `e2e/screenshots.spec.ts`: Automated capture of desktop (1440px) and mobile (390px) full-page screenshots in light and dark modes into `docs/screenshots/`.
+- `e2e/capture-ask-screenshots.spec.ts`: Automated capture of Ask Aeqi desktop light/dark, mobile (390px), and answer with citation chips into `docs/screenshots/`.
 - Automated WCAG 2.1 AA accessibility scans via `@axe-core/playwright` across `/`, `/login`, `/verify-email`, `/forgot-password`, `/app`, and `/app/settings` with zero critical violations.

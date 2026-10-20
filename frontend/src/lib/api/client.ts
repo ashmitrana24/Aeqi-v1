@@ -117,9 +117,11 @@ export class ClauseGuardClient {
 
     // Inject CSRF header & Origin for state-changing methods
     if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
-      let token = this.csrfToken || getCsrfFromCookie();
+      let token = getCsrfFromCookie() || this.csrfToken;
       if (!token) {
         token = await this.getCsrfToken();
+      } else {
+        this.csrfToken = token;
       }
       if (token) {
         headers.set("X-CSRF-Token", token);
@@ -230,9 +232,7 @@ export class ClauseGuardClient {
       method: "POST",
       body: JSON.stringify(data),
     });
-    if (res.csrf_token) {
-      this.csrfToken = res.csrf_token;
-    }
+    this.csrfToken = res.csrf_token || getCsrfFromCookie();
     return res;
   }
 
@@ -377,6 +377,40 @@ export class ClauseGuardClient {
     return true;
   }
 
+  // --- Ask Aeqi (Module 6) ---
+  public async getLlmStatus(): Promise<import("./ask").LLMStatusResponse> {
+    return this.request<import("./ask").LLMStatusResponse>("/v1/llm/status");
+  }
+
+  public async getAskSuggestions(documentId: string): Promise<import("./ask").AskSuggestionsResponse> {
+    return this.request<import("./ask").AskSuggestionsResponse>(`/v1/documents/${documentId}/ask/suggestions`);
+  }
+
+  public async listConversations(documentId: string): Promise<import("./ask").ConversationListItem[]> {
+    return this.request<import("./ask").ConversationListItem[]>(`/v1/documents/${documentId}/conversations`);
+  }
+
+  public async getConversation(conversationId: string): Promise<import("./ask").ConversationDetailResponse> {
+    return this.request<import("./ask").ConversationDetailResponse>(`/v1/conversations/${conversationId}`);
+  }
+
+  public async deleteConversation(conversationId: string): Promise<boolean> {
+    await this.request(`/v1/conversations/${conversationId}`, {
+      method: "DELETE",
+    });
+    return true;
+  }
+
+  public async askQuestion(
+    documentId: string,
+    req: import("./ask").AskRequest
+  ): Promise<import("./ask").AskAnswerResponse> {
+    return this.request<import("./ask").AskAnswerResponse>(`/v1/documents/${documentId}/ask`, {
+      method: "POST",
+      body: JSON.stringify(req),
+    });
+  }
+
   public getPdfFileUrl(id: string): string {
     return `${this.baseUrl}/v1/documents/${id}/file`;
   }
@@ -385,3 +419,6 @@ export class ClauseGuardClient {
 export const api = new ClauseGuardClient();
 export const AeqiClient = ClauseGuardClient;
 export type AeqiClient = ClauseGuardClient;
+
+export * from "./ask";
+

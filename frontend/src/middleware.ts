@@ -28,12 +28,10 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  // If user is already authenticated and visits /login without explicit switch or next, redirect to /app
+  // If user is already authenticated and visits /login directly (without mode or next), redirect to /app
   if (pathname === "/login") {
-    const rawNext = request.nextUrl.searchParams.get("next");
-    if (sessionCookie && !request.nextUrl.searchParams.has("mode")) {
-      const destination = isValidNextPath(rawNext) ? rawNext! : "/app";
-      return NextResponse.redirect(new URL(destination, request.url));
+    if (sessionCookie && !request.nextUrl.searchParams.has("mode") && !request.nextUrl.searchParams.has("next")) {
+      return NextResponse.redirect(new URL("/app", request.url));
     }
   }
 

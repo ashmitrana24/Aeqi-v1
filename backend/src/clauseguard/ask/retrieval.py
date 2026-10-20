@@ -335,6 +335,7 @@ def retrieve_evidence(
     heading_boost_factor: float = 1.35,
     last_user_query: str | None = None,
     last_assistant_heading: str | None = None,
+    focus_clause_ids: Sequence[str] | None = None,
 ) -> RetrievalResult:
     """Execute end-to-end grounded retrieval for a user question."""
     # 1. Expand short follow-ups and intent synonyms
@@ -430,8 +431,23 @@ def retrieve_evidence(
     retrieved_chunks = [c for c, _score in search_results]
     scores = [score for _c, score in search_results]
 
+    if focus_clause_ids:
+        focus_set = {str(cid).strip().lower() for cid in focus_clause_ids if str(cid).strip()}
+        focus_chunks = [
+            c for c in chunks
+            if (c.clause_id and str(c.clause_id).strip().lower() in focus_set)
+            or (c.chunk_id and str(c.chunk_id).strip().lower() in focus_set)
+        ]
+        # Prepend focus chunks that were not already in retrieved_chunks
+        existing_ids = {c.chunk_id for c in retrieved_chunks}
+        prepended = [fc for fc in focus_chunks if fc.chunk_id not in existing_ids]
+        retrieved_chunks = prepended + retrieved_chunks
+        scores = [10.0] * len(prepended) + scores
+
     has_evidence = False
     if overview and overview_block:
+        has_evidence = True
+    elif focus_clause_ids and retrieved_chunks:
         has_evidence = True
     elif scores and max(scores) >= min_score_threshold:
         has_evidence = True

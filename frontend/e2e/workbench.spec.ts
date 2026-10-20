@@ -2,12 +2,32 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 test.describe("Aeqi Workbench E2E & Visual Verification", () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page }, testInfo) => {
+    const userEmail = testInfo.project.name === "mobile-chrome" ? "test_mobile@example.com" : "test_desktop@example.com";
     page.on("console", (msg) => console.log("BROWSER LOG:", msg.type(), msg.text()));
     page.on("pageerror", (err) => console.log("BROWSER ERROR:", err.message));
     page.on("request", (req) => console.log("REQ:", req.method(), req.url()));
     page.on("response", (res) => console.log("RES:", res.status(), res.url()));
-    // Set viewport or default
+    // Authenticate and open /app
+    await page.goto("/app");
+    if (page.url().includes("/login")) {
+      await page.getByLabel("Email address").fill(userEmail);
+      await page.getByLabel("Password", { exact: true }).fill("ValidPassword123!");
+      await page.getByRole("button", { name: "Sign in" }).click();
+      await page.waitForURL(/\/app/);
+    }
+    // Ensure clean document state via direct fetch
+    await page.evaluate(async () => {
+      const match = document.cookie.match(/(?:^|;\s*)cg_csrf=([^;]+)/);
+      const csrf = match ? decodeURIComponent(match[1]) : "";
+      await fetch("/api/v1/documents?confirm=true", {
+        method: "DELETE",
+        headers: {
+          "X-CSRF-Token": csrf,
+          "Origin": window.location.origin,
+        },
+      });
+    });
     await page.goto("/app");
   });
 
@@ -41,7 +61,9 @@ test.describe("Aeqi Workbench E2E & Visual Verification", () => {
     page,
   }) => {
     // 1. Upload Clean Sample
-    await page.getByText("Clean Contract").click();
+    const cleanBtn = page.getByText("Clean Contract");
+    await cleanBtn.scrollIntoViewIfNeeded();
+    await cleanBtn.click();
 
     // Wait for redirection to document report
     await page.waitForURL(/\/app\/documents\/.+/);
@@ -54,7 +76,9 @@ test.describe("Aeqi Workbench E2E & Visual Verification", () => {
     await page.goto("/app");
 
     // 2. Upload Amount & Date Discrepancy Sample
-    await page.getByText("Amount & Date Discrepancy").click();
+    const discBtn = page.getByText("Amount & Date Discrepancy");
+    await discBtn.scrollIntoViewIfNeeded();
+    await discBtn.click();
     await page.waitForURL(/\/app\/documents\/.+/);
 
     // Wait for analysis completion
@@ -131,11 +155,13 @@ test.describe("Aeqi Workbench E2E & Visual Verification", () => {
     await page.goto("/app");
 
     // 5. Test Duplicate PDF Upload Handling
-    await page.getByText("Amount & Date Discrepancy").click();
+    const dupBtn = page.getByText("Amount & Date Discrepancy");
+    await dupBtn.scrollIntoViewIfNeeded();
+    await dupBtn.click();
     // Re-uploading an identical file triggers deduplicated: true
     // Assert user-friendly notice and link are rendered
-    await expect(page.getByText("You already uploaded this file")).toBeVisible({ timeout: 10000 });
-    const viewDocLink = page.getByRole("link", { name: /view existing document/i });
+    await expect(page.getByText("You already uploaded this file").first()).toBeVisible({ timeout: 10000 });
+    const viewDocLink = page.getByRole("link", { name: /view existing document/i }).first();
     await expect(viewDocLink).toBeVisible();
     await viewDocLink.click();
     await page.waitForURL(/\/app\/documents\/.+/);
@@ -144,7 +170,9 @@ test.describe("Aeqi Workbench E2E & Visual Verification", () => {
     await page.goto("/app");
 
     // 6. Upload Edited PDF Sample
-    await page.getByText("Edited PDF Contract").click();
+    const editBtn = page.getByText("Edited PDF Contract");
+    await editBtn.scrollIntoViewIfNeeded();
+    await editBtn.click();
     await page.waitForURL(/\/app\/documents\/.+/);
     await expect(page.getByTestId("risk-badge")).toBeVisible({ timeout: 25000 });
 

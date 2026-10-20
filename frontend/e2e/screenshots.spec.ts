@@ -45,6 +45,12 @@ test.describe("Full-Page Visual Verification & Screenshots", () => {
     // Desktop Light (1440px)
     await page.setViewportSize({ width: 1440, height: 950 });
     await page.goto("/app");
+    if (page.url().includes("/login")) {
+      await page.getByLabel("Email address").fill("test@example.com");
+      await page.getByLabel("Password", { exact: true }).fill("ValidPassword123!");
+      await page.getByRole("button", { name: "Sign in" }).click();
+      await page.waitForURL(/\/app/);
+    }
     await page.waitForLoadState("networkidle");
     await page.screenshot({
       path: path.join(screenshotsDir, "home-desktop-light.png"),

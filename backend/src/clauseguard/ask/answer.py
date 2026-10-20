@@ -330,6 +330,7 @@ def execute_ask(
     last_user_query: str | None = None,
     last_assistant_heading: str | None = None,
     hidden_findings: Sequence[Any] | None = None,
+    focus_clause_ids: Sequence[str] | None = None,
 ) -> AnswerExecutionResult:
     """Execute synchronous grounded question answering with PII protection and hidden text exclusion."""
     t0 = time.perf_counter()
@@ -342,6 +343,7 @@ def execute_ask(
         top_k=5,
         last_user_query=last_user_query,
         last_assistant_heading=last_assistant_heading,
+        focus_clause_ids=focus_clause_ids,
     )
 
     citations = build_citations(retrieval.chunks)

@@ -13,6 +13,7 @@ import {
   FileSearch,
   BookOpen,
   Key,
+  Sparkles,
 } from "lucide-react";
 import * as Tabs from "@radix-ui/react-tabs";
 
@@ -27,6 +28,8 @@ import { SummaryCard } from "@/components/summary-card";
 import { FindingsTab } from "@/components/findings-tab";
 import { ClausesTab } from "@/components/clauses-tab";
 import { KeyTermsTab } from "@/components/key-terms-tab";
+import { AskTab } from "@/components/ask-tab";
+import { useLlmStatus } from "@/lib/hooks/use-ask";
 import { DeleteDialog } from "@/components/delete-dialog";
 import { useToast } from "@/components/toast-context";
 
@@ -63,7 +66,11 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
   const [targetPage, setTargetPage] = useState<number | null>(null);
 
   // Active right-panel tab
-  const [activeTab, setActiveTab] = useState<"findings" | "clauses" | "key-terms">("findings");
+  const [activeTab, setActiveTab] = useState<"findings" | "clauses" | "key-terms" | "ask">("findings");
+  const [externalPrompt, setExternalPrompt] = useState<{
+    question: string;
+    focus_clause_ids?: string[];
+  } | null>(null);
 
   // Mobile / tablet viewport tabs: "pdf" vs "panel"
   const [mobileTab, setMobileTab] = useState<"pdf" | "panel">("pdf");
@@ -138,6 +145,15 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
     queryFn: () => api.getDocumentAttributes(docId),
     enabled: isJobSucceeded,
   });
+
+  // User profile & LLM service status for Ask gating
+  const { data: currentUser } = useQuery({
+    queryKey: ["user-me"],
+    queryFn: () => api.getMe(),
+  });
+  const { data: llmStatus } = useLlmStatus();
+  const isUserVerified = currentUser?.email_verified ?? true;
+  const isAskAvailable = llmStatus?.available ?? true;
 
   // Feedback mutation with optimistic updates
   const feedbackMutation = useMutation({
@@ -404,6 +420,7 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
           >
             {/* Left Pane: PDF Viewer */}
             <div
+              id="pdf-viewer-pane"
               className={`h-full overflow-hidden w-full lg:w-[var(--split-left)] ${
                 mobileTab === "panel" ? "hidden lg:block" : "block"
               }`}
@@ -480,6 +497,18 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
                     <Key className="h-3.5 w-3.5" />
                     <span>Key Terms</span>
                   </Tabs.Trigger>
+
+                  <Tabs.Trigger
+                    value="ask"
+                    className={`flex items-center gap-1.5 py-3 px-3 font-medium border-b-2 transition-colors focus-visible:outline-none ${
+                      activeTab === "ask"
+                        ? "border-[var(--accent)] text-[var(--text-primary)] font-semibold"
+                        : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
+                    <span>Ask Aeqi</span>
+                  </Tabs.Trigger>
                 </Tabs.List>
 
                 {/* Tab 1: Findings Content */}
@@ -489,6 +518,24 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
                     selectedFindingId={selectedFindingId}
                     onSelectFinding={handleSelectFinding}
                     onFeedbackChange={handleFeedbackChange}
+                    onAskAboutFinding={(finding) => {
+                      const clauseIds: string[] = [];
+                      if (finding.clause_ref) clauseIds.push(finding.clause_ref);
+                      const details = finding.details as Record<string, unknown> | undefined;
+                      if (details && Array.isArray(details.clause_ids)) {
+                        for (const cid of details.clause_ids) {
+                          if (typeof cid === "string" && !clauseIds.includes(cid)) clauseIds.push(cid);
+                        }
+                      }
+                      setExternalPrompt({
+                        question: "Explain this in plain English.",
+                        focus_clause_ids: clauseIds,
+                      });
+                      setActiveTab("ask");
+                      if (mobileTab === "pdf") setMobileTab("panel");
+                    }}
+                    isAskAvailable={isAskAvailable}
+                    isUserVerified={isUserVerified}
                   />
                 </Tabs.Content>
 
@@ -497,6 +544,16 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
                   <ClausesTab
                     clauses={clauses}
                     onSelectPage={handleSelectPage}
+                    onAskAboutClause={(clause) => {
+                      setExternalPrompt({
+                        question: "Explain this in plain English.",
+                        focus_clause_ids: clause.clause_id ? [clause.clause_id] : [],
+                      });
+                      setActiveTab("ask");
+                      if (mobileTab === "pdf") setMobileTab("panel");
+                    }}
+                    isAskAvailable={isAskAvailable}
+                    isUserVerified={isUserVerified}
                   />
                 </Tabs.Content>
 
@@ -508,11 +565,45 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
                     onSelectPage={handleSelectPage}
                   />
                 </Tabs.Content>
+
+                {/* Tab 4: Ask Aeqi Content */}
+                <Tabs.Content value="ask" id="ask-tab-panel" className="flex-1 overflow-hidden focus:outline-none">
+                  <AskTab
+                    documentId={docId}
+                    onSelectCitation={(citation) => {
+                      handleSelectPage(citation.page);
+                      const matchingFinding = findings.find(
+                        (f) =>
+                          f.page === citation.page ||
+                          (f.clause_ref && f.clause_ref.includes(citation.clause_id))
+                      );
+                      if (matchingFinding) {
+                        setSelectedFindingId(matchingFinding.id);
+                      }
+                      setMobileTab("pdf");
+                    }}
+                    externalPrompt={externalPrompt}
+                    onClearExternalPrompt={() => setExternalPrompt(null)}
+                  />
+                </Tabs.Content>
               </Tabs.Root>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Mobile Floating Return Button to Ask Tab */}
+      {mobileTab === "pdf" && activeTab === "ask" && (
+        <button
+          type="button"
+          onClick={() => setMobileTab("panel")}
+          aria-label="Back to Ask Aeqi"
+          className="fixed bottom-4 right-4 z-40 lg:hidden flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-2 text-xs font-medium text-white shadow-lg hover:bg-[var(--accent-hover)] transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+        >
+          <Sparkles className="h-4 w-4" />
+          <span>Back to Ask Aeqi</span>
+        </button>
+      )}
 
       {/* Delete Dialog */}
       <DeleteDialog

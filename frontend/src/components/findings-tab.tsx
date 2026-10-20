@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
-import { Check, X, HelpCircle, FileSearch, ChevronDown } from "lucide-react";
+import { Check, X, HelpCircle, FileSearch, ChevronDown, Sparkles } from "lucide-react";
 import * as Accordion from "@radix-ui/react-accordion";
 import type { FindingResponse } from "@/lib/api";
 import { SeverityPill } from "./severity-pill";
@@ -11,6 +11,9 @@ interface FindingsTabProps {
   selectedFindingId: string | null;
   onSelectFinding: (findingId: string, page?: number | null) => void;
   onFeedbackChange: (findingId: string, verdict: "confirmed" | "dismissed" | null) => void;
+  onAskAboutFinding?: (finding: FindingResponse) => void;
+  isAskAvailable?: boolean;
+  isUserVerified?: boolean;
 }
 
 const SEVERITY_RANK: Record<string, number> = {
@@ -25,6 +28,9 @@ export function FindingsTab({
   selectedFindingId,
   onSelectFinding,
   onFeedbackChange,
+  onAskAboutFinding,
+  isAskAvailable = true,
+  isUserVerified = true,
 }: FindingsTabProps) {
   const [categoryFilter, setCategoryFilter] = useState<"all" | "tampering" | "inconsistency">("all");
   const [selectedSeverities, setSelectedSeverities] = useState<string[]>([
@@ -266,13 +272,37 @@ export function FindingsTab({
                 </div>
               )}
 
-              {/* Reviewer Action Buttons (Feedback) */}
+              {/* Reviewer Action Buttons (Feedback & Ask Aeqi) */}
               <div className="mt-3.5 flex items-center justify-between border-t border-[var(--border-subtle)] pt-2.5 text-xs">
-                <span className="text-[11px] text-[var(--text-muted)]">
-                  {verdict === "confirmed" && "Status: Issue confirmed"}
-                  {verdict === "dismissed" && "Status: Dismissed (not an issue)"}
-                  {!verdict && "Unreviewed"}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    {verdict === "confirmed" && "Status: Issue confirmed"}
+                    {verdict === "dismissed" && "Status: Dismissed (not an issue)"}
+                    {!verdict && "Unreviewed"}
+                  </span>
+                  {onAskAboutFinding && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onAskAboutFinding(f);
+                      }}
+                      disabled={!isAskAvailable || !isUserVerified}
+                      title={
+                        !isUserVerified
+                          ? "Email verification required to use the assistant"
+                          : !isAskAvailable
+                          ? "Assistant is currently unavailable"
+                          : `Explain finding in plain English`
+                      }
+                      aria-label="Explain in plain English"
+                      className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-subtle)] px-2 py-1 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white transition-colors border border-[var(--accent)]/20 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      <span>Explain in plain English</span>
+                    </button>
+                  )}
+                </div>
 
                 <div className="flex items-center gap-1.5">
                   <button

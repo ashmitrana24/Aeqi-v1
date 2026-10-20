@@ -6,18 +6,19 @@ test.describe("Authentication & User Authorization Flow", () => {
     await page.goto("/");
 
     // Verify product name Aeqi
-    await expect(page.getByLabel("Aeqi")).toBeVisible();
-    await expect(page.getByText("Limits", { exact: false })).toBeVisible();
+    await expect(page.locator("nav").getByLabel("Aeqi")).toBeVisible();
+    await expect(page.getByText("TRANSPARENCY & LIMITS")).toBeVisible();
 
     // Verify honest evaluation numbers match README exactly
-    await expect(page.getByText("100.0%")).toBeVisible();
-    await expect(page.getByText("Amount Mismatch")).toBeVisible();
-    await expect(page.getByText("Date Shift")).toBeVisible();
-    await expect(page.getByText("PDF Forensics")).toBeVisible();
-    await expect(page.getByText("85.1%")).toBeVisible();
-    await expect(page.getByText("Party Swap")).toBeVisible();
-    await expect(page.getByText("87.0%")).toBeVisible();
-    await expect(page.getByText("Unseen CUAD")).toBeVisible();
+    await page.locator('section[aria-label="Benchmarks"]').scrollIntoViewIfNeeded();
+    await expect(page.getByText("100.0%").first()).toBeVisible();
+    await expect(page.getByText("Amount Mismatch").first()).toBeVisible();
+    await expect(page.getByText("Date Shift").first()).toBeVisible();
+    await expect(page.getByText("PDF Forensics").first()).toBeVisible();
+    await expect(page.getByText("85.1%").first()).toBeVisible();
+    await expect(page.getByText("Party Swap").first()).toBeVisible();
+    await expect(page.getByText("87.0%").first()).toBeVisible();
+    await expect(page.getByText("Unseen CUAD").first()).toBeVisible();
 
     // Verify Limits section
     const limitsSection = page.locator("#limits");
@@ -46,7 +47,7 @@ test.describe("Authentication & User Authorization Flow", () => {
   test("2. Unauthenticated access to /app redirects to /login?next=%2Fapp", async ({ page }) => {
     await page.goto("/app");
     await expect(page).toHaveURL(/\/login\?next=%2Fapp/);
-    await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in to Aeqi" })).toBeVisible();
   });
 
   test("3. Open redirect protection prevents phishing domains", async ({ page }) => {
@@ -60,7 +61,7 @@ test.describe("Authentication & User Authorization Flow", () => {
 
   test("4. Password policy reason codes on signup", async ({ page }) => {
     await page.goto("/login?mode=signup");
-    await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Create an account" })).toBeVisible();
 
     // Fill short password
     await page.getByLabel("Email address").fill("invalid@example.com");
