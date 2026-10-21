@@ -132,8 +132,9 @@ Submits a user question for grounded question answering.
 }
 ```
 
-- `verification_kind` (string, `"answered"` | `"abstention"`): Indicates whether the answer is substantive grounding against contract excerpts (`"answered"`) or an explicit declaration that the contract does not contain the requested information (`"abstention"`).
-- When `verification_kind == "abstention"`, the answer begins with `"The contract does not say "` followed by a clause naming what was searched for. Abstentions need no citation and do not count as ungrounded citations. The verifier marks them `verified=true` with `kind="abstention"`.
+- `verification_kind` (string, `"answered"` | `"abstention"` | `"declined_advice"`): Indicates whether the answer is substantive grounding against contract excerpts (`"answered"`), an explicit declaration that the contract does not contain the requested information (`"abstention"`), or a deterministic disclaimer declining to provide subjective legal advice (`"declined_advice"`).
+- When `verification_kind == "abstention"`, the answer conveys that information was not found (e.g. `"I couldn't find anything about that in this contract."` or `"The contract does not say..."`). Abstentions never render citation chips. The verifier marks them `verified=true` with `kind="abstention"`.
+- When `status == "declined_advice"`, Aeqi returns a deterministic response without model generation: `"I can't tell you whether a contract is safe to sign, legal or fair. I can show you what each clause says and point out items flagged for review. For a decision, ask a qualified lawyer."` No retrieval or model calls are made, and no citation chips are rendered.
 
 
 ---
@@ -348,6 +349,7 @@ export interface AskRequest {
   question: string;
   conversation_id?: string | null;
   stream?: boolean;
+  focus_clause_ids?: string[] | null;
 }
 
 export interface AskAnswerResponse {
@@ -356,11 +358,14 @@ export interface AskAnswerResponse {
   question: string;
   answer: string;
   citations: Citation[];
-  status: 'answered' | 'insufficient_evidence' | 'retrieve_only';
-  verification_kind?: 'answered' | 'abstention' | null;
+  status: 'answered' | 'insufficient_evidence' | 'retrieve_only' | 'declined_advice';
+  verification_kind?: 'answered' | 'abstention' | 'declined_advice' | null;
   token_count?: number | null;
   latency_ms?: number | null;
   hidden_text_excluded?: boolean;
+  verified?: boolean;
+  unverified_reasons?: string[];
+  masked_count?: number;
 }
 
 export interface MessageItem {
@@ -397,7 +402,7 @@ export interface SSEMetadataEvent {
 }
 
 export interface SSEDoneEvent {
-  status: 'answered' | 'insufficient_evidence' | 'retrieve_only';
+  status: 'answered' | 'insufficient_evidence' | 'retrieve_only' | 'declined_advice';
   token_count: number;
   latency_ms: number;
 }

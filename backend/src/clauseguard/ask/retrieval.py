@@ -108,9 +108,17 @@ INTENT_SYNONYMS: dict[str, list[str]] = {
         "transition services", "post-termination assistance", "wind-down",
         "termination assistance", "return of materials", "post-termination obligations",
     ],
+    "payment_terms": [
+        "payment terms", "payment", "fees", "compensation", "remuneration",
+        "invoice", "consideration", "price", "fee schedule", "invoicing",
+    ],
     "indemnification": [
         "indemnify", "indemnification", "hold harmless", "defend and hold harmless",
         "indemnified party", "indemnitor", "defense of claims",
+    ],
+    "parties": [
+        "parties", "party", "between", "preamble", "by and between",
+        "contracting parties", "disclosing party", "receiving party",
     ],
 }
 
@@ -168,6 +176,10 @@ def expand_intent_query(query: str) -> tuple[str, set[str]]:
         matched_intents.add("price_restrictions")
     if any(k in q_lower for k in ("post-termination", "transition services", "wind-down")):
         matched_intents.add("post_termination_services")
+    if any(k in q_lower for k in ("payment", "fee", "compensation", "remuneration", "invoice", "consideration", "price", "pay")):
+        matched_intents.add("payment_terms")
+    if any(k in q_lower for k in ("parties", "who are the parties", "who is the agreement between", "contracting parties")):
+        matched_intents.add("parties")
 
     expansion_terms: list[str] = []
     for intent in matched_intents:

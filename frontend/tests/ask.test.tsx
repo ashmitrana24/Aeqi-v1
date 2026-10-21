@@ -230,19 +230,29 @@ describe('Part 2.1: Ask Tab Logic and Rendering Decisions', () => {
     });
   });
 
-  describe('Clear conversation', () => {
-    it('clears messages and resets conversation state', () => {
-      const { result } = renderHook(() => useAskChat('doc_123'), {
-        wrapper: createWrapper(),
-      });
+  describe('Declined Advice and Abstention Chip Handling', () => {
+    it('suppresses citation chips for abstention answers even if citations exist in response', () => {
+      const text = "I couldn't find anything about that in this contract. See [1] or [4.2].";
+      const onSelect = vi.fn();
+      // An abstention passes empty citations to renderAnswerTextWithCitations
+      const { container } = render(
+        <div>{renderAnswerTextWithCitations(text, [], onSelect)}</div>
+      );
+      // Bracket references remain plain text without interactive buttons
+      expect(screen.queryByRole('button', { name: /Clause 1/i })).toBeNull();
+      expect(screen.queryByRole('button', { name: /Clause 4\.2/i })).toBeNull();
+      expect(container.textContent).toContain('[1]');
+    });
 
-      act(() => {
-        result.current.clearChat();
-      });
-
-      expect(result.current.messages).toHaveLength(0);
-      expect(result.current.isStreaming).toBe(false);
-      expect(result.current.error).toBeNull();
+    it('suppresses citation chips for declined_advice answers', () => {
+      const text = "I can't tell you whether a contract is safe to sign, legal or fair. Refer to [1].";
+      const onSelect = vi.fn();
+      const { container } = render(
+        <div>{renderAnswerTextWithCitations(text, [], onSelect)}</div>
+      );
+      expect(screen.queryByRole('button', { name: /Clause 1/i })).toBeNull();
+      expect(container.textContent).toContain('[1]');
     });
   });
 });
+

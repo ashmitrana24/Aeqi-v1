@@ -11,6 +11,11 @@ from typing import Any, Sequence
 from sqlalchemy.orm import Session
 
 from clauseguard.ask.chunking import RetrievalChunk
+from clauseguard.ask.judgment import (
+    ABSTENTION_GATE_TEXT,
+    DECLINED_ADVICE_TEXT,
+    is_judgment_query,
+)
 from clauseguard.ask.privacy import (
     AEQI_SYSTEM_PROMPT,
     redact_sensitive_pii,
@@ -31,6 +36,9 @@ QUOTE_RE = re.compile(r'"([^"\n]{6,})"')
 MONEY_RE = re.compile(r"\$[0-9,]+(?:\.[0-9]{2})?")
 
 ABSTENTION_PHRASES = (
+    "i couldn't find anything about that in this contract",
+    "couldn't find anything about that in this contract",
+    "could not find anything about that in this contract",
     "the contract does not say",
     "the contract does not contain",
     "the contract does not mention",
@@ -88,7 +96,7 @@ def is_abstention_answer(text: str) -> bool:
     if not text:
         return False
     norm = normalize_for_verification(text).lower()
-    if norm.startswith("the contract does not say"):
+    if norm.startswith("the contract does not say") or norm.startswith("i couldn't find anything about that"):
         return True
     return any(p in norm for p in ABSTENTION_PHRASES)
 
@@ -335,6 +343,27 @@ def execute_ask(
     """Execute synchronous grounded question answering with PII protection and hidden text exclusion."""
     t0 = time.perf_counter()
 
+    # 0. Deterministic handler for legal advice / judgment questions (BEFORE retrieval and model)
+    if is_judgment_query(question):
+        elapsed_ms = int((time.perf_counter() - t0) * 1000)
+        return AnswerExecutionResult(
+            question=question,
+            answer=DECLINED_ADVICE_TEXT,
+            citations=[],
+            status="declined_advice",
+            verification=GroundingVerificationResult(
+                is_grounded=True,
+                unverified_clause_ids=[],
+                unverified_quotes=[],
+                unverified_monetary_amounts=[],
+                warnings=[],
+                kind="declined_advice",
+            ),
+            token_count=0,
+            latency_ms=elapsed_ms,
+            hidden_text_excluded=False,
+        )
+
     # 1. Retrieve evidence
     retrieval = retrieve_evidence(
         document_id,
@@ -351,11 +380,9 @@ def execute_ask(
     # 2. Check sufficient evidence
     if not retrieval.has_sufficient_evidence or (not retrieval.chunks and not retrieval.overview_block):
         elapsed_ms = int((time.perf_counter() - t0) * 1000)
-        topic = question.rstrip("?").strip()
-        topic = re.sub(r"^(what\s+is|what\s+are|how\s+many|is\s+there|are\s+there|can\s+a\s+party|does\s+the)\s+", "", topic, flags=re.IGNORECASE)
         return AnswerExecutionResult(
             question=question,
-            answer=f"The contract does not say what is specified regarding {topic}.",
+            answer=ABSTENTION_GATE_TEXT,
             citations=[],
             status="insufficient_evidence",
             verification=GroundingVerificationResult(
@@ -413,10 +440,13 @@ def execute_ask(
 
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
 
+    # An abstention answer never shows citation chips
+    ans_citations = [] if verification.kind == "abstention" else citations
+
     return AnswerExecutionResult(
         question=question,
         answer=final_answer,
-        citations=citations,
+        citations=ans_citations,
         status="answered",
         verification=verification,
         token_count=token_count,

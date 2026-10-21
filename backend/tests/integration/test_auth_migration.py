@@ -17,10 +17,15 @@ from clauseguard.db.models import Document, User
 from clauseguard.db.session import _get_engine, get_session
 
 
+from pathlib import Path
+
 @pytest.mark.integration
 def test_migration_and_legacy_claim_on_populated_db() -> None:
     engine = _get_engine()
-    alembic_cfg = Config("alembic.ini")
+    backend_dir = Path(__file__).resolve().parent.parent.parent
+    alembic_ini_path = backend_dir / "alembic.ini"
+    alembic_cfg = Config(str(alembic_ini_path))
+    alembic_cfg.set_main_option("script_location", str(backend_dir / "alembic"))
 
     # Step 1: Ensure we are at 0005_conversations
     command.downgrade(alembic_cfg, "0005_conversations")

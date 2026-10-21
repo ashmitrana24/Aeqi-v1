@@ -171,3 +171,39 @@ def test_generate_document_suggestions() -> None:
     assert any("California" in q for q in questions)
     assert any("termination" in q.lower() or "60" in q for q in questions)
     assert any("hidden" in q.lower() for q in questions)
+
+
+def test_payment_terms_synonym_expansion_and_retrieval() -> None:
+    from clauseguard.ask.retrieval import expand_intent_query
+
+    # 1. Verify synonym expansion
+    expanded, matched_intents = expand_intent_query("What are the payment terms?")
+    assert "payment_terms" in matched_intents
+    assert any(w in expanded for w in ("fees", "compensation", "invoice", "remuneration", "consideration"))
+
+    # 2. Verify retrieval of fee/invoicing clause without literal 'payment terms' phrase
+    c_fee = RetrievalChunk(
+        chunk_id="3.1",
+        clause_id="3.1",
+        heading="Consulting Fees & Invoicing",
+        text="Client shall provide remuneration within thirty days of receiving monthly invoice.",
+        page_start=1,
+        page_end=1,
+        word_count=11,
+    )
+    c_misc = RetrievalChunk(
+        chunk_id="4.1",
+        clause_id="4.1",
+        heading="Severability",
+        text="If any provision is held invalid, the remainder remains in full effect.",
+        page_start=1,
+        page_end=1,
+        word_count=12,
+    )
+
+    index = BM25Index([c_fee, c_misc])
+    # Search with expanded query
+    res = index.search(expanded, top_k=2)
+    assert len(res) >= 1
+    assert res[0][0].clause_id == "3.1"
+

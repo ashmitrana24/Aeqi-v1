@@ -414,7 +414,9 @@ export function AskTab({
         {/* Existing Messages */}
         {messages.map((m) => {
           const isUser = m.role === "user";
-          const isUnverified = m.verified === false && m.status !== "retrieve_only";
+          const isDeclinedAdvice = m.status === "declined_advice" || m.verification_kind === "declined_advice";
+          const isAbstention = m.status === "insufficient_evidence" || m.verification_kind === "abstention";
+          const isUnverified = m.verified === false && m.status !== "retrieve_only" && !isDeclinedAdvice && !isAbstention;
           const isSearchMode = m.status === "retrieve_only";
 
           return (
@@ -426,6 +428,8 @@ export function AskTab({
                 className={`max-w-[90%] rounded-2xl p-3.5 text-xs leading-relaxed shadow-xs ${
                   isUser
                     ? "bg-[var(--accent)] text-white"
+                    : isDeclinedAdvice
+                    ? "border border-blue-200 bg-blue-50/70 text-blue-900 dark:border-blue-900/40 dark:bg-blue-950/30 dark:text-blue-300"
                     : "border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--text-primary)]"
                 }`}
               >
@@ -442,7 +446,7 @@ export function AskTab({
                     ? m.content
                     : renderAnswerTextWithCitations(
                         m.content,
-                        m.citations || [],
+                        isDeclinedAdvice || isAbstention ? [] : m.citations || [],
                         onSelectCitation
                       )}
                 </div>

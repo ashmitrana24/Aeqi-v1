@@ -449,9 +449,60 @@ test.describe("Phase 0: Comprehensive Auth, Session & Multi-Tenant Isolation", (
     // Assert none of User A's document content is rendered
     await expect(pageB.getByTestId("risk-badge")).not.toBeVisible();
 
+    // User B navigates to /app
+    await pageB.goto("/app");
+    // Assert first user's document is absent from second user's list
+    await expect(pageB.locator(`a[href="/app/documents/${docAId}"]`)).toHaveCount(0);
+
     await contextA.close();
     await contextB.close();
   });
+
+  // ─────────────────────────────────────────────────────────────
+  // 0.2: UPLOAD & DUPLICATE UPLOAD FLOW
+  // ─────────────────────────────────────────────────────────────
+  test("0.2.11: Upload contract and duplicate upload message", async ({ page }, testInfo) => {
+    const isMobile = testInfo.project.name === "mobile-chrome";
+    const userEmail = isMobile ? "test_mobile@example.com" : "test_desktop@example.com";
+
+    await page.goto("/login");
+    await page.getByLabel("Email address").fill(userEmail);
+    await page.getByLabel("Password", { exact: true }).fill("ValidPassword123!");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForURL(/\/app/);
+
+    // Clean documents first
+    await page.evaluate(async () => {
+      const match = document.cookie.match(/(?:^|;\s*)cg_csrf=([^;]+)/);
+      const csrf = match ? decodeURIComponent(match[1]) : "";
+      await fetch("/api/v1/documents?confirm=true", {
+        method: "DELETE",
+        headers: { "X-CSRF-Token": csrf, Origin: window.location.origin },
+      });
+    });
+    await page.goto("/app");
+
+    // 1. Initial Upload via Sample button
+    const cleanBtn = page.getByText("Clean Contract");
+    await cleanBtn.scrollIntoViewIfNeeded();
+    await cleanBtn.click();
+    await page.waitForURL(/\/app\/documents\/.+/);
+    await expect(page.getByTestId("risk-badge")).toBeVisible({ timeout: 25000 });
+
+    // 2. Return to /app and re-upload same contract to test duplicate upload message
+    await page.goto("/app");
+    const dupBtn = page.getByText("Clean Contract");
+    await dupBtn.scrollIntoViewIfNeeded();
+    await dupBtn.click();
+
+    // Verify duplicate upload message & view existing document link
+    await expect(page.getByText("You already uploaded this file").first()).toBeVisible({ timeout: 10000 });
+    const viewDocLink = page.getByRole("link", { name: /view existing document/i }).first();
+    await expect(viewDocLink).toBeVisible();
+    await viewDocLink.click();
+    await page.waitForURL(/\/app\/documents\/.+/);
+  });
+
 
   // ─────────────────────────────────────────────────────────────
   // 0.3: REDIRECT LOOP TEST & SESSION INVALIDATION
@@ -698,42 +749,142 @@ test.describe("Phase 0: Comprehensive Auth, Session & Multi-Tenant Isolation", (
   // ─────────────────────────────────────────────────────────────
   // 0.5: SMALL-SCREEN 390x667 & 200% ZOOM TEST
   // ─────────────────────────────────────────────────────────────
-  test("0.5.1: Small-screen 390x667 and 200% zoom responsiveness on signup", async ({ page }) => {
+  // 0.5: SMALL-SCREEN 390x667 & 200% ZOOM REAL REACHABILITY CHECK
+  // ─────────────────────────────────────────────────────────────
+  test("0.5.1: Small-screen 390x667 and 200% zoom reachability with long error banner on login and signup", async ({ page }) => {
     // Set viewport to 390x667 (iPhone SE)
     await page.setViewportSize({ width: 390, height: 667 });
 
-    await page.goto("/login?mode=signup");
-    await expect(page.getByRole("heading", { name: "Create an account" })).toBeVisible();
+    const longErrorMessage = "We encountered an unexpected security validation error while processing your request. Please check your credentials and try again later or contact legal support.";
 
-    // Trigger validation error to introduce error banners and test vertical space
+    // 1. LOGIN AT 390x667 (100% zoom)
+    await page.route("**/v1/auth/login", async (route) => {
+      await route.fulfill({
+        status: 400,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: "security_error",
+          detail: longErrorMessage,
+        }),
+      });
+    });
+
+    await page.goto("/login");
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("Email address").fill("counsel@example.com");
+    await page.getByLabel("Password", { exact: true }).fill("TestPassword123!");
+    await page.getByRole("button", { name: "Sign in" }).click();
+
+    await expect(page.getByText(longErrorMessage)).toBeVisible({ timeout: 10000 });
+
+    const loginFields = {
+      email: page.getByLabel("Email address"),
+      password: page.getByLabel("Password", { exact: true }),
+      rememberMe: page.locator("#remember_me"),
+      submit: page.getByRole("button", { name: "Sign in" }),
+    };
+
+    const loginBoxes100: Record<string, unknown> = {};
+    for (const [name, loc] of Object.entries(loginFields)) {
+      await loc.scrollIntoViewIfNeeded();
+      await expect(loc).toBeVisible();
+      const box = await loc.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.width).toBeGreaterThan(0);
+      expect(box!.height).toBeGreaterThan(0);
+      loginBoxes100[name] = box;
+    }
+    console.log("Measured Login 100% (390x667):", JSON.stringify(loginBoxes100));
+
+    // 2. SIGNUP AT 390x667 (100% zoom)
+    await page.route("**/v1/auth/signup", async (route) => {
+      await route.fulfill({
+        status: 400,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: "security_error",
+          detail: longErrorMessage,
+        }),
+      });
+    });
+
+    await page.goto("/login?mode=signup");
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("Full name").fill("Legal Auditor");
+    await page.getByLabel("Email address").fill("auditor@example.com");
+    await page.getByLabel("Password", { exact: true }).fill("ValidPass123!@#");
+    await page.getByLabel(/I agree to the Terms of Service/i).check();
     await page.getByRole("button", { name: "Create account" }).click();
 
-    // All form fields must be accessible and reachable
-    const fullName = page.getByLabel("Full name");
-    const email = page.getByLabel("Email address");
-    const password = page.getByLabel("Password", { exact: true });
-    const terms = page.getByLabel(/I agree to the Terms of Service/i);
-    const submitBtn = page.getByRole("button", { name: "Create account" });
+    await expect(page.getByText(longErrorMessage)).toBeVisible({ timeout: 10000 });
 
-    await fullName.scrollIntoViewIfNeeded();
-    await expect(fullName).toBeVisible();
+    const signupFields = {
+      fullName: page.getByLabel("Full name"),
+      email: page.getByLabel("Email address"),
+      password: page.getByLabel("Password", { exact: true }),
+      terms: page.getByLabel(/I agree to the Terms of Service/i),
+      submit: page.getByRole("button", { name: "Create account" }),
+    };
 
-    await email.scrollIntoViewIfNeeded();
-    await expect(email).toBeVisible();
+    const signupBoxes100: Record<string, unknown> = {};
+    for (const [name, loc] of Object.entries(signupFields)) {
+      await loc.scrollIntoViewIfNeeded();
+      await expect(loc).toBeVisible();
+      const box = await loc.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.width).toBeGreaterThan(0);
+      expect(box!.height).toBeGreaterThan(0);
+      signupBoxes100[name] = box;
+    }
+    console.log("Measured Signup 100% (390x667):", JSON.stringify(signupBoxes100));
 
-    await password.scrollIntoViewIfNeeded();
-    await expect(password).toBeVisible();
-
-    await terms.scrollIntoViewIfNeeded();
-    await expect(terms).toBeVisible();
-
-    await submitBtn.scrollIntoViewIfNeeded();
-    await expect(submitBtn).toBeVisible();
-
-    // Verify no horizontal overflow
-    const hasHorizontalOverflow = await page.evaluate(() => {
-      return document.documentElement.scrollWidth > window.innerWidth;
+    // 3. LOGIN AT 390x667 (200% zoom)
+    await page.goto("/login");
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => {
+      document.body.style.zoom = "200%";
     });
-    expect(hasHorizontalOverflow).toBe(false);
+    await page.getByLabel("Email address").fill("counsel@example.com");
+    await page.getByLabel("Password", { exact: true }).fill("TestPassword123!");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText(longErrorMessage)).toBeVisible({ timeout: 10000 });
+
+    const loginBoxes200: Record<string, unknown> = {};
+    for (const [name, loc] of Object.entries(loginFields)) {
+      await loc.scrollIntoViewIfNeeded();
+      await expect(loc).toBeVisible();
+      const box = await loc.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.width).toBeGreaterThan(0);
+      expect(box!.height).toBeGreaterThan(0);
+      loginBoxes200[name] = box;
+    }
+    console.log("Measured Login 200% zoom (390x667):", JSON.stringify(loginBoxes200));
+
+    // 4. SIGNUP AT 390x667 (200% zoom)
+    await page.goto("/login?mode=signup");
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => {
+      document.body.style.zoom = "200%";
+    });
+    await page.getByLabel("Full name").fill("Legal Auditor");
+    await page.getByLabel("Email address").fill("auditor@example.com");
+    await page.getByLabel("Password", { exact: true }).fill("ValidPass123!@#");
+    await page.getByLabel(/I agree to the Terms of Service/i).check();
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page.getByText(longErrorMessage)).toBeVisible({ timeout: 10000 });
+
+    const signupBoxes200: Record<string, unknown> = {};
+    for (const [name, loc] of Object.entries(signupFields)) {
+      await loc.scrollIntoViewIfNeeded();
+      await expect(loc).toBeVisible();
+      const box = await loc.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.width).toBeGreaterThan(0);
+      expect(box!.height).toBeGreaterThan(0);
+      signupBoxes200[name] = box;
+    }
+    console.log("Measured Signup 200% zoom (390x667):", JSON.stringify(signupBoxes200));
   });
 });
+

@@ -48,7 +48,7 @@ export interface StreamingMessageState {
   role: "assistant";
   content: string;
   citations: Citation[];
-  status?: "answered" | "insufficient_evidence" | "retrieve_only";
+  status?: "answered" | "insufficient_evidence" | "retrieve_only" | "declined_advice";
   tokenCount?: number;
   latencyMs?: number;
 }

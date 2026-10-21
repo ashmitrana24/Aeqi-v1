@@ -24,6 +24,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from clauseguard.api.deps import get_cfg, get_db
+from clauseguard.ask.judgment import (
+    ABSTENTION_GATE_TEXT,
+    DECLINED_ADVICE_TEXT,
+    is_judgment_query,
+)
 from clauseguard.ask.answer import (
     build_citations,
     construct_prompt,
@@ -327,6 +332,36 @@ async def _stream_ask_generator(
     # Yield SSE keep-alive comment so intermediate proxies maintain connection
     yield ": keep-alive\n\n"
 
+    # Deterministic handler for legal advice / judgment questions (BEFORE retrieval and model)
+    if is_judgment_query(question):
+        yield f"event: delta\ndata: {json.dumps({'text': DECLINED_ADVICE_TEXT})}\n\n"
+        elapsed_ms = int((time.perf_counter() - t0) * 1000)
+        done_payload = {
+            "status": "declined_advice",
+            "token_count": 0,
+            "latency_ms": elapsed_ms,
+            "hidden_text_excluded": False,
+            "verification_kind": "declined_advice",
+            "verified": True,
+            "unverified_reasons": [],
+            "masked_count": 0,
+        }
+        yield f"event: done\ndata: {json.dumps(done_payload)}\n\n"
+
+        with get_session() as session:
+            asst_msg = Message(
+                id=assistant_msg_id,
+                conversation_id=conversation_id,
+                role="assistant",
+                content=DECLINED_ADVICE_TEXT,
+                citations=[],
+                token_count=0,
+                latency_ms=elapsed_ms,
+            )
+            session.add(asst_msg)
+            session.commit()
+        return
+
     # Separate DB session for background streaming
     with get_session() as session:
         retrieval = retrieve_evidence(
@@ -347,8 +382,7 @@ async def _stream_ask_generator(
 
         # Check sufficient evidence
         if not retrieval.has_sufficient_evidence or (not retrieval.chunks and not retrieval.overview_block):
-            topic = question.rstrip("?").strip()
-            no_info_text = f"The contract does not say what is specified regarding {topic}."
+            no_info_text = ABSTENTION_GATE_TEXT
             yield f"event: delta\ndata: {json.dumps({'text': no_info_text})}\n\n"
             elapsed_ms = int((time.perf_counter() - t0) * 1000)
             done_payload = {

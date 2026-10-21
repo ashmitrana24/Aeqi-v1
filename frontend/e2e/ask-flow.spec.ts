@@ -1,11 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
 
 async function acceptConsentIfPresent(page: Page) {
-  const consentBtn = page.getByRole("button", { name: "I understand and agree" });
+  const consentBtn = page.getByRole("button", { name: /Use anyway|I understand and agree/i });
   try {
-    await consentBtn.waitFor({ state: "visible", timeout: 4000 });
-    await consentBtn.click();
-    await consentBtn.waitFor({ state: "hidden", timeout: 4000 });
+    if (await consentBtn.isVisible({ timeout: 2000 })) {
+      await consentBtn.click();
+    }
   } catch {
     // consent not displayed or already accepted
   }
@@ -17,6 +17,11 @@ test.describe("Ask Aeqi (Module 6) E2E Workflows", () => {
       testInfo.project.name === "mobile-chrome"
         ? "test_mobile@example.com"
         : "test_desktop@example.com";
+
+    await page.addInitScript(() => {
+      window.sessionStorage.setItem("aeqi_consent_accepted", "true");
+      window.localStorage.setItem("aeqi_consent_accepted", "true");
+    });
 
     // Authenticate and navigate to /app
     await page.goto("/app");
@@ -66,6 +71,9 @@ test.describe("Ask Aeqi (Module 6) E2E Workflows", () => {
     await expect(askTabTrigger).toBeVisible();
     await askTabTrigger.click();
 
+    // Verify consent dialog if required and accept it
+    await acceptConsentIfPresent(page);
+
     // 3. Verify Ask Aeqi header, model badge, and empty state
     await expect(page.getByRole("heading", { name: "Ask anything about this contract" })).toBeVisible();
     await expect(page.getByRole("tabpanel", { name: "Ask Aeqi" }).getByText("Ask Aeqi")).toBeVisible();
@@ -74,9 +82,6 @@ test.describe("Ask Aeqi (Module 6) E2E Workflows", () => {
     await expect(
       page.getByText("Aeqi provides automated contract analysis for informational purposes only")
     ).toBeVisible();
-
-    // Verify consent dialog if required and accept it
-    await acceptConsentIfPresent(page);
 
     // 4. Character counter in input box
     const textarea = page.getByPlaceholder("Ask Aeqi a question about this contract...");
@@ -120,14 +125,14 @@ test.describe("Ask Aeqi (Module 6) E2E Workflows", () => {
     await clausesTabTrigger.click();
 
     // Look for "Explain in plain English" button
-    const explainClauseBtn = page.getByRole("button", { name: /Ask Aeqi to explain/i }).first();
+    const explainClauseBtn = page.getByRole("button", { name: /Explain in plain English/i }).first();
     await expect(explainClauseBtn).toBeVisible({ timeout: 10000 });
     await explainClauseBtn.click();
 
     // Confirm that active tab is now Ask Aeqi
     await expect(askTabTrigger).toHaveAttribute("aria-selected", "true");
     // Confirm prompt was submitted
-    await expect(page.getByRole("log").getByText("Explain clause", { exact: false }).first()).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole("log").getByText("Explain this in plain English", { exact: false }).first()).toBeVisible({ timeout: 5000 });
 
     // 8. Strict naming audit: confirm "ClauseGuard" does not appear in user-visible DOM
     const bodyText = await page.evaluate(() => {
@@ -156,8 +161,8 @@ test.describe("Ask Aeqi (Module 6) E2E Workflows", () => {
       await analysisTabBtn.click();
     }
 
-    // 2. Look for "Ask Aeqi" button on the first finding card
-    const askFindingBtn = page.getByRole("button", { name: /Ask Aeqi about finding/i }).first();
+    // 2. Look for "Explain in plain English" button on the first finding card
+    const askFindingBtn = page.getByRole("button", { name: /Explain in plain English/i }).first();
     await expect(askFindingBtn).toBeVisible({ timeout: 10000 });
     await askFindingBtn.click();
 
@@ -170,7 +175,7 @@ test.describe("Ask Aeqi (Module 6) E2E Workflows", () => {
 
     // 4. Confirm finding prompt is displayed in chat log
     await expect(
-      page.getByRole("log").getByText("Explain finding", { exact: false }).first()
+      page.getByRole("log").getByText("Explain this in plain English", { exact: false }).first()
     ).toBeVisible({ timeout: 8000 });
   });
 

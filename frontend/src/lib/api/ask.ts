@@ -51,8 +51,8 @@ export interface AskAnswerResponse {
   question: string;
   answer: string;
   citations: Citation[];
-  status: "answered" | "insufficient_evidence" | "retrieve_only";
-  verification_kind?: "answered" | "abstention" | null;
+  status: "answered" | "insufficient_evidence" | "retrieve_only" | "declined_advice";
+  verification_kind?: "answered" | "abstention" | "declined_advice" | null;
   token_count?: number | null;
   latency_ms?: number | null;
   hidden_text_excluded?: boolean;
@@ -74,7 +74,7 @@ export interface MessageItem {
   hidden_text_excluded?: boolean;
   masked_count?: number;
   status?: string;
-  verification_kind?: "answered" | "abstention";
+  verification_kind?: "answered" | "abstention" | "declined_advice";
 }
 
 export interface ConversationListItem {
@@ -101,11 +101,11 @@ export interface SSEMetadataEvent {
 }
 
 export interface SSEDoneEvent {
-  status: "answered" | "insufficient_evidence" | "retrieve_only";
+  status: "answered" | "insufficient_evidence" | "retrieve_only" | "declined_advice";
   token_count: number;
   latency_ms: number;
   hidden_text_excluded?: boolean;
-  verification_kind?: "answered" | "abstention";
+  verification_kind?: "answered" | "abstention" | "declined_advice";
   verified?: boolean;
   unverified_reasons?: string[];
   masked_count?: number;

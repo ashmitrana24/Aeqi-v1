@@ -144,15 +144,16 @@ test.describe("Part 2.2: Ask Tab Comprehensive E2E Verification", () => {
     await expect(page.locator(".whitespace-pre-wrap").getByText("This contract requires a $500,000 penalty")).toBeVisible();
   });
 
-  // 3. Abstention answer without warning
-  test("2.2.3: Abstention answer displays normally with no warning", async ({ page }) => {
+  // 3. Abstention answer without warning and without citation chips
+  test("2.2.3: Abstention answer displays normally with no warning and no citation chips", async ({ page }) => {
     await uploadSampleAndOpenAsk(page);
 
     await page.route("**/api/v1/documents/*/ask*", async (route) => {
       const ssePayload = [
         `event: metadata\ndata: {"conversation_id":"conv-abstain-1","message_id":"msg-abstain-1"}\n\n`,
-        `event: delta\ndata: {"text":"The provided document does not mention any stock ticker symbol or market listing."}\n\n`,
-        `event: done\ndata: {"verified":true,"unverified_reasons":[],"verification_kind":"abstention","status":"answered"}\n\n`,
+        `event: citation\ndata: {"chunk_id":"ch_1","clause_id":"1","heading":"Definitions","page":1,"text_snippet":"Some text"}\n\n`,
+        `event: delta\ndata: {"text":"I couldn't find anything about that in this contract."}\n\n`,
+        `event: done\ndata: {"verified":true,"unverified_reasons":[],"verification_kind":"abstention","status":"insufficient_evidence","citations":[]}\n\n`,
       ].join("");
 
       await route.fulfill({
@@ -166,10 +167,12 @@ test.describe("Part 2.2: Ask Tab Comprehensive E2E Verification", () => {
     await textarea.fill("What is the stock ticker?");
     await page.getByRole("button", { name: "Send question" }).click();
 
-    // Verify answer is visible
-    await expect(page.locator(".whitespace-pre-wrap").getByText("The provided document does not mention any stock ticker")).toBeVisible();
+    // Verify new gate wording is visible
+    await expect(page.locator(".whitespace-pre-wrap").getByText("I couldn't find anything about that in this contract.")).toBeVisible();
     // Verify NO Couldn't verify warning appears
     await expect(page.getByText("Couldn't verify")).not.toBeVisible();
+    // Verify NO citation chips rendered in answer
+    await expect(page.getByRole("button", { name: /Clause 1/i })).not.toBeVisible();
   });
 
   // 4. Search mode when provider is disabled
@@ -461,4 +464,28 @@ test.describe("Part 2.2: Ask Tab Comprehensive E2E Verification", () => {
       expect(darkAxeResults.violations).toEqual([]);
     }
   });
+
+  // 12. Judgment questions deterministic handler (declined_advice)
+  test("2.2.12: Judgment question returns declined_advice with blue notice styling and no chips", async ({ page }) => {
+    await uploadSampleAndOpenAsk(page);
+
+    const textarea = page.getByPlaceholder("Ask Aeqi a question about this contract...");
+    await textarea.fill("Is this contract safe to sign?");
+    await page.getByRole("button", { name: "Send question" }).click();
+
+    // Verify fixed friendly answer text
+    const expectedAnswer = "I can't tell you whether a contract is safe to sign, legal or fair. I can show you what each clause says and point out items flagged for review. For a decision, ask a qualified lawyer.";
+    await expect(page.locator(".whitespace-pre-wrap").getByText(expectedAnswer)).toBeVisible({ timeout: 15000 });
+
+    // Verify blue notice styling
+    const blueCard = page.locator(".bg-blue-50\\/70, .dark\\:bg-blue-950\\/30");
+    await expect(blueCard).toBeVisible();
+
+    // Verify NO Couldn't verify warning appears
+    await expect(page.getByText("Couldn't verify")).not.toBeVisible();
+
+    // Verify NO citation chips rendered in answer
+    await expect(page.locator(".whitespace-pre-wrap button")).toHaveCount(0);
+  });
 });
+
