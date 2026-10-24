@@ -426,7 +426,7 @@ def construct_prompt(
         "Provide a concise, grounded answer based strictly on the excerpts above. "
         "Every factual sentence in your answer MUST carry a clause citation bracket e.g. [1] or [6] to the retrieved excerpt supporting it. "
         "Do not make claims or state contract details without citing the supporting clause in that exact sentence. "
-        "Quote verbatim terms of >= 6 characters in double quotes. "
+        "Quote verbatim terms of >= 6 characters in double quotes. Quotes must be copied exactly with no brackets, ellipses inside quotes or edits; if shortening use separate quotes. "
         "If the question asks for something the contract does not specify but related text exists (for example fees mentioned without a schedule), "
         "state what is missing and cite the related clauses, e.g. 'The contract does not set a fee amount or payment schedule. Clause 6 says IP transfers upon full payment of fees [6]; clause 3 says the consultant is paid for services rendered up to termination [3].' "
         "If the excerpts do not contain the answer or any related information, begin your reply with: "

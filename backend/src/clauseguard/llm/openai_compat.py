@@ -109,10 +109,11 @@ class OpenAICompatProvider(LLMProvider):
             if resp.status_code == 429 and attempt < 3:
                 retry_after = resp.headers.get("retry-after")
                 try:
-                    wait_sec = float(retry_after) if retry_after else (3.0 * (attempt + 1))
+                    raw_wait = float(retry_after) if retry_after else (3.0 * (attempt + 1))
+                    wait_sec = min(20.0, max(2.0, raw_wait))
                 except Exception:
                     wait_sec = 3.0 * (attempt + 1)
-                logger.warning("Rate limit 429, waiting %.2fs (attempt %d)...", wait_sec, attempt + 1)
+                logger.warning("Rate limit 429 (%s), waiting %.2fs (attempt %d)...", resp.text[:150], wait_sec, attempt + 1)
                 time.sleep(wait_sec)
                 continue
             break

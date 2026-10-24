@@ -297,12 +297,11 @@ class BM25Index:
 
         # Apply heading match boost and stored label boost
         for idx, c in enumerate(self.chunks):
-            # 1. Heading match boost
+            # 1. Heading match boost (multiplicative boost capped at 3 overlaps, no additive inflation)
             if heading_boost_factor > 1.0 and self.heading_tokens[idx]:
                 overlap = len(self.heading_tokens[idx].intersection(q_term_set))
                 if overlap > 0:
                     scores[idx] *= 1.0 + (heading_boost_factor - 1.0) * min(3, overlap)
-                    scores[idx] += 1.5 * overlap
 
             # 2. Stored Module 5 predicted label boost
             if label_boosts:

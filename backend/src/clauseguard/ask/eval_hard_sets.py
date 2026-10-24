@@ -562,6 +562,10 @@ def execute_question_with_retry(doc_id: uuid.UUID, question_text: str, cfg: Any,
 
 
 def main() -> None:
+    try:
+        sys.stdout.reconfigure(line_buffering=True)
+    except Exception:
+        pass
     parser = argparse.ArgumentParser(description="Evaluate Harder Evaluation Sets for ClauseGuard Ask")
     parser.add_argument("--provider", default="openai_compat", help="LLM Provider to use (default: openai_compat)")
     args = parser.parse_args()

@@ -230,10 +230,19 @@ def _detect_heading(line: str) -> tuple[str, str, bool] | None:
     # --- Schedule / Exhibit / Annex / Appendix headers ---
     m_sch = _SCHEDULE_RE.match(stripped)
     if m_sch:
+        title = m_sch.group("title").strip().lstrip("-:—–. ")
+        if title:
+            if not _CAP_RE.match(title):
+                return None
+            if title.endswith((";", "; and", "; or", ", and", ", or", ",")):
+                return None
+            if title.lower().startswith((
+                "attached", "hereto", "herein", "hereunder", "hereof", "referenced", "set forth", "incorporated",
+            )):
+                return None
         stype = m_sch.group("type").title()
         sid = m_sch.group("id").upper()
         sch_id = f"{stype} {sid}"
-        title = m_sch.group("title").strip().lstrip("-:—–. ")
         return sch_id, title, True
 
     # --- Numeric with trailing dot: "1." "1.1." "4.2." ---

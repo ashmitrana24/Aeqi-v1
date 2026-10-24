@@ -361,3 +361,27 @@ def test_clauses_blank_line_after_heading_preserved():
     assert "9" in clause_ids
 
 
+def test_inline_schedule_reference_does_not_split_clause():
+    """Inline reference 'Schedule A attached hereto: ...' does not split Scope of Services."""
+    doc_text = """
+    AGREEMENT
+    6. Scope of Services
+    Meridian Services LLP shall provide to Pinnacle Innovations Corp. the following services as detailed in
+    Schedule A attached hereto: project management, technical implementation, quality assurance,
+    documentation, and post-deployment support. Any modification to the scope of services must be agreed in
+    writing by both Parties.
+    7. Term
+    This Agreement shall commence on the Effective Date.
+    """
+    pages = [_make_page(doc_text)]
+    clauses = segment_clauses(pages)
+    clause_ids = [c.clause_id for c in clauses]
+
+    assert "6" in clause_ids
+    assert "7" in clause_ids
+    assert "Schedule A" not in clause_ids
+    c6 = next(c for c in clauses if c.clause_id == "6")
+    assert "project management" in c6.text
+    assert "Schedule A attached hereto" in c6.text
+
+
