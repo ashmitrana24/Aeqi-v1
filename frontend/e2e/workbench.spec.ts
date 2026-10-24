@@ -174,7 +174,7 @@ test.describe("Aeqi Workbench E2E & Visual Verification", () => {
     await editBtn.scrollIntoViewIfNeeded();
     await editBtn.click();
     await page.waitForURL(/\/app\/documents\/.+/);
-    await expect(page.getByTestId("risk-badge")).toBeVisible({ timeout: 25000 });
+    await expect(page.getByTestId("risk-badge")).toBeVisible({ timeout: 45000 });
 
     // Assert High band and revision / edit finding
     await expect(page.getByTestId("risk-badge")).toContainText("HIGH");

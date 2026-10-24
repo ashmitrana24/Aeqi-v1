@@ -89,17 +89,38 @@ class OpenAICompatProvider(LLMProvider):
         if stop:
             payload["stop"] = stop
 
-        t0 = time.perf_counter()
-        try:
-            with httpx.Client(timeout=self.timeout_seconds) as client:
-                resp = client.post(self.endpoint, headers=self._headers(), json=payload)
-        except httpx.TimeoutException as exc:
-            raise LLMTimeoutError(f"Request to {self.endpoint} timed out after {self.timeout_seconds}s") from exc
-        except httpx.RequestError as exc:
-            raise LLMError(f"Connection error to {self.endpoint}: {exc}") from exc
+        resp = None
+        for attempt in range(4):
+            t0 = time.perf_counter()
+            try:
+                with httpx.Client(timeout=self.timeout_seconds) as client:
+                    resp = client.post(self.endpoint, headers=self._headers(), json=payload)
+            except httpx.TimeoutException as exc:
+                if attempt == 3:
+                    raise LLMTimeoutError(f"Request to {self.endpoint} timed out after {self.timeout_seconds}s") from exc
+                time.sleep(2.0)
+                continue
+            except httpx.RequestError as exc:
+                if attempt == 3:
+                    raise LLMError(f"Connection error to {self.endpoint}: {exc}") from exc
+                time.sleep(2.0)
+                continue
+
+            if resp.status_code == 429 and attempt < 3:
+                retry_after = resp.headers.get("retry-after")
+                try:
+                    wait_sec = float(retry_after) if retry_after else (3.0 * (attempt + 1))
+                except Exception:
+                    wait_sec = 3.0 * (attempt + 1)
+                logger.warning("Rate limit 429, waiting %.2fs (attempt %d)...", wait_sec, attempt + 1)
+                time.sleep(wait_sec)
+                continue
+            break
 
         elapsed_ms = int((time.perf_counter() - t0) * 1000)
 
+        if resp is None:
+            raise LLMError("No response received from LLM endpoint")
         if resp.status_code == 401:
             raise LLMAuthError(f"Authentication failed: {resp.text}")
         if resp.status_code >= 400:

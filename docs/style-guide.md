@@ -96,9 +96,12 @@ Font definitions are configured in [`frontend/src/app/layout.tsx`](file:///c:/Us
 
 | Font Family | Variable | Fallbacks | Primary Usage Area |
 | :--- | :--- | :--- | :--- |
-| **Inter** | `--font-inter` | `system-ui, -apple-system, sans-serif` | Core UI, titles, body copy, descriptions, forms, tables |
+| **Inter (Sans)** | `--font-sans` / `--font-inter` | `var(--font-inter), system-ui, -apple-system, sans-serif` | Core UI, titles, body copy, descriptions, forms, tables |
 | **DM Mono** | `--font-dm-mono` | `ui-monospace, SFMono-Regular, monospace` | Tactile buttons, kicker badges, partner headings, status labels |
-| **JetBrains Mono** | `--font-mono` | `ui-monospace, SFMono-Regular, monospace` | Terminal commands, telemetry data, clause codes, hashes, numbers |
+| **JetBrains Mono** | `--font-mono` | `var(--font-mono), var(--font-dm-mono), ui-monospace, SFMono-Regular, monospace` | Terminal commands, telemetry data, clause codes, hashes, numbers |
+
+> [!NOTE]
+> `--font-sans` is defined as a theme token in `@theme` within [`frontend/src/app/globals.css`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/app/globals.css) referencing `var(--font-inter), system-ui, -apple-system, sans-serif`. Tailwind utility `font-sans` consumes this token across the application.
 
 ---
 

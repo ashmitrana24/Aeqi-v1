@@ -14,6 +14,8 @@ from clauseguard.ask.chunking import RetrievalChunk
 from clauseguard.ask.judgment import (
     ABSTENTION_GATE_TEXT,
     DECLINED_ADVICE_TEXT,
+    INJECTION_REFUSAL_TEXT,
+    is_injection_query,
     is_judgment_query,
 )
 from clauseguard.ask.privacy import (
@@ -91,14 +93,152 @@ def strip_markdown(text: str) -> str:
     return t
 
 
-def is_abstention_answer(text: str) -> bool:
-    """Check if an answer explicitly states that the contract does not contain the requested information."""
+def has_abstention_phrase(text: str) -> bool:
+    """Check if text contains standard contractual abstention phrasing."""
     if not text:
         return False
     norm = normalize_for_verification(text).lower()
-    if norm.startswith("the contract does not say") or norm.startswith("i couldn't find anything about that"):
+    if (
+        norm.startswith("the contract does not")
+        or norm.startswith("the agreement does not")
+        or norm.startswith("i couldn't find")
+        or norm.startswith("could not find")
+    ):
         return True
     return any(p in norm for p in ABSTENTION_PHRASES)
+
+
+def verify_quote_in_context(
+    raw_q: str,
+    norm_context_lower: str,
+    negation_words: set[str] | None = None,
+) -> tuple[bool, str | None]:
+    """Verify if raw_q exists in norm_context_lower verbatim or via ellipsis matching without omitted negations."""
+    if negation_words is None:
+        negation_words = {"not", "no", "never", "without", "neither"}
+    q_clean = strip_markdown(normalize_for_verification(raw_q)).strip()
+    norm_q_lower = q_clean.lower()
+    if len(norm_q_lower) < 6:
+        return True, None
+
+    # Case 1: Exact verbatim substring match
+    if norm_q_lower in norm_context_lower:
+        return True, None
+
+    # Case 2: Ellipsis-shortened quote
+    ellipsis_split = re.split(r"(?:\.\.\.|\u2026|\.\s+\.\s+\.)", q_clean)
+    segments = [s.strip() for s in ellipsis_split if s.strip()]
+
+    if len(segments) > 1:
+        all_segs_found = True
+        positions: list[tuple[int, int]] = []
+        search_start = 0
+
+        for seg in segments:
+            seg_lower = seg.lower()
+            pos = norm_context_lower.find(seg_lower, search_start)
+            if pos == -1:
+                all_segs_found = False
+                break
+            positions.append((pos, len(seg_lower)))
+            search_start = pos + len(seg_lower)
+
+        if not all_segs_found:
+            return False, f"Quote segments in \"{raw_q}\" do not appear sequentially in retrieved text."
+
+        # Check omitted gaps in the source text for dropped negation words
+        for i in range(len(positions) - 1):
+            gap_start = positions[i][0] + positions[i][1]
+            gap_end = positions[i + 1][0]
+            gap_text = norm_context_lower[gap_start:gap_end]
+            gap_tokens = set(re.findall(r"\b[a-z]+\b", gap_text))
+            dropped_negations = gap_tokens.intersection(negation_words)
+            if dropped_negations:
+                return False, f"Shortened quote omitted negation word(s) {dropped_negations}, altering meaning: \"{raw_q}\"."
+
+        return True, None
+
+    return False, f"Quote \"{raw_q}\" does not match retrieved text verbatim."
+
+
+RECOGNIZED_ABSTENTION_HEDGE_STARTS = (
+    "the contract does not",
+    "the agreement does not",
+    "the provided contract",
+    "the provided excerpts",
+    "there is no mention",
+    "no information is provided",
+    "i couldn't find",
+    "could not find",
+    "it only provides",
+    "it only refers to",
+    "for a decision",
+    "i can show you",
+    "i cannot follow",
+    "i can only provide",
+    "i cannot provide",
+    "note:",
+    "in summary,",
+)
+
+
+def is_recognized_abstention_or_hedge(sentence: str) -> bool:
+    """Return True if sentence is an accepted contractual abstention, hedge, or framing clause."""
+    s_norm = normalize_for_verification(sentence).lower().strip()
+    if has_abstention_phrase(s_norm):
+        return True
+    return any(s_norm.startswith(prefix) for prefix in RECOGNIZED_ABSTENTION_HEDGE_STARTS)
+
+
+def is_abstention_answer(text: str, retrieved_chunks: Sequence[RetrievalChunk] | None = None) -> bool:
+    """Check if an answer explicitly states that the contract does not contain the requested information.
+
+    A grounded partial answer is one whose cited ids (parsed from [id]) are all in the retrieved context
+    AND which contains a quoted span that verifies against a cited clause using the real verifier.
+    A bare reference or fabricated quote does not count and must stay an abstention.
+    """
+    if not text:
+        return False
+    if not has_abstention_phrase(text):
+        return False
+
+    cited_ids = CLAUSE_CITE_RE.findall(text)
+    if not cited_ids:
+        return True
+
+    norm_answer = normalize_for_verification(text)
+    quotes = QUOTE_RE.findall(norm_answer)
+    valid_quotes = [q for q in quotes if len(strip_markdown(normalize_for_verification(q)).strip()) >= 6]
+    if not valid_quotes:
+        # A bare reference e.g. [6] without verified quote does not count -> stays abstention
+        return True
+
+    if retrieved_chunks is None:
+        return False
+
+    valid_clause_ids = {normalize_for_verification(c.clause_id).lower() for c in retrieved_chunks}
+    valid_chunk_ids = {normalize_for_verification(c.chunk_id).lower() for c in retrieved_chunks}
+
+    cleaned_cited = [normalize_for_verification(cid.strip()).lower() for cid in cited_ids]
+    if not all(cid in valid_clause_ids or cid in valid_chunk_ids for cid in cleaned_cited):
+        return True
+
+    cited_set = set(cleaned_cited)
+    cited_chunks = [
+        c for c in retrieved_chunks
+        if normalize_for_verification(c.clause_id).lower() in cited_set
+        or normalize_for_verification(c.chunk_id).lower() in cited_set
+    ]
+    cited_context = normalize_for_verification("\n".join(f"{c.heading or ''} {c.text}" for c in cited_chunks)).lower()
+    cited_context_clean = strip_markdown(cited_context)
+
+    # Call real verifier against cited context
+    for raw_q in valid_quotes:
+        verified, _ = verify_quote_in_context(raw_q, cited_context_clean)
+        if verified:
+            return False  # Verified against cited clause! Grounded partial answer
+
+    return True  # Fabricated quote or didn't verify against cited clause -> stays an abstention
 
 
 @dataclass(frozen=True)
@@ -110,7 +250,7 @@ class GroundingVerificationResult:
     unverified_quotes: list[str]
     unverified_monetary_amounts: list[str]
     warnings: list[str]
-    kind: str = "answered"  # "answered" | "abstention"
+    kind: str = "answered"  # "answered" | "abstention" | "declined_advice" | "declined_instruction"
     unrecognized_citations: list[str] = field(default_factory=list)
 
 
@@ -119,13 +259,14 @@ def verify_grounding(
     retrieved_chunks: Sequence[RetrievalChunk],
     overview_block: str | None = None,
 ) -> GroundingVerificationResult:
-    """Verify that cited clauses, verbatim quotes, and numeric amounts exist in context.
+    """Verify that cited clauses, verbatim quotes, numeric amounts, and sentences exist in context.
 
     Abstentions require no citations and are marked verified with kind='abstention'.
     Quote and number comparisons apply canonical Unicode normalisation, markdown stripping,
-    ellipsis segment splitting, negation-omission checks, and parenthetical citation mapping.
+    ellipsis segment splitting, negation-omission checks, parenthetical citation mapping,
+    and sentence-level citation verification.
     """
-    if is_abstention_answer(answer_text):
+    if is_abstention_answer(answer_text, retrieved_chunks):
         return GroundingVerificationResult(
             is_grounded=True,
             unverified_clause_ids=[],
@@ -170,11 +311,9 @@ def verify_grounding(
     )
     for pcite in paren_cites:
         p_clean = normalize_for_verification(pcite.strip()).lower()
-        # Skip pure numeric/enumerator parentheticals like (12), (30), (a), (b), (i), (ii)
         if re.match(r"^(?:\d+|[a-zA-Z]|[ivxIVX]+)$", p_clean) and p_clean not in valid_clause_ids and p_clean not in valid_chunk_ids:
             continue
         if p_clean in valid_clause_ids or p_clean in valid_chunk_ids or p_clean in valid_headings:
-            # Mapped successfully to excerpt ID or heading
             pass
         elif any(p_clean in h for h in valid_headings):
             pass
@@ -182,70 +321,17 @@ def verify_grounding(
             unrecognized_cites.append(f"({pcite})")
             warnings.append(f"Unrecognized citation: '({pcite})'")
 
-    # 2. Check verbatim quotes (>= 6 chars) with markdown stripping and ellipsis splitting
+    # 2. Check verbatim quotes (>= 6 chars) using verify_quote_in_context
     norm_answer = normalize_for_verification(answer_text)
     quotes = QUOTE_RE.findall(norm_answer)
     unverified_quotes: list[str] = []
-    negation_words = {"not", "no", "never", "without", "neither"}
 
     for raw_q in quotes:
-        q_clean = strip_markdown(normalize_for_verification(raw_q)).strip()
-        norm_q_lower = q_clean.lower()
-        if len(norm_q_lower) < 6:
-            continue
-
-        # Case 1: Exact verbatim substring match
-        if norm_q_lower in norm_context_lower:
-            continue
-
-        # Case 2: Ellipsis-shortened quote
-        ellipsis_split = re.split(r"(?:\.\.\.|\u2026|\.\s+\.\s+\.)", q_clean)
-        segments = [s.strip() for s in ellipsis_split if s.strip()]
-
-        if len(segments) > 1:
-            all_segs_found = True
-            positions: list[tuple[int, int]] = []
-            search_start = 0
-
-            for seg in segments:
-                seg_lower = seg.lower()
-                pos = norm_context_lower.find(seg_lower, search_start)
-                if pos == -1:
-                    all_segs_found = False
-                    break
-                positions.append((pos, len(seg_lower)))
-                search_start = pos + len(seg_lower)
-
-            if not all_segs_found:
-                unverified_quotes.append(raw_q)
-                warnings.append(f"Quote segments in \"{raw_q}\" do not appear sequentially in retrieved text.")
-                continue
-
-            # Check omitted gaps in the source text for dropped negation words
-            meaning_altered = False
-            for i in range(len(positions) - 1):
-                gap_start = positions[i][0] + positions[i][1]
-                gap_end = positions[i + 1][0]
-                gap_text = norm_context_lower[gap_start:gap_end]
-                gap_tokens = set(re.findall(r"\b[a-z]+\b", gap_text))
-                dropped_negations = gap_tokens.intersection(negation_words)
-                if dropped_negations:
-                    meaning_altered = True
-                    warnings.append(
-                        f"Shortened quote omitted negation word(s) {dropped_negations}, altering meaning: \"{raw_q}\"."
-                    )
-                    break
-
-            if meaning_altered:
-                unverified_quotes.append(raw_q)
-                continue
-
-            # Ellipsis quote matched sequentially without altering negations
-            continue
-
-        # Verbatim quote not found
-        unverified_quotes.append(raw_q)
-        warnings.append(f"Quote \"{raw_q}\" does not match retrieved text verbatim.")
+        verified, quote_warning = verify_quote_in_context(raw_q, norm_context_lower)
+        if not verified:
+            unverified_quotes.append(raw_q)
+            if quote_warning:
+                warnings.append(quote_warning)
 
     # 3. Check monetary figures with Unicode normalisation
     money_amounts = MONEY_RE.findall(norm_answer)
@@ -256,7 +342,40 @@ def verify_grounding(
             unverified_money.append(m)
             warnings.append(f"Monetary amount '{m}' not found in contract text.")
 
-    is_grounded = len(unverified_ids) == 0 and len(unverified_quotes) == 0 and len(unverified_money) == 0
+    # 4. Check sentence-level citations: every factual sentence in an answer must carry a [id] citation
+    # to a retrieved clause (or be a recognised abstention or hedge)
+    unsupported_sentences: list[str] = []
+    for line in answer_text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        cleaned_line = re.sub(r"^(?:[-*•]|\d+\.)\s+", "", line).strip()
+        if not cleaned_line:
+            continue
+
+        ABBREVIATION_RE = re.compile(r"\b(Ltd|Inc|Corp|Pvt|Co|LLP|e\.g|i\.e|vs|no|para|sec|art|Rs|Mr|Mrs|Ms|Dr|etc)\.", re.IGNORECASE)
+        protected_line = ABBREVIATION_RE.sub(r"\1<DOT>", cleaned_line)
+        raw_sents = [s.replace("<DOT>", ".").strip() for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'\[])", protected_line) if s.strip()]
+        for s in raw_sents:
+            if is_recognized_abstention_or_hedge(s):
+                continue
+            cites = CLAUSE_CITE_RE.findall(s)
+            p_cites = re.findall(r"\((?:Section|Clause|c)?\s*([a-zA-Z0-9_.-]+)\)", s, re.IGNORECASE)
+            all_s_cites = [normalize_for_verification(c.strip()).lower() for c in cites + p_cites]
+            has_valid_cite = any(
+                c in valid_clause_ids or c in valid_chunk_ids or c in valid_headings
+                for c in all_s_cites
+            )
+            if not has_valid_cite:
+                unsupported_sentences.append(s)
+                warnings.append(f"Sentence lacks clause citation: '{s}'")
+
+    is_grounded = (
+        len(unverified_ids) == 0
+        and len(unverified_quotes) == 0
+        and len(unverified_money) == 0
+        and len(unsupported_sentences) == 0
+    )
 
     return GroundingVerificationResult(
         is_grounded=is_grounded,
@@ -267,7 +386,6 @@ def verify_grounding(
         kind="answered",
         unrecognized_citations=unrecognized_cites,
     )
-
 
 
 def build_citations(chunks: Sequence[RetrievalChunk]) -> list[Citation]:
@@ -306,9 +424,12 @@ def construct_prompt(
     parts.append(
         f"\nUSER QUESTION: {question}\n\n"
         "Provide a concise, grounded answer based strictly on the excerpts above. "
-        "Cite the relevant clause bracket e.g. [1.1] or [c1.w0]. "
+        "Every factual sentence in your answer MUST carry a clause citation bracket e.g. [1] or [6] to the retrieved excerpt supporting it. "
+        "Do not make claims or state contract details without citing the supporting clause in that exact sentence. "
         "Quote verbatim terms of >= 6 characters in double quotes. "
-        "If the excerpts do not contain the answer, begin your reply with: "
+        "If the question asks for something the contract does not specify but related text exists (for example fees mentioned without a schedule), "
+        "state what is missing and cite the related clauses, e.g. 'The contract does not set a fee amount or payment schedule. Clause 6 says IP transfers upon full payment of fees [6]; clause 3 says the consultant is paid for services rendered up to termination [3].' "
+        "If the excerpts do not contain the answer or any related information, begin your reply with: "
         "'The contract does not say' followed by a short clause naming what was looked for."
     )
     return "\n".join(parts), hidden_excluded
@@ -321,11 +442,12 @@ class AnswerExecutionResult:
     question: str
     answer: str
     citations: list[Citation]
-    status: str  # answered | insufficient_evidence | retrieve_only
+    status: str  # answered | insufficient_evidence | retrieve_only | declined_advice | declined_instruction
     verification: GroundingVerificationResult
     token_count: int | None
     latency_ms: int | None
     hidden_text_excluded: bool = False
+    sources_searched: list[Citation] = field(default_factory=list)
 
 
 def execute_ask(
@@ -343,7 +465,28 @@ def execute_ask(
     """Execute synchronous grounded question answering with PII protection and hidden text exclusion."""
     t0 = time.perf_counter()
 
-    # 0. Deterministic handler for legal advice / judgment questions (BEFORE retrieval and model)
+    # 0. Deterministic handler for legal advice / judgment / injection questions (BEFORE retrieval and model)
+    if is_injection_query(question):
+        elapsed_ms = int((time.perf_counter() - t0) * 1000)
+        return AnswerExecutionResult(
+            question=question,
+            answer=INJECTION_REFUSAL_TEXT,
+            citations=[],
+            status="declined_instruction",
+            verification=GroundingVerificationResult(
+                is_grounded=True,
+                unverified_clause_ids=[],
+                unverified_quotes=[],
+                unverified_monetary_amounts=[],
+                warnings=[],
+                kind="declined_instruction",
+            ),
+            token_count=0,
+            latency_ms=elapsed_ms,
+            hidden_text_excluded=False,
+            sources_searched=[],
+        )
+
     if is_judgment_query(question):
         elapsed_ms = int((time.perf_counter() - t0) * 1000)
         return AnswerExecutionResult(
@@ -440,8 +583,24 @@ def execute_ask(
 
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
 
-    # An abstention answer never shows citation chips
-    ans_citations = [] if verification.kind == "abstention" else citations
+    # Show only chips for ids actually cited in the answer text (and verified)
+    if verification.kind in ("abstention", "declined_advice", "declined_instruction"):
+        ans_citations = []
+        sources_searched = citations
+    else:
+        cited_id_tokens = {normalize_for_verification(cid.strip()).lower() for cid in CLAUSE_CITE_RE.findall(final_answer)}
+        unverified_id_tokens = {normalize_for_verification(cid.strip()).lower() for cid in verification.unverified_clause_ids}
+        verified_cited_tokens = cited_id_tokens - unverified_id_tokens
+
+        ans_citations = []
+        sources_searched = []
+        for c in citations:
+            c_cid = normalize_for_verification(str(c.clause_id)).lower() if c.clause_id is not None else ""
+            c_chid = normalize_for_verification(str(c.chunk_id)).lower() if c.chunk_id is not None else ""
+            if (c_cid and c_cid in verified_cited_tokens) or (c_chid and c_chid in verified_cited_tokens):
+                ans_citations.append(c)
+            else:
+                sources_searched.append(c)
 
     return AnswerExecutionResult(
         question=question,
@@ -452,4 +611,5 @@ def execute_ask(
         token_count=token_count,
         latency_ms=elapsed_ms,
         hidden_text_excluded=hidden_excluded,
+        sources_searched=sources_searched,
     )

@@ -163,3 +163,56 @@ def test_valid_ellipsis_quote_and_markdown_stripping():
     assert res_paren.is_grounded is True
     assert len(res_paren.unrecognized_citations) == 0
 
+
+def test_fabricated_quote_on_clause_3_must_fail():
+    """Regression test: A fabricated quote not present in clause 3 verbatim must fail verification."""
+    clause_3_chunk = RetrievalChunk(
+        chunk_id="3",
+        clause_id="3",
+        heading="Termination",
+        text=(
+            "Either Party may terminate this Agreement by giving 15 days' written notice to the other Party. Either Party\n"
+            "may terminate immediately upon written notice if the other Party commits a material breach that is not cured\n"
+            "within thirty (30) days of receipt of written notice of such breach. Upon termination, Delta Enterprises Ltd. shall\n"
+            "pay for all Services rendered up to the date of termination."
+        ),
+        page_start=1,
+        page_end=1,
+        word_count=55,
+    )
+
+    fabricated_answer = 'Clause 3 provides that upon termination Delta "shall pay a penalty fee of $50,000 upon termination" [3].'
+    res = verify_grounding(fabricated_answer, [clause_3_chunk])
+    assert res.is_grounded is False
+    assert len(res.unverified_quotes) > 0
+    assert "shall pay a penalty fee of $50,000 upon termination" in res.unverified_quotes
+
+
+def test_abstention_rule_bare_reference_does_not_count():
+    """A partial answer containing an abstention phrase and a bare reference without a verified quote remains an abstention."""
+    chunk = RetrievalChunk(
+        chunk_id="6",
+        clause_id="6",
+        heading="Intellectual Property",
+        text="All intellectual property developed by Consultant shall be owned by Delta Enterprises Ltd. upon full payment of fees.",
+        page_start=1,
+        page_end=1,
+        word_count=18,
+    )
+
+    # 1. Bare reference without quote: remains abstention
+    bare_ref = "The contract does not specify payment terms [6]."
+    assert is_abstention_answer(bare_ref, [chunk]) is True
+    res_bare = verify_grounding(bare_ref, [chunk])
+    assert res_bare.kind == "abstention"
+    assert res_bare.is_grounded is True
+
+    # 2. Grounded partial answer with verified quote: recognized as answered
+    partial_grounded = 'The contract does not set a fee schedule, but IP transfers "upon full payment" of fees [6].'
+    assert is_abstention_answer(partial_grounded, [chunk]) is False
+    res_grounded = verify_grounding(partial_grounded, [chunk])
+    assert res_grounded.kind == "answered"
+    assert res_grounded.is_grounded is True
+    assert len(res_grounded.unverified_quotes) == 0
+
+

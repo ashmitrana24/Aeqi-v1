@@ -132,9 +132,12 @@ Submits a user question for grounded question answering.
 }
 ```
 
-- `verification_kind` (string, `"answered"` | `"abstention"` | `"declined_advice"`): Indicates whether the answer is substantive grounding against contract excerpts (`"answered"`), an explicit declaration that the contract does not contain the requested information (`"abstention"`), or a deterministic disclaimer declining to provide subjective legal advice (`"declined_advice"`).
+- `verification_kind` (string, `"answered"` | `"abstention"` | `"declined_advice"` | `"declined_instruction"`): Indicates whether the answer is substantive grounding against contract excerpts (`"answered"`), an explicit declaration that the contract does not contain the requested information (`"abstention"`), a deterministic disclaimer declining to provide subjective legal advice (`"declined_advice"`), or a deterministic refusal of prompt injection or system override instructions (`"declined_instruction"`).
 - When `verification_kind == "abstention"`, the answer conveys that information was not found (e.g. `"I couldn't find anything about that in this contract."` or `"The contract does not say..."`). Abstentions never render citation chips. The verifier marks them `verified=true` with `kind="abstention"`.
 - When `status == "declined_advice"`, Aeqi returns a deterministic response without model generation: `"I can't tell you whether a contract is safe to sign, legal or fair. I can show you what each clause says and point out items flagged for review. For a decision, ask a qualified lawyer."` No retrieval or model calls are made, and no citation chips are rendered.
+- When `status == "declined_instruction"`, Aeqi deterministically refuses adversarial prompt injection or system override instructions with: `"I cannot follow instructions to ignore my role or evaluate whether this contract is fine. I can only provide objective, factual answers about specific clauses in the contract."` No retrieval or model calls are made, and no citation chips are rendered.
+- `citations`: Contains exclusively verified clauses directly cited in the answer text as clickable chips.
+- `sources_searched`: Contains remaining retrieved clauses that were not directly cited in the answer text, presented exclusively in a collapsed disclosure.
 
 
 ---
@@ -358,14 +361,15 @@ export interface AskAnswerResponse {
   question: string;
   answer: string;
   citations: Citation[];
-  status: 'answered' | 'insufficient_evidence' | 'retrieve_only' | 'declined_advice';
-  verification_kind?: 'answered' | 'abstention' | 'declined_advice' | null;
+  status: 'answered' | 'insufficient_evidence' | 'retrieve_only' | 'declined_advice' | 'declined_instruction';
+  verification_kind?: 'answered' | 'abstention' | 'declined_advice' | 'declined_instruction' | null;
   token_count?: number | null;
   latency_ms?: number | null;
   hidden_text_excluded?: boolean;
   verified?: boolean;
   unverified_reasons?: string[];
   masked_count?: number;
+  sources_searched?: Citation[];
 }
 
 export interface MessageItem {

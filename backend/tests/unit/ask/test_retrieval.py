@@ -176,34 +176,87 @@ def test_generate_document_suggestions() -> None:
 def test_payment_terms_synonym_expansion_and_retrieval() -> None:
     from clauseguard.ask.retrieval import expand_intent_query
 
-    # 1. Verify synonym expansion
+    # 1. Verify synonym expansion contains paid, pay, payable, fees
     expanded, matched_intents = expand_intent_query("What are the payment terms?")
     assert "payment_terms" in matched_intents
-    assert any(w in expanded for w in ("fees", "compensation", "invoice", "remuneration", "consideration"))
+    assert any(w in expanded for w in ("paid", "pay", "payable", "fees"))
 
-    # 2. Verify retrieval of fee/invoicing clause without literal 'payment terms' phrase
-    c_fee = RetrievalChunk(
-        chunk_id="3.1",
-        clause_id="3.1",
-        heading="Consulting Fees & Invoicing",
-        text="Client shall provide remuneration within thirty days of receiving monthly invoice.",
+    # 2. Verify retrieval of clauses mentioning 'paid' (Clause 3) and 'fees due' (Clause 6)
+    c_term = RetrievalChunk(
+        chunk_id="clause_3",
+        clause_id="3",
+        heading="Term and Termination",
+        text="Client may terminate this Agreement at any time with 15 days written notice, provided that Consultant is paid for Services rendered up to the date of termination.",
         page_start=1,
         page_end=1,
-        word_count=11,
+        word_count=24,
     )
-    c_misc = RetrievalChunk(
-        chunk_id="4.1",
-        clause_id="4.1",
-        heading="Severability",
-        text="If any provision is held invalid, the remainder remains in full effect.",
+    c_ip = RetrievalChunk(
+        chunk_id="clause_6",
+        clause_id="6",
+        heading="Intellectual Property",
+        text="All deliverables and intellectual property created by Consultant under this Agreement shall belong exclusively to Client upon full payment of fees due.",
         page_start=1,
         page_end=1,
+        word_count=23,
+    )
+    c_gov = RetrievalChunk(
+        chunk_id="clause_14",
+        clause_id="14",
+        heading="Governing Law",
+        text="This Agreement shall be construed in accordance with the laws of India.",
+        page_start=2,
+        page_end=2,
         word_count=12,
     )
 
-    index = BM25Index([c_fee, c_misc])
-    # Search with expanded query
-    res = index.search(expanded, top_k=2)
-    assert len(res) >= 1
-    assert res[0][0].clause_id == "3.1"
+    index = BM25Index([c_term, c_ip, c_gov])
+    res = index.search(expanded, top_k=3)
+    retrieved_clause_ids = {chunk.clause_id for chunk, _score in res}
+    assert "3" in retrieved_clause_ids, "Clause 3 (mentioning 'paid') must be retrieved"
+    assert "6" in retrieved_clause_ids, "Clause 6 (mentioning 'payment of fees') must be retrieved"
+
+
+def test_payment_queries_rank_in_top_3_on_both_contracts() -> None:
+    from pathlib import Path
+    from clauseguard.parsing.parse_document import parse_document
+    from clauseguard.ask.chunking import build_retrieval_chunks
+    from clauseguard.ask.retrieval import expand_intent_query
+
+    queries = ["What are the payment terms?", "How much is paid?", "What is the fee amount?"]
+
+    # 1. amount_and_date_discrepancy.pdf (contains clause with heading 'Payment Terms')
+    p2 = Path(__file__).resolve().parents[4] / "frontend" / "public" / "samples" / "amount_and_date_discrepancy.pdf"
+    parsed2 = parse_document(p2.read_bytes())
+    chunks2 = build_retrieval_chunks(parsed2.clauses, pages=parsed2.pages)
+    index2 = BM25Index(chunks2)
+
+    for q in queries:
+        expanded, _ = expand_intent_query(q)
+        res = index2.search(expanded, top_k=6)
+        top3_clauses = [c for c, _score in res[:3]]
+        # A clause whose heading contains payment, compensation, fee or remuneration must rank in the top 3
+        top3_headings = [(c.heading or "").lower() for c in top3_clauses]
+        assert any(
+            any(w in h for w in ("payment", "compensation", "fee", "remuneration"))
+            for h in top3_headings
+        ), f"For query '{q}', a payment/compensation/fee clause must rank in top 3. Got headings: {top3_headings}"
+        # Specifically, clause 10 'Payment Terms' ranks #1
+        assert top3_clauses[0].clause_id == "10"
+        assert "Payment Terms" in (top3_clauses[0].heading or "")
+
+    # 2. clean_consulting_agreement.pdf (no explicit Payment heading, but contains clauses 3, 6, 8 with payment terms)
+    p1 = Path(__file__).resolve().parents[4] / "frontend" / "public" / "samples" / "clean_consulting_agreement.pdf"
+    parsed1 = parse_document(p1.read_bytes())
+    chunks1 = build_retrieval_chunks(parsed1.clauses, pages=parsed1.pages)
+    index1 = BM25Index(chunks1)
+
+    for q in queries:
+        expanded, _ = expand_intent_query(q)
+        res = index1.search(expanded, top_k=6)
+        top3_ids = [c.clause_id for c, _score in res[:3]]
+        # Must retrieve relevant payment-related clauses (e.g. 6 IP upon full payment, 3 Termination payment for services, 8 Scope of services)
+        assert any(cid in ("3", "6", "8") for cid in top3_ids), f"For query '{q}', relevant payment clauses must be in top 3. Got ids: {top3_ids}"
+
+
 

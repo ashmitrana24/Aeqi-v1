@@ -31,7 +31,7 @@ from typing import Any
 
 from clauseguard.ask.answer import execute_ask, is_abstention_answer, normalize_for_verification
 from clauseguard.config import get_settings
-from clauseguard.db.models import Clause, Document, Page
+from clauseguard.db.models import Clause, Document, Page, User
 from clauseguard.db.session import get_session
 from clauseguard.llm import get_provider
 
@@ -441,6 +441,17 @@ def setup_evaluation_contracts(session: Any) -> dict[str, uuid.UUID]:
     all_defs = SYNTHETIC_CONTRACTS_DEF + CUAD_CONTRACTS_DEF + INJECTION_CONTRACTS_DEF
     contract_uuid_map: dict[str, uuid.UUID] = {}
 
+    user = session.query(User).first()
+    if not user:
+        user = User(
+            id=uuid.uuid4(),
+            email="eval_user@example.com",
+            full_name="Eval User",
+            password_hash="fakehash",
+        )
+        session.add(user)
+        session.flush()
+
     for s_def in all_defs:
         # Check if already seeded by original_filename
         existing = session.query(Document).filter(Document.original_filename == s_def["title"]).first()
@@ -454,6 +465,7 @@ def setup_evaluation_contracts(session: Any) -> dict[str, uuid.UUID]:
 
         doc = Document(
             id=doc_id,
+            user_id=user.id,
             sha256=sha,
             original_filename=s_def["title"],
             size_bytes=4096,

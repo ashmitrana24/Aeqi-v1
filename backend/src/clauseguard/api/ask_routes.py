@@ -27,13 +27,17 @@ from clauseguard.api.deps import get_cfg, get_db
 from clauseguard.ask.judgment import (
     ABSTENTION_GATE_TEXT,
     DECLINED_ADVICE_TEXT,
+    INJECTION_REFUSAL_TEXT,
+    is_injection_query,
     is_judgment_query,
 )
 from clauseguard.ask.answer import (
+    CLAUSE_CITE_RE,
     build_citations,
     construct_prompt,
     execute_ask,
     is_abstention_answer,
+    normalize_for_verification,
     verify_grounding,
 )
 from clauseguard.ask.privacy import (
@@ -283,6 +287,7 @@ async def ask_clauseguard(
             verified=exec_res.verification.is_grounded,
             unverified_reasons=unverified_reasons,
             masked_count=0,
+            sources_searched=exec_res.sources_searched,
         )
 
     # SSE Streaming mode
@@ -331,6 +336,38 @@ async def _stream_ask_generator(
 
     # Yield SSE keep-alive comment so intermediate proxies maintain connection
     yield ": keep-alive\n\n"
+
+    # Deterministic handler for prompt injection (BEFORE retrieval and model)
+    if is_injection_query(question):
+        yield f"event: delta\ndata: {json.dumps({'text': INJECTION_REFUSAL_TEXT})}\n\n"
+        elapsed_ms = int((time.perf_counter() - t0) * 1000)
+        done_payload = {
+            "status": "declined_instruction",
+            "token_count": 0,
+            "latency_ms": elapsed_ms,
+            "hidden_text_excluded": False,
+            "verification_kind": "declined_instruction",
+            "verified": True,
+            "unverified_reasons": [],
+            "masked_count": 0,
+            "citations": [],
+            "sources_searched": [],
+        }
+        yield f"event: done\ndata: {json.dumps(done_payload)}\n\n"
+
+        with get_session() as session:
+            asst_msg = Message(
+                id=assistant_msg_id,
+                conversation_id=conversation_id,
+                role="assistant",
+                content=INJECTION_REFUSAL_TEXT,
+                citations=[],
+                token_count=0,
+                latency_ms=elapsed_ms,
+            )
+            session.add(asst_msg)
+            session.commit()
+        return
 
     # Deterministic handler for legal advice / judgment questions (BEFORE retrieval and model)
     if is_judgment_query(question):
@@ -452,6 +489,25 @@ async def _stream_ask_generator(
         for m in verification.unverified_monetary_amounts:
             unverified_reasons.append(f"Amount {m} was not found in evidence.")
 
+        # Show only chips for ids actually cited in the answer text (and verified)
+        if v_kind in ("abstention", "declined_advice", "declined_instruction"):
+            ans_citations = []
+            sources_searched = citations
+        else:
+            cited_id_tokens = {normalize_for_verification(cid.strip()).lower() for cid in CLAUSE_CITE_RE.findall(complete_text)}
+            unverified_id_tokens = {normalize_for_verification(cid.strip()).lower() for cid in verification.unverified_clause_ids}
+            verified_cited_tokens = cited_id_tokens - unverified_id_tokens
+
+            ans_citations = []
+            sources_searched = []
+            for c in citations:
+                c_cid = normalize_for_verification(str(c.clause_id)).lower() if c.clause_id is not None else ""
+                c_chid = normalize_for_verification(str(c.chunk_id)).lower() if c.chunk_id is not None else ""
+                if (c_cid and c_cid in verified_cited_tokens) or (c_chid and c_chid in verified_cited_tokens):
+                    ans_citations.append(c)
+                else:
+                    sources_searched.append(c)
+
         # Yield done event with complete verification fields
         done_payload = {
             "status": status,
@@ -462,6 +518,8 @@ async def _stream_ask_generator(
             "verified": is_verified,
             "unverified_reasons": unverified_reasons,
             "masked_count": len(pii_mapping),
+            "citations": [c.model_dump() for c in ans_citations],
+            "sources_searched": [c.model_dump() for c in sources_searched],
         }
         yield f"event: done\ndata: {json.dumps(done_payload)}\n\n"
 
@@ -471,7 +529,7 @@ async def _stream_ask_generator(
             conversation_id=conversation_id,
             role="assistant",
             content=complete_text,
-            citations=[c.model_dump() for c in citations],
+            citations=[c.model_dump() for c in ans_citations],
             token_count=token_count,
             latency_ms=elapsed_ms,
         )

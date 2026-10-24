@@ -273,14 +273,15 @@ class AskAnswerResponse(BaseModel):
     question: str
     answer: str
     citations: list[Citation]
-    status: str = Field(description="'answered' | 'insufficient_evidence' | 'retrieve_only' | 'declined_advice'")
+    status: str = Field(description="'answered' | 'insufficient_evidence' | 'retrieve_only' | 'declined_advice' | 'declined_instruction'")
     token_count: int | None = None
     latency_ms: int | None = None
     hidden_text_excluded: bool = False
-    verification_kind: str = Field(default="answered", description="'answered' | 'abstention' | 'declined_advice'")
+    verification_kind: str = Field(default="answered", description="'answered' | 'abstention' | 'declined_advice' | 'declined_instruction'")
     verified: bool = True
     unverified_reasons: list[str] = Field(default_factory=list)
     masked_count: int = 0
+    sources_searched: list[Citation] = Field(default_factory=list, description="Retrieved clauses not directly cited in the answer text")
 
 
 class MessageItem(BaseModel):

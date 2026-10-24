@@ -51,14 +51,15 @@ export interface AskAnswerResponse {
   question: string;
   answer: string;
   citations: Citation[];
-  status: "answered" | "insufficient_evidence" | "retrieve_only" | "declined_advice";
-  verification_kind?: "answered" | "abstention" | "declined_advice" | null;
+  status: "answered" | "insufficient_evidence" | "retrieve_only" | "declined_advice" | "declined_instruction";
+  verification_kind?: "answered" | "abstention" | "declined_advice" | "declined_instruction" | null;
   token_count?: number | null;
   latency_ms?: number | null;
   hidden_text_excluded?: boolean;
   verified?: boolean;
   unverified_reasons?: string[];
   masked_count?: number;
+  sources_searched?: Citation[];
 }
 
 export interface MessageItem {
@@ -74,7 +75,8 @@ export interface MessageItem {
   hidden_text_excluded?: boolean;
   masked_count?: number;
   status?: string;
-  verification_kind?: "answered" | "abstention" | "declined_advice";
+  verification_kind?: "answered" | "abstention" | "declined_advice" | "declined_instruction";
+  sources_searched?: Citation[];
 }
 
 export interface ConversationListItem {
@@ -101,14 +103,16 @@ export interface SSEMetadataEvent {
 }
 
 export interface SSEDoneEvent {
-  status: "answered" | "insufficient_evidence" | "retrieve_only" | "declined_advice";
+  status: "answered" | "insufficient_evidence" | "retrieve_only" | "declined_advice" | "declined_instruction";
   token_count: number;
   latency_ms: number;
   hidden_text_excluded?: boolean;
-  verification_kind?: "answered" | "abstention" | "declined_advice";
+  verification_kind?: "answered" | "abstention" | "declined_advice" | "declined_instruction";
   verified?: boolean;
   unverified_reasons?: string[];
   masked_count?: number;
+  citations?: Citation[];
+  sources_searched?: Citation[];
 }
 
 export interface StreamAskCallbacks {

@@ -169,11 +169,11 @@ function AuthForm() {
   };
 
   return (
-    <div className="h-screen max-h-screen w-full flex flex-col lg:flex-row bg-white text-stone-900 selection:bg-blue-100 selection:text-blue-900 font-sans overflow-hidden">
+    <div className="min-h-screen lg:h-screen w-full flex flex-col lg:flex-row bg-white text-stone-900 selection:bg-blue-100 selection:text-blue-900 font-sans overflow-y-auto lg:overflow-hidden">
       {/* ────────────────────────────────────────────────────────── */}
       {/* LEFT PANEL: AUTH FORM & BRANDING                          */}
       {/* ────────────────────────────────────────────────────────── */}
-      <div className="w-full lg:w-[48%] xl:w-[45%] h-full flex flex-col justify-between p-6 sm:p-8 lg:p-8 xl:p-10 bg-[#fafaf9] relative z-20 overflow-hidden">
+      <div className="w-full lg:w-[48%] xl:w-[45%] min-h-screen lg:h-full flex flex-col justify-between p-6 sm:p-8 lg:p-8 xl:p-10 bg-[#fafaf9] relative z-20">
         {/* Top Header / Logo */}
         <div className="flex items-center justify-between shrink-0 relative z-20">
           <Link
@@ -500,7 +500,7 @@ function AuthForm() {
       {/* ────────────────────────────────────────────────────────── */}
       {/* RIGHT PANEL: ISOMETRIC ANIMATION & ENTERPRISE TRUST       */}
       {/* ────────────────────────────────────────────────────────── */}
-      <div className="w-full lg:w-[52%] xl:w-[55%] h-full relative flex flex-col justify-between overflow-hidden border-t lg:border-t-0 lg:border-l border-stone-200 bg-[#eaf2fd]">
+      <div className="hidden lg:flex lg:w-[52%] xl:w-[55%] h-full relative flex-col justify-between overflow-hidden border-t lg:border-t-0 lg:border-l border-stone-200 bg-[#eaf2fd]">
         {/* Subtle Technical Blueprint Background Grid */}
         <div
           className="absolute inset-0 pointer-events-none"

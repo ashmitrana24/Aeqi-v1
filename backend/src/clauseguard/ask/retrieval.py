@@ -109,8 +109,8 @@ INTENT_SYNONYMS: dict[str, list[str]] = {
         "termination assistance", "return of materials", "post-termination obligations",
     ],
     "payment_terms": [
-        "payment terms", "payment", "fees", "compensation", "remuneration",
-        "invoice", "consideration", "price", "fee schedule", "invoicing",
+        "payment", "fees", "paid", "pay", "payable", "fee schedule",
+        "invoice", "compensation", "remuneration", "consideration", "price",
     ],
     "indemnification": [
         "indemnify", "indemnification", "hold harmless", "defend and hold harmless",
@@ -176,7 +176,7 @@ def expand_intent_query(query: str) -> tuple[str, set[str]]:
         matched_intents.add("price_restrictions")
     if any(k in q_lower for k in ("post-termination", "transition services", "wind-down")):
         matched_intents.add("post_termination_services")
-    if any(k in q_lower for k in ("payment", "fee", "compensation", "remuneration", "invoice", "consideration", "price", "pay")):
+    if any(k in q_lower for k in ("payment", "fee", "compensation", "remuneration", "invoice", "consideration", "price", "pay", "paid", "payable")):
         matched_intents.add("payment_terms")
     if any(k in q_lower for k in ("parties", "who are the parties", "who is the agreement between", "contracting parties")):
         matched_intents.add("parties")
@@ -185,7 +185,8 @@ def expand_intent_query(query: str) -> tuple[str, set[str]]:
     for intent in matched_intents:
         syns = INTENT_SYNONYMS.get(intent, [])
         if syns:
-            expansion_terms.extend(syns[:3])
+            max_syns = 6 if intent == "payment_terms" else 3
+            expansion_terms.extend(syns[:max_syns])
 
     if expansion_terms:
         expanded_query = f"{query} {' '.join(expansion_terms)}"
@@ -193,6 +194,22 @@ def expand_intent_query(query: str) -> tuple[str, set[str]]:
         expanded_query = query
 
     return expanded_query, matched_intents
+
+
+GENERIC_LEGAL_WORDS = {"terms", "contract", "agreement", "clause", "shall"}
+
+
+HEADING_SYNONYMS: dict[str, set[str]] = {
+    "payment": {"compensation", "fee", "fees", "remuneration", "consideration", "pricing", "rate", "cost", "invoice", "paid", "pay"},
+    "compensation": {"payment", "fee", "fees", "remuneration", "salary", "consideration", "paid", "pay"},
+    "fee": {"payment", "compensation", "remuneration", "fees", "pricing", "rate", "paid", "pay"},
+    "fees": {"payment", "compensation", "remuneration", "fee", "pricing", "rate", "paid", "pay"},
+    "remuneration": {"payment", "compensation", "fee", "fees", "salary", "consideration", "paid", "pay"},
+    "pricing": {"price", "fee", "fees", "payment", "rates"},
+    "termination": {"cancel", "cancellation", "end", "expiry", "expiration", "terminate"},
+    "governing": {"law", "jurisdiction", "venue", "applicable"},
+    "liability": {"indemnity", "indemnification", "damages", "cap", "limitation"},
+}
 
 
 class BM25Index:
@@ -213,9 +230,18 @@ class BM25Index:
         self.heading_tokens: list[set[str]] = []
 
         for c in self.chunks:
-            combined = f"{c.heading or ''} {c.text}"
+            # Heading field weighting: repeat heading 2x to ensure heading keywords weight document representation
+            h_clean = c.heading or ""
+            combined = f"{h_clean} {h_clean} {c.text}" if h_clean else c.text
             self.doc_tokens.append(tokenize(combined))
-            self.heading_tokens.append(set(tokenize(c.heading or "")))
+
+            # Synonyms in headings: expand heading tokens with domain synonyms
+            h_toks = set(tokenize(h_clean))
+            expanded_h = set(h_toks)
+            for tok in h_toks:
+                if tok in HEADING_SYNONYMS:
+                    expanded_h.update(HEADING_SYNONYMS[tok])
+            self.heading_tokens.append(expanded_h)
 
         self.doc_lens = [len(toks) for toks in self.doc_tokens]
         self.avgdl = (sum(self.doc_lens) / max(1, self.N)) if self.N > 0 else 1.0
@@ -251,10 +277,13 @@ class BM25Index:
         if not q_terms:
             return []
 
-        q_term_set = set(q_terms)
+        q_term_set = set(q_terms) - GENERIC_LEGAL_WORDS
         scores: list[float] = [0.0] * self.N
 
         for term in q_terms:
+            if term in GENERIC_LEGAL_WORDS:
+                continue
+
             idf_val = self.idf.get(term, 0.0)
             if idf_val <= 0:
                 continue
@@ -273,6 +302,7 @@ class BM25Index:
                 overlap = len(self.heading_tokens[idx].intersection(q_term_set))
                 if overlap > 0:
                     scores[idx] *= 1.0 + (heading_boost_factor - 1.0) * min(3, overlap)
+                    scores[idx] += 1.5 * overlap
 
             # 2. Stored Module 5 predicted label boost
             if label_boosts:

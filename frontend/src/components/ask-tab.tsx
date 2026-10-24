@@ -415,8 +415,10 @@ export function AskTab({
         {messages.map((m) => {
           const isUser = m.role === "user";
           const isDeclinedAdvice = m.status === "declined_advice" || m.verification_kind === "declined_advice";
+          const isDeclinedInstruction = m.status === "declined_instruction" || m.verification_kind === "declined_instruction";
+          const isDeclined = isDeclinedAdvice || isDeclinedInstruction;
           const isAbstention = m.status === "insufficient_evidence" || m.verification_kind === "abstention";
-          const isUnverified = m.verified === false && m.status !== "retrieve_only" && !isDeclinedAdvice && !isAbstention;
+          const isUnverified = m.verified === false && m.status !== "retrieve_only" && !isDeclined && !isAbstention;
           const isSearchMode = m.status === "retrieve_only";
 
           return (
@@ -428,7 +430,7 @@ export function AskTab({
                 className={`max-w-[90%] rounded-2xl p-3.5 text-xs leading-relaxed shadow-xs ${
                   isUser
                     ? "bg-[var(--accent)] text-white"
-                    : isDeclinedAdvice
+                    : isDeclined
                     ? "border border-blue-200 bg-blue-50/70 text-blue-900 dark:border-blue-900/40 dark:bg-blue-950/30 dark:text-blue-300"
                     : "border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--text-primary)]"
                 }`}
@@ -446,7 +448,7 @@ export function AskTab({
                     ? m.content
                     : renderAnswerTextWithCitations(
                         m.content,
-                        isDeclinedAdvice || isAbstention ? [] : m.citations || [],
+                        isDeclined || isAbstention ? [] : m.citations || [],
                         onSelectCitation
                       )}
                 </div>
@@ -508,10 +510,51 @@ export function AskTab({
                   </div>
                 )}
 
-                {/* Sources Disclosure for Assistant Messages */}
-                {!isUser && m.citations && m.citations.length > 0 && (
+                {/* Collapsed "Sources searched" list for other retrieved clauses */}
+                {!isUser && !isSearchMode && !isDeclined && !isAbstention && m.sources_searched && m.sources_searched.length > 0 && (
                   <details
-                    open={isSearchMode ? true : undefined}
+                    className="mt-3 group rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs overflow-hidden"
+                  >
+                    <summary className="cursor-pointer px-3 py-1.5 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-between select-none">
+                      <span className="flex items-center gap-1.5 text-[11px]">
+                        <FileText className="h-3 w-3 text-[var(--accent)]" />
+                        <span>Sources searched ({m.sources_searched.length})</span>
+                      </span>
+                      <span className="text-[10px] text-[var(--text-muted)] group-open:rotate-180 transition-transform">
+                        ▼
+                      </span>
+                    </summary>
+                    <div className="border-t border-[var(--border-subtle)] p-2 space-y-1.5 bg-[var(--bg-card-muted)]/50">
+                      {m.sources_searched.map((c, i) => (
+                        <div
+                          key={`${c.chunk_id}-${i}`}
+                          onClick={() => onSelectCitation(c)}
+                          className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] p-2 hover:border-[var(--border-hover)] cursor-pointer transition-colors"
+                        >
+                          <div className="flex items-center justify-between text-[11px] font-medium text-[var(--text-primary)]">
+                            <span className="font-mono text-[var(--accent)]">
+                              {c.clause_id ? (c.clause_id === "0" ? "Preamble" : `Clause ${c.clause_id}`) : `Ref ${i + 1}`}
+                              {c.heading ? ` • ${c.heading}` : ""}
+                            </span>
+                            <span className="rounded bg-[var(--bg-card-muted)] px-1.5 py-0.2 text-[10px] font-mono text-[var(--text-muted)] border border-[var(--border-subtle)]">
+                              Page {c.page}
+                            </span>
+                          </div>
+                          {c.text_snippet && (
+                            <p className="mt-1 text-[11px] text-[var(--text-secondary)] leading-relaxed italic line-clamp-3">
+                              &ldquo;{c.text_snippet}&rdquo;
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                )}
+
+                {/* Sources Disclosure for Search Mode (Retrieve-Only) */}
+                {!isUser && isSearchMode && m.citations && m.citations.length > 0 && (
+                  <details
+                    open
                     className="mt-3 group rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs overflow-hidden"
                   >
                     <summary className="cursor-pointer px-3 py-1.5 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-between select-none">

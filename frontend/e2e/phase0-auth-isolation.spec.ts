@@ -752,12 +752,46 @@ test.describe("Phase 0: Comprehensive Auth, Session & Multi-Tenant Isolation", (
   // 0.5: SMALL-SCREEN 390x667 & 200% ZOOM REAL REACHABILITY CHECK
   // ─────────────────────────────────────────────────────────────
   test("0.5.1: Small-screen 390x667 and 200% zoom reachability with long error banner on login and signup", async ({ page }) => {
-    // Set viewport to 390x667 (iPhone SE)
+    // Viewport set to 390x667 CSS pixels (iPhone SE specification)
+    // Zoom is simulated via document.documentElement.style.zoom = '200%' (standard browser CSS zoom at 2.0x factor).
+    // All coordinate measurements and bounding boxes use CSS pixels returned by getBoundingClientRect().
     await page.setViewportSize({ width: 390, height: 667 });
 
     const longErrorMessage = "We encountered an unexpected security validation error while processing your request. Please check your credentials and try again later or contact legal support.";
 
-    // 1. LOGIN AT 390x667 (100% zoom)
+    interface BoxRect {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      top: number;
+      right: number;
+      bottom: number;
+      left: number;
+    }
+
+    const checkNoPairwiseOverlap = (boxes: Record<string, BoxRect>) => {
+      const keys = Object.keys(boxes);
+      for (let i = 0; i < keys.length; i++) {
+        for (let j = i + 1; j < keys.length; j++) {
+          const a = boxes[keys[i]];
+          const b = boxes[keys[j]];
+          const overlaps =
+            a.left < b.right &&
+            a.right > b.left &&
+            a.top < b.bottom &&
+            a.bottom > b.top;
+          expect(
+            overlaps,
+            `Fields "${keys[i]}" and "${keys[j]}" overlap! A: ${JSON.stringify(a)} vs B: ${JSON.stringify(b)}`
+          ).toBe(false);
+        }
+      }
+    };
+
+    // ─────────────────────────────────────────────────────────────
+    // 1. LOGIN PAGE TEST (390x667, 200% zoom, long error banner)
+    // ─────────────────────────────────────────────────────────────
     await page.route("**/v1/auth/login", async (route) => {
       await route.fulfill({
         status: 400,
@@ -774,29 +808,62 @@ test.describe("Phase 0: Comprehensive Auth, Session & Multi-Tenant Isolation", (
     await page.getByLabel("Email address").fill("counsel@example.com");
     await page.getByLabel("Password", { exact: true }).fill("TestPassword123!");
     await page.getByRole("button", { name: "Sign in" }).click();
-
     await expect(page.getByText(longErrorMessage)).toBeVisible({ timeout: 10000 });
 
-    const loginFields = {
+    // Apply 200% zoom (simulated via CSS zoom = '200%')
+    await page.evaluate(() => {
+      document.documentElement.style.zoom = "200%";
+    });
+
+    const loginLocators = {
       email: page.getByLabel("Email address"),
       password: page.getByLabel("Password", { exact: true }),
       rememberMe: page.locator("#remember_me"),
       submit: page.getByRole("button", { name: "Sign in" }),
     };
 
-    const loginBoxes100: Record<string, unknown> = {};
-    for (const [name, loc] of Object.entries(loginFields)) {
-      await loc.scrollIntoViewIfNeeded();
-      await expect(loc).toBeVisible();
-      const box = await loc.boundingBox();
-      expect(box).not.toBeNull();
-      expect(box!.width).toBeGreaterThan(0);
-      expect(box!.height).toBeGreaterThan(0);
-      loginBoxes100[name] = box;
+    // Measure WITHOUT scrolling the page (scroll offset 0, 0)
+    const loginUnscrolledBoxes: Record<string, BoxRect> = {};
+    for (const [name, loc] of Object.entries(loginLocators)) {
+      const box = await loc.evaluate((el) => el.getBoundingClientRect().toJSON()) as BoxRect;
+      loginUnscrolledBoxes[name] = box;
     }
-    console.log("Measured Login 100% (390x667):", JSON.stringify(loginBoxes100));
 
-    // 2. SIGNUP AT 390x667 (100% zoom)
+    const loginIsScrollable = await page.evaluate(
+      () => document.documentElement.scrollHeight > window.innerHeight
+    );
+
+    if (!loginIsScrollable) {
+      // If not scrollable, all fields and submit button must be inside viewport
+      for (const [, box] of Object.entries(loginUnscrolledBoxes)) {
+        expect(box.top).toBeGreaterThanOrEqual(0);
+        expect(box.bottom).toBeLessThanOrEqual(667);
+      }
+    } else {
+      // If scrollable, scroll to bottom
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const loginScrollOffset = await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
+
+      const loginScrolledBoxes: Record<string, BoxRect> = {};
+      for (const [name, loc] of Object.entries(loginLocators)) {
+        const box = await loc.evaluate((el) => el.getBoundingClientRect().toJSON()) as BoxRect;
+        loginScrolledBoxes[name] = box;
+      }
+
+      console.log("Measured Login 200% zoom (Scroll Offset:", loginScrollOffset, "):", JSON.stringify(loginScrolledBoxes));
+
+      // Assert submit button is inside viewport when scrolled to bottom
+      const submitBox = loginScrolledBoxes.submit;
+      expect(submitBox.top).toBeGreaterThanOrEqual(0);
+      expect(submitBox.bottom).toBeLessThanOrEqual(667);
+
+      // Assert no field overlaps another (pairwise check)
+      checkNoPairwiseOverlap(loginScrolledBoxes);
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // 2. SIGNUP PAGE TEST (390x667, 200% zoom, long error banner)
+    // ─────────────────────────────────────────────────────────────
     await page.route("**/v1/auth/signup", async (route) => {
       await route.fulfill({
         status: 400,
@@ -815,10 +882,14 @@ test.describe("Phase 0: Comprehensive Auth, Session & Multi-Tenant Isolation", (
     await page.getByLabel("Password", { exact: true }).fill("ValidPass123!@#");
     await page.getByLabel(/I agree to the Terms of Service/i).check();
     await page.getByRole("button", { name: "Create account" }).click();
-
     await expect(page.getByText(longErrorMessage)).toBeVisible({ timeout: 10000 });
 
-    const signupFields = {
+    // Apply 200% zoom
+    await page.evaluate(() => {
+      document.documentElement.style.zoom = "200%";
+    });
+
+    const signupLocators = {
       fullName: page.getByLabel("Full name"),
       email: page.getByLabel("Email address"),
       password: page.getByLabel("Password", { exact: true }),
@@ -826,65 +897,43 @@ test.describe("Phase 0: Comprehensive Auth, Session & Multi-Tenant Isolation", (
       submit: page.getByRole("button", { name: "Create account" }),
     };
 
-    const signupBoxes100: Record<string, unknown> = {};
-    for (const [name, loc] of Object.entries(signupFields)) {
-      await loc.scrollIntoViewIfNeeded();
-      await expect(loc).toBeVisible();
-      const box = await loc.boundingBox();
-      expect(box).not.toBeNull();
-      expect(box!.width).toBeGreaterThan(0);
-      expect(box!.height).toBeGreaterThan(0);
-      signupBoxes100[name] = box;
+    // Measure WITHOUT scrolling the page (scroll offset 0, 0)
+    const signupUnscrolledBoxes: Record<string, BoxRect> = {};
+    for (const [name, loc] of Object.entries(signupLocators)) {
+      const box = await loc.evaluate((el) => el.getBoundingClientRect().toJSON()) as BoxRect;
+      signupUnscrolledBoxes[name] = box;
     }
-    console.log("Measured Signup 100% (390x667):", JSON.stringify(signupBoxes100));
 
-    // 3. LOGIN AT 390x667 (200% zoom)
-    await page.goto("/login");
-    await page.waitForLoadState("networkidle");
-    await page.evaluate(() => {
-      document.body.style.zoom = "200%";
-    });
-    await page.getByLabel("Email address").fill("counsel@example.com");
-    await page.getByLabel("Password", { exact: true }).fill("TestPassword123!");
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByText(longErrorMessage)).toBeVisible({ timeout: 10000 });
+    const signupIsScrollable = await page.evaluate(
+      () => document.documentElement.scrollHeight > window.innerHeight
+    );
 
-    const loginBoxes200: Record<string, unknown> = {};
-    for (const [name, loc] of Object.entries(loginFields)) {
-      await loc.scrollIntoViewIfNeeded();
-      await expect(loc).toBeVisible();
-      const box = await loc.boundingBox();
-      expect(box).not.toBeNull();
-      expect(box!.width).toBeGreaterThan(0);
-      expect(box!.height).toBeGreaterThan(0);
-      loginBoxes200[name] = box;
+    if (!signupIsScrollable) {
+      for (const [, box] of Object.entries(signupUnscrolledBoxes)) {
+        expect(box.top).toBeGreaterThanOrEqual(0);
+        expect(box.bottom).toBeLessThanOrEqual(667);
+      }
+    } else {
+      // If scrollable, scroll to bottom
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const signupScrollOffset = await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
+
+      const signupScrolledBoxes: Record<string, BoxRect> = {};
+      for (const [name, loc] of Object.entries(signupLocators)) {
+        const box = await loc.evaluate((el) => el.getBoundingClientRect().toJSON()) as BoxRect;
+        signupScrolledBoxes[name] = box;
+      }
+
+      console.log("Measured Signup 200% zoom (Scroll Offset:", signupScrollOffset, "):", JSON.stringify(signupScrolledBoxes));
+
+      // Assert submit button is inside viewport when scrolled to bottom
+      const submitBox = signupScrolledBoxes.submit;
+      expect(submitBox.top).toBeGreaterThanOrEqual(0);
+      expect(submitBox.bottom).toBeLessThanOrEqual(667);
+
+      // Assert no field overlaps another (pairwise check)
+      checkNoPairwiseOverlap(signupScrolledBoxes);
     }
-    console.log("Measured Login 200% zoom (390x667):", JSON.stringify(loginBoxes200));
-
-    // 4. SIGNUP AT 390x667 (200% zoom)
-    await page.goto("/login?mode=signup");
-    await page.waitForLoadState("networkidle");
-    await page.evaluate(() => {
-      document.body.style.zoom = "200%";
-    });
-    await page.getByLabel("Full name").fill("Legal Auditor");
-    await page.getByLabel("Email address").fill("auditor@example.com");
-    await page.getByLabel("Password", { exact: true }).fill("ValidPass123!@#");
-    await page.getByLabel(/I agree to the Terms of Service/i).check();
-    await page.getByRole("button", { name: "Create account" }).click();
-    await expect(page.getByText(longErrorMessage)).toBeVisible({ timeout: 10000 });
-
-    const signupBoxes200: Record<string, unknown> = {};
-    for (const [name, loc] of Object.entries(signupFields)) {
-      await loc.scrollIntoViewIfNeeded();
-      await expect(loc).toBeVisible();
-      const box = await loc.boundingBox();
-      expect(box).not.toBeNull();
-      expect(box!.width).toBeGreaterThan(0);
-      expect(box!.height).toBeGreaterThan(0);
-      signupBoxes200[name] = box;
-    }
-    console.log("Measured Signup 200% zoom (390x667):", JSON.stringify(signupBoxes200));
   });
 });
 

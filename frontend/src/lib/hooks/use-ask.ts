@@ -48,7 +48,7 @@ export interface StreamingMessageState {
   role: "assistant";
   content: string;
   citations: Citation[];
-  status?: "answered" | "insufficient_evidence" | "retrieve_only" | "declined_advice";
+  status?: "answered" | "insufficient_evidence" | "retrieve_only" | "declined_advice" | "declined_instruction";
   tokenCount?: number;
   latencyMs?: number;
 }
@@ -259,7 +259,8 @@ export function useAskChat(documentId: string) {
                 id: assistantMsgId || `asst-${Date.now()}`,
                 role: "assistant",
                 content: accumulatedContent,
-                citations: accumulatedCitations,
+                citations: done.citations || accumulatedCitations,
+                sources_searched: done.sources_searched || [],
                 token_count: done.token_count,
                 latency_ms: done.latency_ms,
                 created_at: new Date().toISOString(),

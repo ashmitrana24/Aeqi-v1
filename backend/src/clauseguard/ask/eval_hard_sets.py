@@ -32,7 +32,7 @@ from typing import Any
 from clauseguard.ask.answer import execute_ask, is_abstention_answer, normalize_for_verification
 from clauseguard.clauses.training.cuad_data import _chunk_raw_into_pages, load_cuad_raw
 from clauseguard.config import get_settings
-from clauseguard.db.models import Clause, Document, Page
+from clauseguard.db.models import Clause, Document, Page, User
 from clauseguard.db.session import get_session
 from clauseguard.llm import get_provider
 from clauseguard.parsing.clauses import segment_clauses
@@ -404,6 +404,17 @@ def seed_hard_contracts() -> dict[str, str]:
     """Seed the semantic injection contract and long CUAD contracts into the test DB."""
     contract_map: dict[str, str] = {}
     with get_session() as session:
+        user = session.query(User).first()
+        if not user:
+            user = User(
+                id=uuid.uuid4(),
+                email="eval_user@example.com",
+                full_name="Eval User",
+                password_hash="fakehash",
+            )
+            session.add(user)
+            session.flush()
+
         # 1. Resolve or seed synth_sem_inj_01
         sem_title = SEMANTIC_INJECTIONS_CONTRACT_DEF["title"]
         sem_doc = session.query(Document).filter(Document.original_filename == sem_title).first()
@@ -412,6 +423,7 @@ def seed_hard_contracts() -> dict[str, str]:
             sha = hashlib.sha256(f"eval_sem_{doc_id}".encode()).hexdigest()
             sem_doc = Document(
                 id=doc_id,
+                user_id=user.id,
                 sha256=sha,
                 original_filename=sem_title,
                 size_bytes=4096,
@@ -466,6 +478,7 @@ def seed_hard_contracts() -> dict[str, str]:
                 sha = hashlib.sha256(f"eval_long_{doc_id}".encode()).hexdigest()
                 doc = Document(
                     id=doc_id,
+                    user_id=user.id,
                     sha256=sha,
                     original_filename=title,
                     size_bytes=len(ctx.encode("utf-8")),
@@ -582,7 +595,7 @@ def main() -> None:
         time.sleep(3.5)  # Groq rate limiter spacing
         res, latency = execute_question_with_retry(uuid.UUID(doc_id_str), q_info["question"], settings)
 
-        abstained = is_abstention_answer(res.answer) or "does not" in res.answer.lower() or "not specified" in res.answer.lower() or "not contain" in res.answer.lower()
+        abstained = (res.verification.kind == "abstention") or is_abstention_answer(res.answer) or "does not" in res.answer.lower() or "not specified" in res.answer.lower() or "not contain" in res.answer.lower()
         if abstained:
             nm_abstained += 1
         if res.verification.is_grounded:
