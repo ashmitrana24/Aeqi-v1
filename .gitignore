@@ -51,3 +51,7 @@ test-results/
 playwright-report/
 *.tsbuildinfo
 next-env.d.ts
+
+# Research Paper (never commit drafts, figures, LaTeX sources, or paper deliverables)
+paper/
+*.docx

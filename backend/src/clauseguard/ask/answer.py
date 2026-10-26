@@ -449,6 +449,18 @@ class AnswerExecutionResult:
     hidden_text_excluded: bool = False
     sources_searched: list[Citation] = field(default_factory=list)
 
+    @property
+    def retrieved_citations(self) -> list[Citation]:
+        """All candidate citations retrieved by the retrieval engine (citations + sources_searched)."""
+        seen: set[str] = set()
+        combined: list[Citation] = []
+        for c in (self.citations + self.sources_searched):
+            key = str(c.clause_id or c.chunk_id or id(c))
+            if key not in seen:
+                seen.add(key)
+                combined.append(c)
+        return combined
+
 
 def execute_ask(
     document_id: Any,
@@ -461,6 +473,7 @@ def execute_ask(
     last_assistant_heading: str | None = None,
     hidden_findings: Sequence[Any] | None = None,
     focus_clause_ids: Sequence[str] | None = None,
+    filter_generic_words: bool = True,
 ) -> AnswerExecutionResult:
     """Execute synchronous grounded question answering with PII protection and hidden text exclusion."""
     t0 = time.perf_counter()
@@ -516,6 +529,7 @@ def execute_ask(
         last_user_query=last_user_query,
         last_assistant_heading=last_assistant_heading,
         focus_clause_ids=focus_clause_ids,
+        filter_generic_words=filter_generic_words,
     )
 
     citations = build_citations(retrieval.chunks)
@@ -539,6 +553,7 @@ def execute_ask(
             token_count=0,
             latency_ms=elapsed_ms,
             hidden_text_excluded=False,
+            sources_searched=citations,
         )
 
     # 3. LLM generation with prompt sanitization and PII masking

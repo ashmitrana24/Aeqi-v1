@@ -39,8 +39,8 @@ INTENT_SYNONYMS: dict[str, list[str]] = {
         "without cause", "prior written notice of termination",
     ],
     "governing_law": [
-        "governing law", "choice of law", "jurisdiction", "construed in accordance with",
-        "laws of the state", "applicable law", "exclusive jurisdiction", "venue",
+        "governing law", "governed by", "laws of", "jurisdiction", "construed in accordance with",
+        "choice of law", "laws of the state", "applicable law", "exclusive jurisdiction", "venue",
     ],
     "cap_on_liability": [
         "limitation of liability", "liability cap", "aggregate liability", "damages cap",
@@ -185,7 +185,7 @@ def expand_intent_query(query: str) -> tuple[str, set[str]]:
     for intent in matched_intents:
         syns = INTENT_SYNONYMS.get(intent, [])
         if syns:
-            max_syns = 6 if intent == "payment_terms" else 3
+            max_syns = 6 if intent in ("payment_terms", "governing_law") else 3
             expansion_terms.extend(syns[:max_syns])
 
     if expansion_terms:
@@ -268,6 +268,7 @@ class BM25Index:
         top_k: int = 5,
         label_boosts: dict[str, float] | None = None,
         heading_boost_factor: float = 1.35,
+        filter_generic_words: bool = True,
     ) -> list[tuple[RetrievalChunk, float]]:
         """Score and rank chunks for the query, applying heading and label boosts."""
         if not self.chunks or self.N == 0:
@@ -277,11 +278,11 @@ class BM25Index:
         if not q_terms:
             return []
 
-        q_term_set = set(q_terms) - GENERIC_LEGAL_WORDS
+        q_term_set = set(q_terms) - (GENERIC_LEGAL_WORDS if filter_generic_words else set())
         scores: list[float] = [0.0] * self.N
 
         for term in q_terms:
-            if term in GENERIC_LEGAL_WORDS:
+            if filter_generic_words and term in GENERIC_LEGAL_WORDS:
                 continue
 
             idf_val = self.idf.get(term, 0.0)
@@ -294,6 +295,22 @@ class BM25Index:
                     numerator = freq * (self.k1 + 1.0)
                     denominator = freq + self.k1 * (1.0 - self.b + self.b * (self.doc_lens[idx] / self.avgdl))
                     scores[idx] += idf_val * (numerator / denominator)
+
+        # Fallback scoring for generic query words if too few chunks matched
+        if filter_generic_words:
+            non_zero_count = sum(1 for sc in scores if sc > 0.0)
+            if non_zero_count < min(3, self.N):
+                generic_in_q = [t for t in q_terms if t in GENERIC_LEGAL_WORDS]
+                for term in generic_in_q:
+                    idf_val = self.idf.get(term, 0.0)
+                    if idf_val <= 0:
+                        continue
+                    for idx in range(self.N):
+                        freq = self.tf[idx].get(term, 0)
+                        if freq > 0:
+                            numerator = freq * (self.k1 + 1.0)
+                            denominator = freq + self.k1 * (1.0 - self.b + self.b * (self.doc_lens[idx] / self.avgdl))
+                            scores[idx] += 0.05 * idf_val * (numerator / denominator)
 
         # Apply heading match boost and stored label boost
         for idx, c in enumerate(self.chunks):
@@ -377,6 +394,7 @@ def retrieve_evidence(
     last_user_query: str | None = None,
     last_assistant_heading: str | None = None,
     focus_clause_ids: Sequence[str] | None = None,
+    filter_generic_words: bool = True,
 ) -> RetrievalResult:
     """Execute end-to-end grounded retrieval for a user question."""
     # 1. Expand short follow-ups and intent synonyms
@@ -467,10 +485,26 @@ def retrieve_evidence(
         top_k=top_k,
         label_boosts=label_boosts,
         heading_boost_factor=heading_boost_factor,
+        filter_generic_words=filter_generic_words,
     )
 
     retrieved_chunks = [c for c, _score in search_results]
     scores = [score for _c, score in search_results]
+
+    # For agreement date, effective date and parties questions always include the first chunk(s) of the contract
+    q_lower = query.lower()
+    is_date_or_parties = (
+        "parties" in detected_intents
+        or any(k in q_lower for k in (
+            "agreement date", "effective date", "date of agreement", "date of the agreement",
+            "parties", "party", "who signed", "entered into as of", "dated as of", "contract date",
+        ))
+    )
+    if is_date_or_parties and chunks:
+        first_chunk = chunks[0]
+        if first_chunk.chunk_id not in {c.chunk_id for c in retrieved_chunks}:
+            retrieved_chunks = [first_chunk] + retrieved_chunks
+            scores = [15.0] + scores
 
     if focus_clause_ids:
         focus_set = {str(cid).strip().lower() for cid in focus_clause_ids if str(cid).strip()}

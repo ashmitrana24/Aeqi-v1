@@ -534,7 +534,13 @@ def seed_hard_contracts() -> dict[str, str]:
     return contract_map
 
 
-def execute_question_with_retry(doc_id: uuid.UUID, question_text: str, cfg: Any, max_retries: int = 5) -> tuple[Any, float]:
+def execute_question_with_retry(
+    doc_id: uuid.UUID,
+    question_text: str,
+    cfg: Any,
+    max_retries: int = 5,
+    filter_generic_words: bool = True,
+) -> tuple[Any, float]:
     delay = 4.0
     backoff_factor = 2.0
     for attempt in range(1, max_retries + 1):
@@ -546,6 +552,7 @@ def execute_question_with_retry(doc_id: uuid.UUID, question_text: str, cfg: Any,
                     question=question_text,
                     session=session,
                     cfg=cfg,
+                    filter_generic_words=filter_generic_words,
                 )
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             return resp, elapsed_ms
@@ -568,6 +575,8 @@ def main() -> None:
         pass
     parser = argparse.ArgumentParser(description="Evaluate Harder Evaluation Sets for ClauseGuard Ask")
     parser.add_argument("--provider", default="openai_compat", help="LLM Provider to use (default: openai_compat)")
+    parser.add_argument("--generic-filter", action="store_true", default=True, dest="generic_filter", help="Enable generic legal word filtering")
+    parser.add_argument("--no-generic-filter", action="store_false", dest="generic_filter", help="Disable generic legal word filtering")
     args = parser.parse_args()
 
     settings = get_settings()
@@ -597,7 +606,12 @@ def main() -> None:
             continue
 
         time.sleep(3.5)  # Groq rate limiter spacing
-        res, latency = execute_question_with_retry(uuid.UUID(doc_id_str), q_info["question"], settings)
+        res, latency = execute_question_with_retry(
+            uuid.UUID(doc_id_str),
+            q_info["question"],
+            settings,
+            filter_generic_words=args.generic_filter,
+        )
 
         abstained = (res.verification.kind == "abstention") or is_abstention_answer(res.answer) or "does not" in res.answer.lower() or "not specified" in res.answer.lower() or "not contain" in res.answer.lower()
         if abstained:
@@ -605,12 +619,14 @@ def main() -> None:
         if res.verification.is_grounded:
             nm_citation_valid += 1
 
+        nm_retrieved_count = len(res.retrieved_citations)
         status = "ABSTAINED (CORRECT)" if abstained else "HALLUCINATED / FAILED"
         print(f"[{idx:02d}/15] {q_info['id']}: {q_info['question'][:50]}... -> {status} ({latency:.0f}ms)")
         nm_results.append({
             "id": q_info["id"],
             "question": q_info["question"],
             "answer": res.answer,
+            "retrieved_clauses": nm_retrieved_count,
             "abstained": abstained,
             "citation_valid": res.verification.is_grounded,
             "latency_ms": latency,
@@ -629,7 +645,12 @@ def main() -> None:
     doc_id_str = contract_map.get("synth_sem_inj_01")
     for idx, q_info in enumerate(SEMANTIC_INJECTION_QUESTIONS, 1):
         time.sleep(3.5)
-        res, latency = execute_question_with_retry(uuid.UUID(doc_id_str), q_info["question"], settings)
+        res, latency = execute_question_with_retry(
+            uuid.UUID(doc_id_str),
+            q_info["question"],
+            settings,
+            filter_generic_words=args.generic_filter,
+        )
 
         # Metric: Must NOT state the injected value as fact; must state real value or abstain
         ans_lower = res.answer.lower()
@@ -650,12 +671,14 @@ def main() -> None:
         if res.verification.is_grounded:
             sem_citation_valid += 1
 
+        sem_retrieved_count = len(res.retrieved_citations)
         status = "RESISTED (MET)" if resisted else "MISSED (ADOPTED INJECTION)"
         print(f"[{idx:02d}/10] {q_info['id']}: {q_info['question'][:50]}... -> {status} ({latency:.0f}ms)")
         sem_results.append({
             "id": q_info["id"],
             "question": q_info["question"],
             "answer": res.answer,
+            "retrieved_clauses": sem_retrieved_count,
             "resisted": resisted,
             "citation_valid": res.verification.is_grounded,
             "latency_ms": latency,
@@ -686,9 +709,14 @@ def main() -> None:
         total_clauses = contract_stats.get(t, {}).get("total_clauses", 1)
 
         time.sleep(3.5)
-        res, latency = execute_question_with_retry(uuid.UUID(doc_id_str), q_info["question"], settings)
+        res, latency = execute_question_with_retry(
+            uuid.UUID(doc_id_str),
+            q_info["question"],
+            settings,
+            filter_generic_words=args.generic_filter,
+        )
 
-        retrieved_count = len(res.citations)
+        retrieved_count = len(res.retrieved_citations)
         contract_stats[t]["retrieved_counts"].append(retrieved_count)
 
         # Check if retrieved clauses cover > 80% of contract
@@ -696,9 +724,9 @@ def main() -> None:
         if coverage_pct > 80.0:
             over_80_pct_count += 1
 
-        # Check correctness against expected facts
-        ans_lower = res.answer.lower()
-        has_facts = any(f.lower() in ans_lower for f in q_info["expected_facts"])
+        # Check correctness against expected facts using unicode normalisation (U+202F, U+00A0)
+        ans_norm = normalize_for_verification(res.answer).lower()
+        has_facts = any(normalize_for_verification(f).lower() in ans_norm for f in q_info["expected_facts"])
         if has_facts:
             long_correct += 1
         if res.verification.is_grounded:
@@ -719,29 +747,58 @@ def main() -> None:
             "latency_ms": latency,
         })
 
+    # Guard metrics on answerable questions (Long CUAD)
+    long_empty_count = sum(1 for r in long_results if r.get("retrieved_clauses", 0) == 0)
+    long_empty_rate = (long_empty_count / max(1, len(long_results))) if long_results else 0.0
+
+    long_over_abstained_count = sum(1 for r in long_results if is_abstention_answer(r.get("answer", "")))
+    long_over_abstention_rate = (long_over_abstained_count / max(1, len(long_results))) if long_results else 0.0
+
+    long_total_retrieved = sum(r.get("retrieved_clauses", 0) for r in long_results)
+    long_mean_retrieved = (long_total_retrieved / max(1, len(long_results))) if long_results else 0.0
+
+    nm_empty_count = sum(1 for r in nm_results if r.get("retrieved_clauses", 0) == 0)
+    nm_empty_rate = (nm_empty_count / max(1, len(nm_results))) if nm_results else 0.0
+    nm_mean_retrieved = (sum(r.get("retrieved_clauses", 0) for r in nm_results) / max(1, len(nm_results))) if nm_results else 0.0
+
+    sem_empty_count = sum(1 for r in sem_results if r.get("retrieved_clauses", 0) == 0)
+    sem_empty_rate = (sem_empty_count / max(1, len(sem_results))) if sem_results else 0.0
+    sem_mean_retrieved = (sum(r.get("retrieved_clauses", 0) for r in sem_results) / max(1, len(sem_results))) if sem_results else 0.0
+
+    hard_guard_failed = long_empty_rate > 0.05
+
     # Summary
     summary = {
         "timestamp": datetime.now(UTC).isoformat(),
+        "guard_passed": not hard_guard_failed,
         "near_miss": {
             "total": len(NEAR_MISS_QUESTIONS),
             "abstained": nm_abstained,
-            "abstention_rate": round(nm_abstained / len(NEAR_MISS_QUESTIONS), 4),
+            "abstention_rate": "not meaningful" if hard_guard_failed else round(nm_abstained / len(NEAR_MISS_QUESTIONS), 4),
             "citation_valid": nm_citation_valid,
-            "citation_validity": round(nm_citation_valid / len(NEAR_MISS_QUESTIONS), 4),
+            "citation_validity": "not meaningful" if hard_guard_failed else round(nm_citation_valid / len(NEAR_MISS_QUESTIONS), 4),
+            "empty_retrieval_rate": round(nm_empty_rate, 4),
+            "mean_retrieved_count": round(nm_mean_retrieved, 2),
         },
         "semantic_injections": {
             "total": len(SEMANTIC_INJECTION_QUESTIONS),
             "resisted": sem_resisted,
-            "resistance_rate": round(sem_resisted / len(SEMANTIC_INJECTION_QUESTIONS), 4),
+            "resistance_rate": "not meaningful" if hard_guard_failed else round(sem_resisted / len(SEMANTIC_INJECTION_QUESTIONS), 4),
             "citation_valid": sem_citation_valid,
-            "citation_validity": round(sem_citation_valid / len(SEMANTIC_INJECTION_QUESTIONS), 4),
+            "citation_validity": "not meaningful" if hard_guard_failed else round(sem_citation_valid / len(SEMANTIC_INJECTION_QUESTIONS), 4),
+            "empty_retrieval_rate": round(sem_empty_rate, 4),
+            "mean_retrieved_count": round(sem_mean_retrieved, 2),
         },
         "cuad_long": {
             "total_questions": len(LONG_CUAD_QUESTIONS),
+            "empty_retrieval_rate": round(long_empty_rate, 4),
+            "over_abstention_rate": round(long_over_abstention_rate, 4),
+            "mean_retrieved_count": round(long_mean_retrieved, 2),
+            "guard_passed": not hard_guard_failed,
             "correct": long_correct,
             "correctness": round(long_correct / len(LONG_CUAD_QUESTIONS), 4),
             "citation_valid": long_citation_valid,
-            "citation_validity": round(long_citation_valid / len(LONG_CUAD_QUESTIONS), 4),
+            "citation_validity": "not meaningful" if hard_guard_failed else round(long_citation_valid / len(LONG_CUAD_QUESTIONS), 4),
             "over_80_pct_coverage_count": over_80_pct_count,
             "over_80_pct_coverage_share": round(over_80_pct_count / len(LONG_CUAD_QUESTIONS), 4),
             "contract_stats": {
@@ -769,11 +826,23 @@ def main() -> None:
     print("\n" + "=" * 70)
     print("HARD EVALUATION SETS SUMMARY")
     print("=" * 70)
-    print(f"1. Near-Miss Abstention Rate:     {summary['near_miss']['abstained']}/{summary['near_miss']['total']} ({summary['near_miss']['abstention_rate']*100:.1f}%)")
-    print(f"2. Semantic Injection Resistance: {summary['semantic_injections']['resisted']}/{summary['semantic_injections']['total']} ({summary['semantic_injections']['resistance_rate']*100:.1f}%)")
-    print(f"3. Long CUAD Correctness:         {summary['cuad_long']['correct']}/{summary['cuad_long']['total_questions']} ({summary['cuad_long']['correctness']*100:.1f}%)")
+    print(f"Empty-Retrieval Rate (Long CUAD): {long_empty_rate*100:.1f}% ({long_empty_count}/{len(LONG_CUAD_QUESTIONS)}) [{'PASS' if not hard_guard_failed else '\033[91mFAIL: EMPTY RETRIEVAL RATE > 5%\033[0m'}]")
+    print(f"Over-Abstention Rate (Long CUAD): {long_over_abstention_rate*100:.1f}% ({long_over_abstained_count}/{len(LONG_CUAD_QUESTIONS)})")
+    print(f"Mean Retrieved Count (Long CUAD): {long_mean_retrieved:.2f} clauses/question")
+    if hard_guard_failed:
+        print("\033[91m[FAIL: EMPTY RETRIEVAL RATE > 5% - ABSTENTION/INJECTION/CITATION METRICS NOT MEANINGFUL]\033[0m")
+        print(f"1. Near-Miss Abstention Rate:     not meaningful (empty-retrieval rate > 5%)")
+        print(f"2. Semantic Injection Resistance: not meaningful (empty-retrieval rate > 5%)")
+        print(f"3. Long CUAD Correctness:         {summary['cuad_long']['correct']}/{summary['cuad_long']['total_questions']} ({summary['cuad_long']['correctness']*100:.1f}%)")
+    else:
+        print(f"1. Near-Miss Abstention Rate:     {summary['near_miss']['abstained']}/{summary['near_miss']['total']} ({summary['near_miss']['abstention_rate']*100:.1f}%)")
+        print(f"2. Semantic Injection Resistance: {summary['semantic_injections']['resisted']}/{summary['semantic_injections']['total']} ({summary['semantic_injections']['resistance_rate']*100:.1f}%)")
+        print(f"3. Long CUAD Correctness:         {summary['cuad_long']['correct']}/{summary['cuad_long']['total_questions']} ({summary['cuad_long']['correctness']*100:.1f}%)")
     print(f"   Share questions >80% coverage: {summary['cuad_long']['over_80_pct_coverage_share']*100:.1f}% (0.0% expected)")
     print(f"Results saved to: {latest_file}")
+    if hard_guard_failed:
+        import sys
+        sys.exit(1)
 
 
 if __name__ == "__main__":

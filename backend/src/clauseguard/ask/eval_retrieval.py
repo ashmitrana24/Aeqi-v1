@@ -95,6 +95,7 @@ def run_evaluation(
     top_k: int = 6,
     label_boost: float = 1.75,
     heading_boost: float = 1.35,
+    filter_generic_words: bool = True,
 ) -> dict[str, Any]:
     """Run retrieval evaluation with ablations on CUAD."""
     raw_data = load_cuad_raw()
@@ -201,6 +202,7 @@ def run_evaluation(
                     top_k=top_k,
                     label_boosts=l_boosts,
                     heading_boost_factor=h_boost,
+                    filter_generic_words=filter_generic_words,
                 )
                 retrieved_chunks = [c for c, _score in results]
 
@@ -356,6 +358,8 @@ def main() -> None:
     parser.add_argument("--boost", type=float, default=1.75, help="Label boost factor")
     parser.add_argument("--heading-boost", type=float, default=1.35, help="Heading boost factor")
     parser.add_argument("--top-k", type=int, default=6, help="Max retrieved chunks")
+    parser.add_argument("--generic-filter", action="store_true", default=True, dest="generic_filter", help="Enable generic legal word filtering")
+    parser.add_argument("--no-generic-filter", action="store_false", dest="generic_filter", help="Disable generic legal word filtering")
 
     args = parser.parse_args()
     results = run_evaluation(
@@ -365,6 +369,7 @@ def main() -> None:
         top_k=args.top_k,
         label_boost=args.boost,
         heading_boost=args.heading_boost,
+        filter_generic_words=args.generic_filter,
     )
     print_report(results)
 

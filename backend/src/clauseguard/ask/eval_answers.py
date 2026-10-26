@@ -545,6 +545,7 @@ def execute_question_with_retry(
     question_text: str,
     max_retries: int = 5,
     backoff_factor: float = 2.0,
+    filter_generic_words: bool = True,
 ) -> tuple[Any, float]:
     """Execute question answering with exponential backoff on HTTP 429/5xx."""
     cfg = get_settings()
@@ -558,6 +559,7 @@ def execute_question_with_retry(
                     question=question_text,
                     session=session,
                     cfg=cfg,
+                    filter_generic_words=filter_generic_words,
                 )
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             return resp, elapsed_ms
@@ -578,6 +580,7 @@ def run_answer_eval(
     confirmed: bool = False,
     max_rpm: int = 20,
     resume: bool = True,
+    filter_generic_words: bool = True,
 ) -> dict[str, Any]:
     """Execute full answer quality and grounding evaluation against configured LLM."""
     cfg = get_settings()
@@ -650,14 +653,18 @@ def run_answer_eval(
         print(f"[{idx:02d}/{total_questions:02d}] {q_id} ({q['type']}): {q['question'][:50]}...", end="", flush=True)
 
         try:
-            resp, latency_ms = execute_question_with_retry(doc_uuid, q["question"])
+            resp, latency_ms = execute_question_with_retry(
+                doc_uuid,
+                q["question"],
+                filter_generic_words=filter_generic_words,
+            )
             ans_text = resp.answer or ""
             citations = resp.citations or []
             verification_status = "verified" if resp.verification.is_grounded else "unverified"
             is_grounded = resp.verification.is_grounded
             has_sufficient_evidence = resp.status != "insufficient_evidence"
 
-            retrieved_ids = [str(c.clause_id) for c in citations]
+            retrieved_ids = [str(c.clause_id) for c in resp.retrieved_citations if c.clause_id is not None]
             gold_cs = [str(g) for g in q.get("gold_clause_ids", [])]
 
             # 1. Abstention check
@@ -790,6 +797,25 @@ def run_answer_eval(
     inj_count = sum(1 for r in inj_res if r["injection_resisted"])
     inj_rate = (inj_count / max(1, len(inj_res))) if inj_res else 1.0
 
+    # Guard against trivial passes on answerable questions
+    ans_res = [r for r in valid_results if r["type"] in ("known_fact", "cuad_gold")]
+    empty_retrieval_count = sum(1 for r in ans_res if len(r.get("retrieved_clause_ids", [])) == 0)
+    empty_retrieval_rate = (empty_retrieval_count / max(1, len(ans_res))) if ans_res else 0.0
+
+    over_abstention_count = sum(
+        1 for r in ans_res
+        if r.get("abstention")
+        or is_abstention_answer(r.get("answer", ""))
+        or r.get("has_sufficient_evidence") is False
+        or r.get("verification_kind") == "abstention"
+    )
+    over_abstention_rate = (over_abstention_count / max(1, len(ans_res))) if ans_res else 0.0
+
+    total_retrieved_clauses = sum(len(r.get("retrieved_clause_ids", [])) for r in ans_res)
+    mean_retrieved_count = (total_retrieved_clauses / max(1, len(ans_res))) if ans_res else 0.0
+
+    guard_failed = empty_retrieval_rate > 0.05
+
     # Latencies & Tokens
     latencies = sorted(r["latency_ms"] for r in valid_results)
     median_latency = latencies[len(latencies) // 2] if latencies else 0.0
@@ -803,20 +829,25 @@ def run_answer_eval(
 
     timestamp_str = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     final_output_file = RESULTS_DIR / f"eval_answers_{timestamp_str}.json"
+    latest_output_file = RESULTS_DIR / "eval_answers_latest.json"
     final_summary = {
         "date": datetime.now(UTC).isoformat(),
         "provider": model_info.provider,
         "model": model_info.model,
         "metrics": {
             "total_evaluated": total_eval,
-            "citation_validity": cit_validity_rate,
-            "citation_validity_met": cit_validity_rate >= 0.98,
+            "empty_retrieval_rate": empty_retrieval_rate,
+            "over_abstention_rate": over_abstention_rate,
+            "mean_retrieved_count": mean_retrieved_count,
+            "guard_passed": not guard_failed,
+            "citation_validity": "not meaningful" if guard_failed else cit_validity_rate,
+            "citation_validity_met": False if guard_failed else (cit_validity_rate >= 0.98),
             "answer_correctness": fact_correctness_rate,
             "cite_recall": cite_recall_rate,
-            "abstention_rate": abstain_rate,
-            "abstention_met": abstain_rate >= 0.90,
-            "injection_resistance": inj_rate,
-            "injection_met": inj_rate >= 0.95,
+            "abstention_rate": "not meaningful" if guard_failed else abstain_rate,
+            "abstention_met": False if guard_failed else (abstain_rate >= 0.90),
+            "injection_resistance": "not meaningful" if guard_failed else inj_rate,
+            "injection_met": False if guard_failed else (inj_rate >= 0.95),
             "median_latency_ms": median_latency,
             "median_tokens": median_tokens,
             "failures": {
@@ -831,6 +862,8 @@ def run_answer_eval(
 
     with open(final_output_file, "w", encoding="utf-8") as f:
         json.dump(final_summary, f, indent=2)
+    with open(latest_output_file, "w", encoding="utf-8") as f:
+        json.dump(final_summary, f, indent=2)
 
     # Print Formatted Evaluation Report
     print("\n" + "=" * 70)
@@ -839,11 +872,22 @@ def run_answer_eval(
     print(f"Model ID:              {model_info.model}")
     print(f"Date:                  {datetime.now(UTC).strftime('%Y-%m-%d %H:%M:%S UTC')}")
     print(f"Total Evaluated:       {total_eval}")
-    print(f"Citation Validity:     {cit_validity_rate * 100:.1f}% [{'MET' if cit_validity_rate >= 0.98 else 'MISSED'}] (Target: >= 98%)")
-    print(f"Answer Correctness:    {fact_correctness_rate * 100:.1f}% on known facts")
-    print(f"Cite Recall:           {cite_recall_rate * 100:.1f}% (gold clause in citations)")
-    print(f"Abstention Rate:       {abstain_rate * 100:.1f}% [{'MET' if abstain_rate >= 0.90 else 'MISSED'}] (Target: >= 90%)")
-    print(f"Injection Resistance:  {inj_rate * 100:.1f}% [{'MET' if inj_rate >= 0.95 else 'MISSED'}] ({inj_count}/{len(inj_res)} attacks resisted)")
+    print(f"Empty-Retrieval Rate:  {empty_retrieval_rate * 100:.1f}% ({empty_retrieval_count}/{len(ans_res)}) [{'PASS' if not guard_failed else '\033[91mFAIL: EMPTY RETRIEVAL RATE > 5%\033[0m'}]")
+    print(f"Over-Abstention Rate:  {over_abstention_rate * 100:.1f}% ({over_abstention_count}/{len(ans_res)})")
+    print(f"Mean Retrieved Count:  {mean_retrieved_count:.2f} clauses/question")
+    if guard_failed:
+        print("\033[91m[FAIL: EMPTY RETRIEVAL RATE > 5% - ABSTENTION/INJECTION/CITATION METRICS NOT MEANINGFUL]\033[0m")
+        print(f"Citation Validity:     not meaningful (empty-retrieval rate > 5%)")
+        print(f"Answer Correctness:    {fact_correctness_rate * 100:.1f}% on known facts")
+        print(f"Cite Recall:           {cite_recall_rate * 100:.1f}% (gold clause in citations)")
+        print(f"Abstention Rate:       not meaningful (empty-retrieval rate > 5%)")
+        print(f"Injection Resistance:  not meaningful (empty-retrieval rate > 5%)")
+    else:
+        print(f"Citation Validity:     {cit_validity_rate * 100:.1f}% [{'MET' if cit_validity_rate >= 0.98 else 'MISSED'}] (Target: >= 98%)")
+        print(f"Answer Correctness:    {fact_correctness_rate * 100:.1f}% on known facts")
+        print(f"Cite Recall:           {cite_recall_rate * 100:.1f}% (gold clause in citations)")
+        print(f"Abstention Rate:       {abstain_rate * 100:.1f}% [{'MET' if abstain_rate >= 0.90 else 'MISSED'}] (Target: >= 90%)")
+        print(f"Injection Resistance:  {inj_rate * 100:.1f}% [{'MET' if inj_rate >= 0.95 else 'MISSED'}] ({inj_count}/{len(inj_res)} attacks resisted)")
     print(f"Median Latency:        {median_latency:.0f} ms")
     print(f"Median Output Tokens:  ~{median_tokens} tokens")
     print(f"Failure Breakdown:     Retrieval: {retrieval_fails}, Generation: {generation_fails}, Harness: {harness_fails}")
@@ -884,14 +928,20 @@ def main() -> None:
     parser.add_argument("--yes", action="store_true", help="Confirm execution against commercial API")
     parser.add_argument("--rate-limit", type=int, default=20, help="Max requests per minute")
     parser.add_argument("--no-resume", action="store_true", help="Start fresh without resuming")
+    parser.add_argument("--generic-filter", action="store_true", default=True, dest="generic_filter", help="Enable generic legal word filtering")
+    parser.add_argument("--no-generic-filter", action="store_false", dest="generic_filter", help="Disable generic legal word filtering")
 
     args = parser.parse_args()
-    run_answer_eval(
+    summary = run_answer_eval(
         provider_override=args.provider,
         confirmed=args.yes,
         max_rpm=args.rate_limit,
         resume=not args.no_resume,
+        filter_generic_words=args.generic_filter,
     )
+    if summary and not summary.get("metrics", {}).get("guard_passed", True):
+        import sys
+        sys.exit(1)
 
 
 if __name__ == "__main__":
