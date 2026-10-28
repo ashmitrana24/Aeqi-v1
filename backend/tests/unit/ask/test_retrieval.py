@@ -5,8 +5,6 @@ from __future__ import annotations
 import uuid
 from unittest.mock import MagicMock
 
-import pytest
-
 from clauseguard.ask.chunking import RetrievalChunk
 from clauseguard.ask.retrieval import (
     BM25Index,
@@ -16,11 +14,9 @@ from clauseguard.ask.retrieval import (
 )
 from clauseguard.ask.suggestions import generate_document_suggestions
 from clauseguard.db.models import (
-    Clause,
     Document,
     DocumentAttributeRow,
     FindingRow,
-    Page,
     RiskSummaryRow,
 )
 
@@ -219,9 +215,10 @@ def test_payment_terms_synonym_expansion_and_retrieval() -> None:
 
 def test_payment_queries_rank_in_top_3_on_both_contracts() -> None:
     from pathlib import Path
-    from clauseguard.parsing.parse_document import parse_document
+
     from clauseguard.ask.chunking import build_retrieval_chunks
     from clauseguard.ask.retrieval import expand_intent_query
+    from clauseguard.parsing.parse_document import parse_document
 
     queries = ["What are the payment terms?", "How much is paid?", "What is the fee amount?"]
 

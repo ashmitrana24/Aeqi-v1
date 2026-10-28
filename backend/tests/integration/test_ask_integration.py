@@ -2,17 +2,13 @@
 
 from __future__ import annotations
 
-import json
 import uuid
 
 import pymupdf
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
 
 from clauseguard.config import Settings
-from clauseguard.db.models import Conversation, Document, Message
-from clauseguard.db.session import _get_engine
 from clauseguard.storage.file_store import FileStore
 from clauseguard.worker.main import Worker
 
@@ -40,7 +36,18 @@ def test_ask_clauseguard_end_to_end_integration(
     client: TestClient,
     test_cfg: Settings,
     file_store: FileStore,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from clauseguard.llm.fake import FakeProvider
+    fake_p = FakeProvider()
+    fake_p.queue_response('"This Agreement shall be governed by and construed in accordance with the laws of the State of Delaware." [4]')
+    fake_p.queue_response('"In no event shall either party\'s aggregate liability under this agreement exceed $500,000" [3].')
+    fake_p.queue_response('Termination requires "sixty (60) days prior written notice" [2].')
+    fake_p.queue_response('"This Agreement shall be governed by and construed in accordance with the laws of the State of Delaware." [4]')
+
+    monkeypatch.setattr("clauseguard.api.ask_routes.get_provider", lambda _cfg: fake_p)
+    monkeypatch.setattr("clauseguard.ask.answer.get_provider", lambda _cfg: fake_p)
+
     pdf_bytes = _make_test_pdf()
 
     # 1. Upload document and process
@@ -81,7 +88,7 @@ def test_ask_clauseguard_end_to_end_integration(
     ask_data = ask_resp.json()
 
     conv_id = uuid.UUID(ask_data["conversation_id"])
-    msg_id = uuid.UUID(ask_data["message_id"])
+    uuid.UUID(ask_data["message_id"])
     assert "Delaware" in ask_data["answer"]
     assert ask_data["status"] == "answered"
     assert len(ask_data["citations"]) > 0

@@ -1,6 +1,5 @@
 """Unit tests for grounding verifier Unicode normalisation and abstention handling."""
 
-import pytest
 
 from clauseguard.ask.answer import (
     is_abstention_answer,
@@ -95,7 +94,7 @@ def test_abstention_answers_verified_without_citations():
 
 def test_failing_q_syn_03_shortened_quote_dropping_not_flagged():
     """Unit test for q_syn_03: A shortened quote dropping 'not' reverses meaning and must be flagged."""
-    chunk = RetrievalChunk(
+    RetrievalChunk(
         chunk_id="5.1",
         clause_id="5.1",
         heading="Limitation of Liability",
@@ -107,10 +106,6 @@ def test_failing_q_syn_03_shortened_quote_dropping_not_flagged():
 
     # In q_syn_03, the model output an ellipsis quote that omitted 'shall not' / reversed meaning:
     # "either party's aggregate liability ... shall exceed the total fees..."
-    bad_answer = (
-        'The limitation of liability cap is that "either party\'s aggregate liability ... '
-        'shall exceed the total fees paid or payable by Customer in the twelve (12) months preceding the claim." [5.1]'
-    )
 
     # Wait, in the source text: "In no event shall either party's aggregate liability under this agreement exceed..."
     # The source says: "In no event shall either party's aggregate liability ... exceed"

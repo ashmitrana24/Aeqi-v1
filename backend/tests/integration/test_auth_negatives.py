@@ -51,7 +51,7 @@ def test_missing_csrf_token_on_state_changing_request_returns_403(test_cfg: Sett
     """Missing X-CSRF-Token on a state-changing POST/DELETE request returns 403."""
     app = create_app()
     client = TestClient(app, base_url="http://localhost:3000")
-    user_id, session_token = _create_user("csrf_missing@example.com")
+    _user_id, session_token = _create_user("csrf_missing@example.com")
 
     client.cookies.set("cg_session", session_token)
     # Set the CSRF cookie, but OMIT the X-CSRF-Token header
@@ -73,7 +73,7 @@ def test_wrong_origin_on_state_changing_request_returns_403(test_cfg: Settings) 
     """Wrong Origin returns 403."""
     app = create_app()
     client = TestClient(app, base_url="http://localhost:3000")
-    user_id, session_token = _create_user("origin_wrong@example.com")
+    _user_id, session_token = _create_user("origin_wrong@example.com")
 
     csrf_tok = generate_csrf_token()
     client.cookies.set("cg_session", session_token)
@@ -102,8 +102,8 @@ def test_user_a_session_with_user_b_document_returns_404_on_file_and_json(
     app = create_app()
     client_a = TestClient(app, base_url="http://localhost:3000")
 
-    user_a_id, session_token_a = _create_user("user_a_neg@example.com")
-    user_b_id, session_token_b = _create_user("user_b_neg@example.com")
+    _user_a_id, session_token_a = _create_user("user_a_neg@example.com")
+    user_b_id, _session_token_b = _create_user("user_b_neg@example.com")
 
     # Upload document for user B
     pdf_bytes = _make_pdf("Confidential User B Document")
@@ -173,12 +173,12 @@ def test_expired_session_is_rejected(test_cfg: Settings) -> None:
     """An expired session is rejected and returns 401."""
     app = create_app()
     client = TestClient(app, base_url="http://localhost:3000")
-    user_id, session_token = _create_user("expired_sess@example.com")
+    _user_id, session_token = _create_user("expired_sess@example.com")
 
     # Manually expire the session in the DB
     with get_session() as s:
         tok_hash = hash_token(session_token)
-        sess = s.execute(select_sess := Session.__table__.select().where(Session.token_hash == tok_hash)).fetchone()
+        sess = s.execute(_select_sess := Session.__table__.select().where(Session.token_hash == tok_hash)).fetchone()
         assert sess is not None
         s.execute(
             Session.__table__.update()
@@ -198,7 +198,7 @@ def test_used_or_expired_email_token_is_rejected(test_cfg: Settings) -> None:
     """Used or expired email tokens are rejected with 400 token_invalid_or_expired."""
     app = create_app()
     client = TestClient(app, base_url="http://localhost:3000")
-    user_id, session_token = _create_user("token_neg@example.com", verified=False)
+    user_id, _session_token = _create_user("token_neg@example.com", verified=False)
 
     csrf_tok = generate_csrf_token()
     client.cookies.set("cg_csrf", csrf_tok)

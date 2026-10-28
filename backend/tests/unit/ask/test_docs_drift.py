@@ -70,7 +70,7 @@ def test_documented_endpoints_exist_in_router() -> None:
     from clauseguard.api.ask_routes import ask_router
 
     router_paths = {route.path for route in ask_router.routes}
-    doc_content = DOCS_PATH.read_text(encoding="utf-8")
+    DOCS_PATH.read_text(encoding="utf-8")
 
     expected_endpoints = [
         "/v1/llm/status",

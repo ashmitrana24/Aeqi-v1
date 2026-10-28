@@ -54,7 +54,7 @@ def _create_user_client(email: str, verified: bool = True) -> tuple[uuid.UUID, T
         session.refresh(user)
         user_id = user.id
 
-        sess, raw_session_token = create_session(session, user)
+        _sess, raw_session_token = create_session(session, user)
 
     csrf_token = generate_csrf_token()
     client.cookies.set("cg_session", raw_session_token)
@@ -73,7 +73,7 @@ def test_two_user_data_isolation_returns_404_on_all_unowned_resources(
 ) -> None:
     """User B attempting to read, modify, or delete any User A resource MUST receive 404."""
     user_a_id, client_a = _create_user_client("user_a@example.com", verified=True)
-    user_b_id, client_b = _create_user_client("user_b@example.com", verified=True)
+    _user_b_id, client_b = _create_user_client("user_b@example.com", verified=True)
 
     # 1. Seed complete data hierarchy for User A
     pdf_bytes = _make_pdf()

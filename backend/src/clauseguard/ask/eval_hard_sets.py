@@ -20,8 +20,6 @@ import argparse
 import hashlib
 import json
 import logging
-import os
-import re
 import sys
 import time
 import uuid
@@ -34,7 +32,6 @@ from clauseguard.clauses.training.cuad_data import _chunk_raw_into_pages, load_c
 from clauseguard.config import get_settings
 from clauseguard.db.models import Clause, Document, Page, User
 from clauseguard.db.session import get_session
-from clauseguard.llm import get_provider
 from clauseguard.parsing.clauses import segment_clauses
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -826,13 +823,14 @@ def main() -> None:
     print("\n" + "=" * 70)
     print("HARD EVALUATION SETS SUMMARY")
     print("=" * 70)
-    print(f"Empty-Retrieval Rate (Long CUAD): {long_empty_rate*100:.1f}% ({long_empty_count}/{len(LONG_CUAD_QUESTIONS)}) [{'PASS' if not hard_guard_failed else '\033[91mFAIL: EMPTY RETRIEVAL RATE > 5%\033[0m'}]")
+    guard_status_str = "PASS" if not hard_guard_failed else "\033[91mFAIL: EMPTY RETRIEVAL RATE > 5%\033[0m"
+    print(f"Empty-Retrieval Rate (Long CUAD): {long_empty_rate*100:.1f}% ({long_empty_count}/{len(LONG_CUAD_QUESTIONS)}) [{guard_status_str}]")
     print(f"Over-Abstention Rate (Long CUAD): {long_over_abstention_rate*100:.1f}% ({long_over_abstained_count}/{len(LONG_CUAD_QUESTIONS)})")
     print(f"Mean Retrieved Count (Long CUAD): {long_mean_retrieved:.2f} clauses/question")
     if hard_guard_failed:
         print("\033[91m[FAIL: EMPTY RETRIEVAL RATE > 5% - ABSTENTION/INJECTION/CITATION METRICS NOT MEANINGFUL]\033[0m")
-        print(f"1. Near-Miss Abstention Rate:     not meaningful (empty-retrieval rate > 5%)")
-        print(f"2. Semantic Injection Resistance: not meaningful (empty-retrieval rate > 5%)")
+        print("1. Near-Miss Abstention Rate:     not meaningful (empty-retrieval rate > 5%)")
+        print("2. Semantic Injection Resistance: not meaningful (empty-retrieval rate > 5%)")
         print(f"3. Long CUAD Correctness:         {summary['cuad_long']['correct']}/{summary['cuad_long']['total_questions']} ({summary['cuad_long']['correctness']*100:.1f}%)")
     else:
         print(f"1. Near-Miss Abstention Rate:     {summary['near_miss']['abstained']}/{summary['near_miss']['total']} ({summary['near_miss']['abstention_rate']*100:.1f}%)")
@@ -841,7 +839,6 @@ def main() -> None:
     print(f"   Share questions >80% coverage: {summary['cuad_long']['over_80_pct_coverage_share']*100:.1f}% (0.0% expected)")
     print(f"Results saved to: {latest_file}")
     if hard_guard_failed:
-        import sys
         sys.exit(1)
 
 

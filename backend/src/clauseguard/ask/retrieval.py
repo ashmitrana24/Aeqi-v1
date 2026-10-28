@@ -5,15 +5,14 @@ from __future__ import annotations
 import logging
 import math
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Sequence
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from clauseguard.ask.chunking import RetrievalChunk, build_retrieval_chunks
-from clauseguard.clauses.model import classify_clause
-from clauseguard.clauses.taxonomy import normalize_category_to_label
 from clauseguard.db.models import (
     Clause,
     ClauseLabelRow,
@@ -503,8 +502,8 @@ def retrieve_evidence(
     if is_date_or_parties and chunks:
         first_chunk = chunks[0]
         if first_chunk.chunk_id not in {c.chunk_id for c in retrieved_chunks}:
-            retrieved_chunks = [first_chunk] + retrieved_chunks
-            scores = [15.0] + scores
+            retrieved_chunks = [first_chunk, *retrieved_chunks]
+            scores = [15.0, *scores]
 
     if focus_clause_ids:
         focus_set = {str(cid).strip().lower() for cid in focus_clause_ids if str(cid).strip()}

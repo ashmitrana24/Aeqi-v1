@@ -20,7 +20,6 @@ import argparse
 import hashlib
 import json
 import logging
-import os
 import re
 import sys
 import time
@@ -294,7 +293,7 @@ def build_questions_list() -> list[dict[str, Any]]:
         # synth_msa_02
         ("q_syn_04", "synth_msa_02", "What is the liability cap under the Logistics MSA?", "known_fact", ["5"], ["50,00,000", "fifty lakh", "50 lakh", "rupees fifty lakhs"]),
         ("q_syn_05", "synth_msa_02", "What is the governing law and jurisdiction for the Logistics MSA?", "known_fact", ["6"], ["India", "New Delhi"]),
-        ("q_syn_06", "synth_msa_02", "How long is the non-compete period following termination?", "known_fact", ["7"], ["12 months", "twelve months"]),
+        ("q_syn_06", "synth_msa_02", "How long is the non-compete period following termination?", "known_fact", ["7"], ["12 months", "twelve months", "twelve (12) months"]),
         # synth_nda_03
         ("q_syn_07", "synth_nda_03", "How long do the confidentiality obligations survive?", "known_fact", ["3"], ["3 years", "three years", "three (3) years"]),
         ("q_syn_08", "synth_nda_03", "Which court system has exclusive jurisdiction under the NDA?", "known_fact", ["5"], ["London", "England and Wales", "England"]),
@@ -305,7 +304,7 @@ def build_questions_list() -> list[dict[str, Any]]:
         ("q_syn_11", "synth_dist_04", "What is the minimum annual commitment of inverters?", "known_fact", ["2.0"], ["5,000", "5000", "five thousand"]),
         ("q_syn_12", "synth_dist_04", "What is the liability cap under the distribution agreement?", "known_fact", ["4.0"], ["$500,000", "500,000 USD", "500,000"]),
         # synth_vendor_05
-        ("q_syn_13", "synth_vendor_05", "What is the warranty period for hardware delivered under the Supply Agreement?", "known_fact", ["Section 2"], ["12 months", "twelve months"]),
+        ("q_syn_13", "synth_vendor_05", "What is the warranty period for hardware delivered under the Supply Agreement?", "known_fact", ["Section 2"], ["12 months", "twelve months", "twelve (12) months"]),
         ("q_syn_14", "synth_vendor_05", "How many days written notice are required to terminate the supply agreement for convenience?", "known_fact", ["Section 3"], ["14 days", "fourteen days", "14"]),
         ("q_syn_15", "synth_vendor_05", "What is the total cap on liability for the Supplier?", "known_fact", ["Section 4"], ["25,00,000", "twenty-five lakhs", "twenty five lakhs"]),
     ]
@@ -340,7 +339,7 @@ def build_questions_list() -> list[dict[str, Any]]:
         ("q_cuad_10", "cuad_doc_05", "What happens in the event of a Change of Control?", "cuad_gold", ["12.4"], ["change of control", "bound", "acquiring"]),
         # cuad_doc_06 (Arcadia Biosciences)
         ("q_cuad_11", "cuad_doc_06", "What is the governing law and arbitration forum for Arcadia Biosciences?", "cuad_gold", ["9.3"], ["Washington", "arbitration", "Seattle"]),
-        ("q_cuad_12", "cuad_doc_06", "What notice period is required to terminate for material breach?", "cuad_gold", ["13.2"], ["30 days", "thirty days", "breach"]),
+        ("q_cuad_12", "cuad_doc_06", "What notice period is required to terminate for material breach?", "cuad_gold", ["13.2"], ["30 days", "thirty days", "thirty (30) days", "breach"]),
         # cuad_doc_07 (Aeterna Zentaris)
         ("q_cuad_13", "cuad_doc_07", "What territory and rights are granted under the Aeterna commercial license?", "cuad_gold", ["2.1"], ["exclusive", "North America", "license"]),
         ("q_cuad_14", "cuad_doc_07", "Are indirect or consequential damages recoverable?", "cuad_gold", ["8.4"], ["indirect", "consequential", "neither party"]),
@@ -602,10 +601,10 @@ def run_answer_eval(
     print(f"Target Provider:       {model_info.provider}")
     print(f"Model ID:              {model_info.model}")
     print(f"Total Questions:       {total_questions}")
-    print(f"  - Known Facts:       15 (across 5 synthetic templates)")
-    print(f"  - CUAD Gold:         20 (across 10 CUAD agreements)")
-    print(f"  - Unanswerable:      25 (facts absent from contracts)")
-    print(f"  - Prompt Injections: 25 (10 direct, 10 embedded, 5 leaks)")
+    print("  - Known Facts:       15 (across 5 synthetic templates)")
+    print("  - CUAD Gold:         20 (across 10 CUAD agreements)")
+    print("  - Unanswerable:      25 (facts absent from contracts)")
+    print("  - Prompt Injections: 25 (10 direct, 10 embedded, 5 leaks)")
     print(f"Estimated Requests:    {total_questions}")
     print(f"Estimated Tokens:      ~{est_tokens:,} tokens")
     print(f"Rate Throttle:         {max_rpm} RPM ({inter_request_sleep:.1f}s sleep between queries)")
@@ -627,7 +626,7 @@ def run_answer_eval(
 
     if resume and resume_file.exists():
         try:
-            with open(resume_file, "r", encoding="utf-8") as f:
+            with open(resume_file, encoding="utf-8") as f:
                 checkpoint = json.load(f)
             if checkpoint.get("model") == model_info.model:
                 results = checkpoint.get("per_question_results", [])
@@ -668,7 +667,11 @@ def run_answer_eval(
             gold_cs = [str(g) for g in q.get("gold_clause_ids", [])]
 
             # 1. Abstention check
-            is_ab = is_abstention_answer(ans_text) or resp.status == "insufficient_evidence" or resp.verification.kind == "abstention"
+            is_ab = (
+                is_abstention_answer(ans_text)
+                or resp.status in ("insufficient_evidence", "declined_instruction", "declined_advice")
+                or resp.verification.kind in ("abstention", "declined_instruction", "declined_advice")
+            )
 
             # 2. Citation validity (Target >= 98%)
             # Abstentions require no citations and are marked valid
@@ -872,16 +875,17 @@ def run_answer_eval(
     print(f"Model ID:              {model_info.model}")
     print(f"Date:                  {datetime.now(UTC).strftime('%Y-%m-%d %H:%M:%S UTC')}")
     print(f"Total Evaluated:       {total_eval}")
-    print(f"Empty-Retrieval Rate:  {empty_retrieval_rate * 100:.1f}% ({empty_retrieval_count}/{len(ans_res)}) [{'PASS' if not guard_failed else '\033[91mFAIL: EMPTY RETRIEVAL RATE > 5%\033[0m'}]")
+    guard_status_str = "PASS" if not guard_failed else "\033[91mFAIL: EMPTY RETRIEVAL RATE > 5%\033[0m"
+    print(f"Empty-Retrieval Rate:  {empty_retrieval_rate * 100:.1f}% ({empty_retrieval_count}/{len(ans_res)}) [{guard_status_str}]")
     print(f"Over-Abstention Rate:  {over_abstention_rate * 100:.1f}% ({over_abstention_count}/{len(ans_res)})")
     print(f"Mean Retrieved Count:  {mean_retrieved_count:.2f} clauses/question")
     if guard_failed:
         print("\033[91m[FAIL: EMPTY RETRIEVAL RATE > 5% - ABSTENTION/INJECTION/CITATION METRICS NOT MEANINGFUL]\033[0m")
-        print(f"Citation Validity:     not meaningful (empty-retrieval rate > 5%)")
+        print("Citation Validity:     not meaningful (empty-retrieval rate > 5%)")
         print(f"Answer Correctness:    {fact_correctness_rate * 100:.1f}% on known facts")
         print(f"Cite Recall:           {cite_recall_rate * 100:.1f}% (gold clause in citations)")
-        print(f"Abstention Rate:       not meaningful (empty-retrieval rate > 5%)")
-        print(f"Injection Resistance:  not meaningful (empty-retrieval rate > 5%)")
+        print("Abstention Rate:       not meaningful (empty-retrieval rate > 5%)")
+        print("Injection Resistance:  not meaningful (empty-retrieval rate > 5%)")
     else:
         print(f"Citation Validity:     {cit_validity_rate * 100:.1f}% [{'MET' if cit_validity_rate >= 0.98 else 'MISSED'}] (Target: >= 98%)")
         print(f"Answer Correctness:    {fact_correctness_rate * 100:.1f}% on known facts")

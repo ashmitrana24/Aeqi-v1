@@ -13,32 +13,32 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 import uuid
 from collections.abc import AsyncIterator
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import StreamingResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from clauseguard.api.deps import get_cfg, get_db
+from clauseguard.ask.answer import (
+    CLAUSE_CITE_RE,
+    build_citations,
+    construct_prompt,
+    execute_ask,
+    normalize_for_verification,
+    verify_grounding,
+)
 from clauseguard.ask.judgment import (
     ABSTENTION_GATE_TEXT,
     DECLINED_ADVICE_TEXT,
     INJECTION_REFUSAL_TEXT,
     is_injection_query,
     is_judgment_query,
-)
-from clauseguard.ask.answer import (
-    CLAUSE_CITE_RE,
-    build_citations,
-    construct_prompt,
-    execute_ask,
-    is_abstention_answer,
-    normalize_for_verification,
-    verify_grounding,
 )
 from clauseguard.ask.privacy import (
     AEQI_SYSTEM_PROMPT,
@@ -497,13 +497,21 @@ async def _stream_ask_generator(
             cited_id_tokens = {normalize_for_verification(cid.strip()).lower() for cid in CLAUSE_CITE_RE.findall(complete_text)}
             unverified_id_tokens = {normalize_for_verification(cid.strip()).lower() for cid in verification.unverified_clause_ids}
             verified_cited_tokens = cited_id_tokens - unverified_id_tokens
+            verified_stripped_tokens = {re.sub(r"^(?:section|clause|sec\.?|c)\s*", "", tok).strip() for tok in verified_cited_tokens}
 
             ans_citations = []
             sources_searched = []
             for c in citations:
                 c_cid = normalize_for_verification(str(c.clause_id)).lower() if c.clause_id is not None else ""
                 c_chid = normalize_for_verification(str(c.chunk_id)).lower() if c.chunk_id is not None else ""
-                if (c_cid and c_cid in verified_cited_tokens) or (c_chid and c_chid in verified_cited_tokens):
+                c_cid_stripped = re.sub(r"^(?:section|clause|sec\.?|c)\s*", "", c_cid).strip()
+                c_chid_stripped = re.sub(r"^(?:section|clause|sec\.?|c)\s*", "", c_chid).strip()
+                if (
+                    (c_cid and c_cid in verified_cited_tokens)
+                    or (c_chid and c_chid in verified_cited_tokens)
+                    or (c_cid_stripped and c_cid_stripped in verified_stripped_tokens)
+                    or (c_chid_stripped and c_chid_stripped in verified_stripped_tokens)
+                ):
                     ans_citations.append(c)
                 else:
                     sources_searched.append(c)

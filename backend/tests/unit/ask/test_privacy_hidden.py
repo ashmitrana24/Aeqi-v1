@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-from clauseguard.ask.answer import construct_prompt, execute_ask
+from clauseguard.ask.answer import construct_prompt
 from clauseguard.ask.chunking import RetrievalChunk
 from clauseguard.ask.privacy import sanitize_contract_context
 from clauseguard.ask.retrieval import RetrievalResult
-from clauseguard.config import get_settings
 
 
 def test_hidden_text_span_with_injection_completely_excluded_from_prompt():

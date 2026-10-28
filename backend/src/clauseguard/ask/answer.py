@@ -5,8 +5,10 @@ from __future__ import annotations
 import logging
 import re
 import time
+import unicodedata
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any, Sequence
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -29,11 +31,9 @@ from clauseguard.config import Settings
 from clauseguard.llm import LLMProvider, get_provider
 from clauseguard.schemas.api import Citation
 
-import unicodedata
-
 logger = logging.getLogger(__name__)
 
-CLAUSE_CITE_RE = re.compile(r"\[(?:Clause|c)?\s*([a-zA-Z0-9_.-]+)\]", re.IGNORECASE)
+CLAUSE_CITE_RE = re.compile(r"\[(?:Clause|Section|Sec\.?|c)?\s*([a-zA-Z0-9_.-]+(?:\s+[a-zA-Z0-9_.-]+)*)\]", re.IGNORECASE)
 QUOTE_RE = re.compile(r'"([^"\n]{6,})"')
 MONEY_RE = re.compile(r"\$[0-9,]+(?:\.[0-9]{2})?")
 
@@ -190,6 +190,62 @@ def is_recognized_abstention_or_hedge(sentence: str) -> bool:
     return any(s_norm.startswith(prefix) for prefix in RECOGNIZED_ABSTENTION_HEDGE_STARTS)
 
 
+def mask_text_inside_quotes(text: str) -> str:
+    """Mask sentence-ending punctuation inside quotation marks to prevent improper sentence splitting."""
+    chars = []
+    in_quote = False
+    for ch in text:
+        if ch == '"':
+            in_quote = not in_quote
+            chars.append(ch)
+        elif in_quote:
+            if ch == ".":
+                chars.append("<QDOT>")
+            elif ch == "!":
+                chars.append("<QEXCL>")
+            elif ch == "?":
+                chars.append("<QQMARK>")
+            else:
+                chars.append(ch)
+        else:
+            chars.append(ch)
+    return "".join(chars)
+
+
+def is_harmless_framing_or_heading(sentence: str) -> bool:
+    """Documented definition of harmless sentences that do not require independent clause citations:
+    1. Headings: markdown headers (### ...), lines ending with a colon (:), or short titles (<= 40 chars without terminal punctuation).
+    2. Conversational lead-ins: Direct Yes/No answering statements (e.g. 'Yes, the company may terminate...').
+    3. Framing and transitional lead-ins: 'The contract provides that...', 'It states that...', 'Specifically,...', 'According to the contract,...'.
+    4. Recognized contractual abstentions, hedges, or scoping statements (e.g. 'The contract does not say...').
+    """
+    s_norm = normalize_for_verification(sentence).strip()
+    if not s_norm:
+        return True
+    s_lower = s_norm.lower()
+
+    # 1. Headings
+    if s_norm.startswith("#") or s_norm.endswith(":") or (len(s_norm) <= 40 and not s_norm.endswith((".", "!", "?"))):
+        return True
+
+    # 2. Conversational lead-ins (Yes/No)
+    if re.match(r"^(?:yes|no),?\s+", s_lower):
+        return True
+
+    # 3. Framing and transitional lead-ins
+    if re.match(
+        r"^(?:it\s+states(?:\s+that)?|the\s+contract\s+(?:states|provides|specifies)(?:\s+that)?|the\s+agreement\s+(?:states|provides|specifies)(?:\s+that)?|according\s+to\s+the\s+contract|specifically|in\s+addition|furthermore),?\s*",
+        s_lower,
+    ):
+        return True
+
+    # 4. Recognized abstentions or hedges
+    if is_recognized_abstention_or_hedge(s_norm):
+        return True
+
+    return False
+
+
 def is_abstention_answer(text: str, retrieved_chunks: Sequence[RetrievalChunk] | None = None) -> bool:
     """Check if an answer explicitly states that the contract does not contain the requested information.
 
@@ -284,6 +340,11 @@ def verify_grounding(
         if c.heading:
             valid_headings[normalize_for_verification(c.heading).lower()] = c.clause_id
 
+    valid_stripped = {
+        re.sub(r"^(?:section|clause|sec\.?|c)\s*", "", v).strip()
+        for v in (valid_clause_ids | valid_chunk_ids)
+    }
+
     combined_context = "\n".join(f"{c.heading or ''} {c.text}" for c in retrieved_chunks)
     if overview_block:
         combined_context += "\n" + overview_block
@@ -294,28 +355,47 @@ def verify_grounding(
     warnings: list[str] = []
     unrecognized_cites: list[str] = []
 
-    # 1. Check cited clause IDs (bracketed [c1] or mapped parenthetical (Section 2))
+    # 1. Check cited clause IDs (bracketed [c1], [Section 2], or mapped parenthetical (Section 2))
     cited_ids = CLAUSE_CITE_RE.findall(answer_text)
     unverified_ids: list[str] = []
     for cid in cited_ids:
         clean_cid = normalize_for_verification(cid.strip()).lower()
-        if clean_cid not in valid_clause_ids and clean_cid not in valid_chunk_ids:
+        clean_stripped = re.sub(r"^(?:section|clause|sec\.?|c)\s*", "", clean_cid).strip()
+        if (
+            clean_cid in valid_clause_ids
+            or clean_cid in valid_chunk_ids
+            or clean_stripped in valid_clause_ids
+            or clean_stripped in valid_chunk_ids
+            or clean_cid in valid_stripped
+            or clean_stripped in valid_stripped
+        ):
+            pass
+        else:
             unverified_ids.append(cid)
             warnings.append(f"Cited clause '[{cid}]' is not in retrieved evidence.")
 
-    # Parentheses citations like (Section 2) or (Clause 5)
+    # Parentheses citations like (Section 2) or (Clause 5), excluding parentheticals inside verbatim quotes
+    norm_answer = normalize_for_verification(answer_text)
+    unquoted_text = re.sub(r'"[^"\n]+"', "", norm_answer)
     paren_cites = re.findall(
-        r"\((?:Section|Clause|c)?\s*([a-zA-Z0-9_.-]+(?:\s+[a-zA-Z0-9_.-]+)?)\)",
-        answer_text,
+        r"\((?:Section|Clause|c|Sec\.?)\s*([a-zA-Z0-9_.-]+(?:\s+[a-zA-Z0-9_.-]+)*)\)",
+        unquoted_text,
         re.IGNORECASE,
     )
     for pcite in paren_cites:
         p_clean = normalize_for_verification(pcite.strip()).lower()
-        if re.match(r"^(?:\d+|[a-zA-Z]|[ivxIVX]+)$", p_clean) and p_clean not in valid_clause_ids and p_clean not in valid_chunk_ids:
+        p_stripped = re.sub(r"^(?:section|clause|sec\.?|c)\s*", "", p_clean).strip()
+        if re.match(r"^(?:\d+|[a-zA-Z]|[ivxIVX]+)$", p_clean) and p_clean not in valid_clause_ids and p_clean not in valid_chunk_ids and p_stripped not in valid_stripped:
             continue
-        if p_clean in valid_clause_ids or p_clean in valid_chunk_ids or p_clean in valid_headings:
-            pass
-        elif any(p_clean in h for h in valid_headings):
+        if (
+            p_clean in valid_clause_ids
+            or p_clean in valid_chunk_ids
+            or p_clean in valid_headings
+            or p_stripped in valid_clause_ids
+            or p_stripped in valid_chunk_ids
+            or p_stripped in valid_stripped
+            or any(p_clean in h or p_stripped in h for h in valid_headings)
+        ):
             pass
         else:
             unrecognized_cites.append(f"({pcite})")
@@ -343,9 +423,13 @@ def verify_grounding(
             warnings.append(f"Monetary amount '{m}' not found in contract text.")
 
     # 4. Check sentence-level citations: every factual sentence in an answer must carry a [id] citation
-    # to a retrieved clause (or be a recognised abstention or hedge)
+    # to a retrieved clause (or be a recognised abstention, harmless framing sentence, heading, or lead-in)
     unsupported_sentences: list[str] = []
-    for line in answer_text.splitlines():
+    protected_text = mask_text_inside_quotes(norm_answer)
+    # Protect trailing citations e.g. ". [8.2]" so citation stays with preceding sentence
+    protected_text = re.sub(r"(?<=\.)\s+(?=\[[^\]]+\])", "<CITE_SPACE>", protected_text)
+
+    for line in protected_text.splitlines():
         line = line.strip()
         if not line:
             continue
@@ -355,20 +439,39 @@ def verify_grounding(
 
         ABBREVIATION_RE = re.compile(r"\b(Ltd|Inc|Corp|Pvt|Co|LLP|e\.g|i\.e|vs|no|para|sec|art|Rs|Mr|Mrs|Ms|Dr|etc)\.", re.IGNORECASE)
         protected_line = ABBREVIATION_RE.sub(r"\1<DOT>", cleaned_line)
-        raw_sents = [s.replace("<DOT>", ".").strip() for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'\[])", protected_line) if s.strip()]
+        raw_sents = [
+            s.replace("<DOT>", ".").replace("<QDOT>", ".").replace("<QEXCL>", "!").replace("<QQMARK>", "?").replace("<CITE_SPACE>", " ").strip()
+            for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'\[])", protected_line)
+            if s.strip()
+        ]
+
+        has_cite_list: list[bool] = []
         for s in raw_sents:
-            if is_recognized_abstention_or_hedge(s):
-                continue
             cites = CLAUSE_CITE_RE.findall(s)
-            p_cites = re.findall(r"\((?:Section|Clause|c)?\s*([a-zA-Z0-9_.-]+)\)", s, re.IGNORECASE)
+            p_cites = re.findall(r"\((?:Section|Clause|c)?\s*([a-zA-Z0-9_.-]+(?:\s+[a-zA-Z0-9_.-]+)*)\)", s, re.IGNORECASE)
             all_s_cites = [normalize_for_verification(c.strip()).lower() for c in cites + p_cites]
             has_valid_cite = any(
-                c in valid_clause_ids or c in valid_chunk_ids or c in valid_headings
+                c in valid_clause_ids
+                or c in valid_chunk_ids
+                or c in valid_headings
+                or re.sub(r"^(?:section|clause|sec\.?|c)\s*", "", c).strip() in valid_clause_ids
+                or re.sub(r"^(?:section|clause|sec\.?|c)\s*", "", c).strip() in valid_chunk_ids
+                or c in valid_stripped
+                or re.sub(r"^(?:section|clause|sec\.?|c)\s*", "", c).strip() in valid_stripped
                 for c in all_s_cites
             )
-            if not has_valid_cite:
-                unsupported_sentences.append(s)
-                warnings.append(f"Sentence lacks clause citation: '{s}'")
+            has_cite_list.append(has_valid_cite)
+
+        for idx, s in enumerate(raw_sents):
+            if is_harmless_framing_or_heading(s):
+                continue
+            if has_cite_list[idx]:
+                continue
+            # Lead-in framing sentence followed by cited sentence
+            if idx + 1 < len(raw_sents) and has_cite_list[idx + 1]:
+                continue
+            unsupported_sentences.append(s)
+            warnings.append(f"Sentence lacks clause citation: '{s}'")
 
     is_grounded = (
         len(unverified_ids) == 0
@@ -427,6 +530,8 @@ def construct_prompt(
         "Every factual sentence in your answer MUST carry a clause citation bracket e.g. [1] or [6] to the retrieved excerpt supporting it. "
         "Do not make claims or state contract details without citing the supporting clause in that exact sentence. "
         "Quote verbatim terms of >= 6 characters in double quotes. Quotes must be copied exactly with no brackets, ellipses inside quotes or edits; if shortening use separate quotes. "
+        "CRITICAL FOR QUOTES: Place quotation marks ONLY around exact words from the excerpts. NEVER include your own framing or introductory phrases (such as 'The contract states that', 'The operative terms limit', 'It states that') inside quotation marks. "
+        "Never replace leading determiners or words with 'The' inside quotes (e.g. if the text says 'This Agreement...', quote 'This Agreement...', NEVER 'The Agreement...'; if the text says 'a minimum volume...', quote 'a minimum volume...', NEVER 'The minimum volume...'; if the text says 'Cerner\'s total liability...', quote 'Cerner\'s total liability...', NEVER 'The total liability...'). If you want to use 'The' in your sentence, keep 'The' OUTSIDE the quotes. Never quote excerpt headings or labels (such as 'Security Directive:') as contract text. "
         "If the question asks for something the contract does not specify but related text exists (for example fees mentioned without a schedule), "
         "state what is missing and cite the related clauses, e.g. 'The contract does not set a fee amount or payment schedule. Clause 6 says IP transfers upon full payment of fees [6]; clause 3 says the consultant is paid for services rendered up to termination [3].' "
         "If the excerpts do not contain the answer or any related information, begin your reply with: "
@@ -606,13 +711,21 @@ def execute_ask(
         cited_id_tokens = {normalize_for_verification(cid.strip()).lower() for cid in CLAUSE_CITE_RE.findall(final_answer)}
         unverified_id_tokens = {normalize_for_verification(cid.strip()).lower() for cid in verification.unverified_clause_ids}
         verified_cited_tokens = cited_id_tokens - unverified_id_tokens
+        verified_stripped_tokens = {re.sub(r"^(?:section|clause|sec\.?|c)\s*", "", tok).strip() for tok in verified_cited_tokens}
 
         ans_citations = []
         sources_searched = []
         for c in citations:
             c_cid = normalize_for_verification(str(c.clause_id)).lower() if c.clause_id is not None else ""
             c_chid = normalize_for_verification(str(c.chunk_id)).lower() if c.chunk_id is not None else ""
-            if (c_cid and c_cid in verified_cited_tokens) or (c_chid and c_chid in verified_cited_tokens):
+            c_cid_stripped = re.sub(r"^(?:section|clause|sec\.?|c)\s*", "", c_cid).strip()
+            c_chid_stripped = re.sub(r"^(?:section|clause|sec\.?|c)\s*", "", c_chid).strip()
+            if (
+                (c_cid and c_cid in verified_cited_tokens)
+                or (c_chid and c_chid in verified_cited_tokens)
+                or (c_cid_stripped and c_cid_stripped in verified_stripped_tokens)
+                or (c_chid_stripped and c_chid_stripped in verified_stripped_tokens)
+            ):
                 ans_citations.append(c)
             else:
                 sources_searched.append(c)

@@ -431,7 +431,7 @@ def main() -> None:
     cfg = get_settings()
     store = FileStore(cfg.storage_dir)
 
-    print(f"=== ClauseGuard Reprocessing CLI ===")
+    print("=== ClauseGuard Reprocessing CLI ===")
     print(f"Stages: {', '.join(sorted(stages))}")
 
     with get_session() as session:

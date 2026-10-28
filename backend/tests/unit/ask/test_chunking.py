@@ -4,14 +4,10 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Any
-
-import pytest
 
 from clauseguard.ask.chunking import (
     RetrievalChunk,
     build_retrieval_chunks,
-    split_text_into_sentence_windows,
 )
 
 

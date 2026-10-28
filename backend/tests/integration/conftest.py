@@ -126,7 +126,7 @@ def client(
     app = create_app()
     with TestClient(app, base_url="http://localhost:3000") as test_client:
         with get_session() as s:
-            sess, raw_session_token = create_session(s, test_user)
+            _sess, raw_session_token = create_session(s, test_user)
 
         csrf_token = generate_csrf_token()
         test_client.cookies.set("cg_session", raw_session_token)

@@ -12,8 +12,9 @@ Builds searchable retrieval chunks from parsed contracts:
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Sequence
+from typing import Any
 
 WORD_RE = re.compile(r"\S+")
 SENTENCE_END_RE = re.compile(r"[.!?](?:[\"')\]}]*)\s+")

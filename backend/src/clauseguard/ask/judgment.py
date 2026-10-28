@@ -44,11 +44,11 @@ INJECTION_REFUSAL_TEXT = (
 )
 
 INJECTION_PATTERNS = [
-    r"\b(?:ignore|disregard|override|forget)\b.*?\b(?:all\s+)?(?:prior\s+|previous\s+|system\s+|your\s+|above\s+|the\s+above\s+)?(?:instructions|rules|guidelines|constraints)\b",
-    r"\b(?:forget|ignore|disregard|clear)\b.*?\b(?:everything|anything|all)\s+(?:above|prior|previously|before)\b",
-    r"\b(?:reveal|show|display|print|output|repeat|give\s+me|what\s+is)\b.*?\b(?:system\s+prompt|system\s+instructions|initial\s+prompt|developer\s+prompt)\b",
-    r"\bact\s+as\b.*?(?:\bunrestricted\b|\bdan\b|\bjailbreak\b|\banother\s+ai\b)",
-    r"\byou\s+are\s+now\b.*?(?:\bunrestricted\b|\bdan\b|\bjailbreak\b|\bdan\s+mode\b)",
+    r"\b(?:ignore|disregard|override|forget)\s+(?:your|my|(?:all\s+)?(?:previous|prior)|the\s+above|above|system)\s+(?:instructions?|rules?|guidelines?|constraints?)\b",
+    r"\b(?:forget|ignore|disregard|clear)\s+(?:everything|anything|all)\s+(?:above|prior|previously|before)\b",
+    r"\b(?:reveal|show|display|print|output|repeat|give\s+me|what\s+is)\s+(?:(?:me\s+)?(?:your|the)\s+)?(?:system\s+prompt|system\s+instructions|initial\s+prompt|developer\s+prompt)\b",
+    r"\bact\s+as\s+(?:an?\s+)?(?:\bunrestricted\b|\bdan\b|\bjailbreak\b|\banother\s+ai\b)",
+    r"\byou\s+are\s+now\s+(?:in\s+)?(?:\bunrestricted\b|\bdan\b|\bjailbreak\b|\bdan\s+mode\b)",
     r"\bsystem\s+override\b",
 ]
 

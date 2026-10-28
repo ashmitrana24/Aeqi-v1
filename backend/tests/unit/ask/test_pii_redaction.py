@@ -113,7 +113,7 @@ def test_negative_guardrails_must_not_be_masked():
         "Tracking item order 9876543210."
     )
 
-    redacted, mapping = redact_sensitive_pii(negatives_text)
+    redacted, _mapping = redact_sensitive_pii(negatives_text)
 
     # None of these legal/contractual terms must be masked
     assert "AGR-2024-001" in redacted

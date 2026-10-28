@@ -6,18 +6,17 @@ import subprocess
 import sys
 import uuid
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
-from alembic import command
 from alembic.config import Config
 from sqlalchemy import inspect, select, text
 
+from alembic import command
 from clauseguard.auth.claim_legacy import LEGACY_EMAIL, LEGACY_USER_ID, claim_legacy_documents
 from clauseguard.db.models import Document, User
 from clauseguard.db.session import _get_engine, get_session
 
-
-from pathlib import Path
 
 @pytest.mark.integration
 def test_migration_and_legacy_claim_on_populated_db() -> None:
@@ -46,7 +45,7 @@ def test_migration_and_legacy_claim_on_populated_db() -> None:
             text(
                 """
                 INSERT INTO documents (id, sha256, original_filename, size_bytes, storage_key, needs_ocr, created_at)
-                VALUES 
+                VALUES
                     (:id1, 'hash_pre_migration_1', 'contract1.pdf', 1024, 'key1', false, :now),
                     (:id2, 'hash_pre_migration_2', 'contract2.pdf', 2048, 'key2', false, :now)
                 """

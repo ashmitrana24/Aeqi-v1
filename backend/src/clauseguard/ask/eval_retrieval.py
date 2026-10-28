@@ -11,13 +11,10 @@ Measures:
 from __future__ import annotations
 
 import argparse
-import json
 import logging
-import re
-import sys
 import time
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from clauseguard.ask.chunking import build_retrieval_chunks
