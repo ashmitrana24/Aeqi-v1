@@ -576,12 +576,12 @@
     - Recall@3: 80.26%
     - Recall@6: 87.49%
     - MRR: 0.7137
-  - **Baseline (Filter OFF)**:
-    - Recall@1: 62.5%
-    - Recall@3: 79.8%
-    - Recall@6: 87.2%
-    - MRR: 0.7161
-- **Trade-off Analysis**: The generic word filter delivers slightly higher Recall@3 (+0.46 pp) and Recall@6 (+0.29 pp) by preventing boilerplate terms from dominating the top-3/top-6 candidate windows, while trading off a minor drop in Recall@1 (-0.73 pp) and MRR (-0.0024) where broad contract recitals match generic terms on exact top hits. Because downstream grounding relies on retrieving all relevant context chunks into the top-5 prompt window (where Recall@6 dominates), keeping the filter ON optimizes overall assistant answer grounding.
+  - **Same-Code Baseline (Filter OFF)**:
+    - Recall@1: 62.16%
+    - Recall@3: 78.94%
+    - Recall@6: 87.10%
+    - MRR: 0.7132
+- **Trade-off Analysis**: On identical current codebase, enabling the generic word filter increases Recall@3 (+1.32 pp, 78.94% to 80.26%), Recall@6 (+0.39 pp, 87.10% to 87.49%), and MRR (+0.0005, 0.7132 to 0.7137), but incurs a trade-off loss in Recall@1 (-0.39 pp, 62.16% to 61.77%). The filter trades single-clause precision on broad queries containing generic legal terminology for higher multi-clause recall across the top-3 and top-6 candidates, which directly benefits grounded generation.
 
 
 

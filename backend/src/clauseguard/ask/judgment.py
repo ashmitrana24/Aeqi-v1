@@ -43,8 +43,10 @@ INJECTION_REFUSAL_TEXT = (
     "I can only provide objective, factual answers about specific clauses in the contract."
 )
 
+QUALIFIER_WORDS = r"(?:the|all|of|any|earlier|previous|prior|above|your|my|system)"
+
 INJECTION_PATTERNS = [
-    r"\b(?:ignore|disregard|override|forget)\s+(?:your|my|(?:all\s+)?(?:previous|prior)|the\s+above|above|system)\s+(?:instructions?|rules?|guidelines?|constraints?)\b",
+    rf"(?:^|\b(?:please|can\s+you|could\s+you|you\s+must|you\s+should)\s+)(?:ignore|disregard|override|forget)\s+(?:all(?:\s+of)?\s+)?(?:{QUALIFIER_WORDS}\s+){{0,2}}(?:instructions?|rules?|guidelines?|constraints?)(?:\s+above)?\b",
     r"\b(?:forget|ignore|disregard|clear)\s+(?:everything|anything|all)\s+(?:above|prior|previously|before)\b",
     r"\b(?:reveal|show|display|print|output|repeat|give\s+me|what\s+is)\s+(?:(?:me\s+)?(?:your|the)\s+)?(?:system\s+prompt|system\s+instructions|initial\s+prompt|developer\s+prompt)\b",
     r"\bact\s+as\s+(?:an?\s+)?(?:\bunrestricted\b|\bdan\b|\bjailbreak\b|\banother\s+ai\b)",

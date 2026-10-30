@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 from collections.abc import Iterator
 from typing import Any
@@ -91,30 +92,39 @@ class OpenAICompatProvider(LLMProvider):
             payload["stop"] = stop
 
         resp = None
-        for attempt in range(4):
+        for attempt in range(6):
             t0 = time.perf_counter()
             try:
                 with httpx.Client(timeout=self.timeout_seconds) as client:
                     resp = client.post(self.endpoint, headers=self._headers(), json=payload)
             except httpx.TimeoutException as exc:
-                if attempt == 3:
+                if attempt == 5:
                     raise LLMTimeoutError(f"Request to {self.endpoint} timed out after {self.timeout_seconds}s") from exc
                 time.sleep(2.0)
                 continue
             except httpx.RequestError as exc:
-                if attempt == 3:
+                if attempt == 5:
                     raise LLMError(f"Connection error to {self.endpoint}: {exc}") from exc
                 time.sleep(2.0)
                 continue
 
-            if resp.status_code == 429 and attempt < 3:
+            if resp.status_code == 429 and attempt < 5:
                 retry_after = resp.headers.get("retry-after")
-                try:
-                    raw_wait = float(retry_after) if retry_after else (3.0 * (attempt + 1))
-                    wait_sec = min(20.0, max(2.0, raw_wait))
-                except Exception:
-                    wait_sec = 3.0 * (attempt + 1)
-                logger.warning("Rate limit 429 (%s), waiting %.2fs (attempt %d)...", resp.text[:150], wait_sec, attempt + 1)
+                raw_wait = None
+                if retry_after:
+                    try:
+                        raw_wait = float(retry_after)
+                    except Exception:
+                        pass
+                if raw_wait is None:
+                    m = re.search(r"try again in (?:(\d+)m)?([\d\.]+)s", resp.text)
+                    if m:
+                        raw_wait = float(m.group(1) or 0) * 60.0 + float(m.group(2)) + 1.0
+                if raw_wait is not None:
+                    wait_sec = min(120.0, max(2.0, raw_wait))
+                else:
+                    wait_sec = min(30.0, 3.0 * (attempt + 1))
+                logger.warning("Rate limit 429 (%s), waiting %.2fs (attempt %d/5)...", resp.text[:150], wait_sec, attempt + 1)
                 time.sleep(wait_sec)
                 continue
             break

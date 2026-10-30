@@ -215,35 +215,38 @@ def mask_text_inside_quotes(text: str) -> str:
 def is_harmless_framing_or_heading(sentence: str) -> bool:
     """Documented definition of harmless sentences that do not require independent clause citations:
     1. Headings: markdown headers (### ...), lines ending with a colon (:), or short titles (<= 40 chars without terminal punctuation).
-    2. Conversational lead-ins: Direct Yes/No answering statements (e.g. 'Yes, the company may terminate...').
-    3. Framing and transitional lead-ins: 'The contract provides that...', 'It states that...', 'Specifically,...', 'According to the contract,...'.
-    4. Recognized contractual abstentions, hedges, or scoping statements (e.g. 'The contract does not say...').
+    2. Recognized contractual abstentions, hedges, or scoping statements (e.g. 'The contract does not say...').
+
+    Note: Conversational lead-ins like 'Yes, ...' or transitional phrases are NOT unconditionally harmless.
+    Per the harmless-framing rule, a sentence like 'Yes, ...' may be excused ONLY if the NEXT sentence
+    carries a verified citation. A standalone 'Yes, the contract allows X.' with no citation after it must still fail.
     """
     s_norm = normalize_for_verification(sentence).strip()
     if not s_norm:
         return True
-    s_lower = s_norm.lower()
 
     # 1. Headings
     if s_norm.startswith("#") or s_norm.endswith(":") or (len(s_norm) <= 40 and not s_norm.endswith((".", "!", "?"))):
         return True
 
-    # 2. Conversational lead-ins (Yes/No)
-    if re.match(r"^(?:yes|no),?\s+", s_lower):
-        return True
-
-    # 3. Framing and transitional lead-ins
-    if re.match(
-        r"^(?:it\s+states(?:\s+that)?|the\s+contract\s+(?:states|provides|specifies)(?:\s+that)?|the\s+agreement\s+(?:states|provides|specifies)(?:\s+that)?|according\s+to\s+the\s+contract|specifically|in\s+addition|furthermore),?\s*",
-        s_lower,
-    ):
-        return True
-
-    # 4. Recognized abstentions or hedges
+    # 2. Recognized abstentions or hedges
     if is_recognized_abstention_or_hedge(s_norm):
         return True
 
     return False
+
+
+def is_lead_in_sentence(sentence: str) -> bool:
+    """Conversational or transitional lead-in that may be excused only if followed by a verified citation."""
+    s_norm = normalize_for_verification(sentence).strip()
+    s_lower = s_norm.lower()
+    return bool(
+        re.match(r"^(?:yes|no),?\s+", s_lower)
+        or re.match(
+            r"^(?:it\s+states(?:\s+that)?|the\s+contract\s+(?:states|provides|specifies)(?:\s+that)?|the\s+agreement\s+(?:states|provides|specifies)(?:\s+that)?|according\s+to\s+the\s+contract|specifically|in\s+addition|furthermore),?\s*",
+            s_lower,
+        )
+    )
 
 
 def is_abstention_answer(text: str, retrieved_chunks: Sequence[RetrievalChunk] | None = None) -> bool:
@@ -467,8 +470,9 @@ def verify_grounding(
                 continue
             if has_cite_list[idx]:
                 continue
-            # Lead-in framing sentence followed by cited sentence
-            if idx + 1 < len(raw_sents) and has_cite_list[idx + 1]:
+            # Harmless-framing rule: conversational ("Yes, ...") or transitional lead-in
+            # may be excused ONLY if the NEXT sentence carries a verified citation.
+            if is_lead_in_sentence(s) and (idx + 1 < len(raw_sents) and has_cite_list[idx + 1]):
                 continue
             unsupported_sentences.append(s)
             warnings.append(f"Sentence lacks clause citation: '{s}'")
@@ -699,6 +703,31 @@ def execute_ask(
         retrieval.chunks,
         overview_block=retrieval.overview_block,
     )
+
+    # Safe retry if model generated unverified quotes (do not loosen quote check)
+    if not verification.is_grounded and verification.unverified_quotes:
+        correction_note = (
+            "\n\n[CORRECTION REQUIRED - UNVERIFIED QUOTATION]: The following quote(s) from your draft do not appear verbatim in the excerpts:\n"
+            + "\n".join(f'- "{q}"' for q in verification.unverified_quotes)
+            + "\nPlease regenerate the answer. Quotation marks must enclose ONLY exact, character-for-character verbatim substrings from the excerpts. "
+            "Do NOT alter leading words (e.g. do not change 'This' to 'The' or 'Cerner\'s' to 'The'). Keep your own words outside quotation marks."
+        )
+        try:
+            retry_resp = llm.generate(redacted_prompt + correction_note, system=AEQI_SYSTEM_PROMPT)
+            retry_raw = retry_resp.content
+            retry_verification = verify_grounding(
+                retry_raw,
+                retrieval.chunks,
+                overview_block=retrieval.overview_block,
+            )
+            if retry_verification.is_grounded or len(retry_verification.unverified_quotes) < len(verification.unverified_quotes):
+                raw_answer = retry_raw
+                verification = retry_verification
+                if retry_resp.token_count:
+                    token_count = (token_count or 0) + retry_resp.token_count
+        except Exception as retry_exc:
+            logger.warning("Safe retry for unverified quotes encountered error: %s", retry_exc)
+
     final_answer = restore_sensitive_pii(raw_answer, pii_mapping)
 
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
