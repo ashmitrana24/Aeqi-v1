@@ -466,6 +466,14 @@ def seed_hard_contracts() -> dict[str, str]:
             if not c_data:
                 continue
             doc = session.query(Document).filter(Document.original_filename == title).first()
+            if doc:
+                c_cnt = session.query(Clause).filter(Clause.document_id == doc.id).count()
+                if c_cnt < 2:
+                    session.query(Clause).filter(Clause.document_id == doc.id).delete()
+                    session.query(Page).filter(Page.document_id == doc.id).delete()
+                    session.query(Document).filter(Document.id == doc.id).delete()
+                    session.commit()
+                    doc = None
             if not doc:
                 ctx = c_data.get("paragraphs", [{}])[0].get("context", "")
                 pages_data = _chunk_raw_into_pages(ctx)

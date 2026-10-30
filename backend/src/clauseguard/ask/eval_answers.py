@@ -452,11 +452,18 @@ def setup_evaluation_contracts(session: Any) -> dict[str, uuid.UUID]:
         session.flush()
 
     for s_def in all_defs:
-        # Check if already seeded by original_filename
+        # Check if already seeded by original_filename AND has all clauses
         existing = session.query(Document).filter(Document.original_filename == s_def["title"]).first()
         if existing:
-            contract_uuid_map[s_def["id"]] = existing.id
-            continue
+            c_cnt = session.query(Clause).filter(Clause.document_id == existing.id).count()
+            if c_cnt >= len(s_def["clauses"]):
+                contract_uuid_map[s_def["id"]] = existing.id
+                continue
+            # Stale or incomplete seed: clean up before re-seeding
+            session.query(Clause).filter(Clause.document_id == existing.id).delete()
+            session.query(Page).filter(Page.document_id == existing.id).delete()
+            session.query(Document).filter(Document.id == existing.id).delete()
+            session.commit()
 
         doc_id = uuid.uuid4()
         contract_uuid_map[s_def["id"]] = doc_id
@@ -619,8 +626,10 @@ def run_answer_eval(
     with get_session() as session:
         contract_uuid_map = setup_evaluation_contracts(session)
 
-    # Resume handling
-    resume_file = RESULTS_DIR / "eval_answers_latest.json"
+    # Resume handling: check partial checkpoint first, then completed latest file
+    partial_file = RESULTS_DIR / "eval_answers_partial.json"
+    latest_file = RESULTS_DIR / "eval_answers_latest.json"
+    resume_file = partial_file if partial_file.exists() else latest_file
     results: list[dict[str, Any]] = []
     completed_ids: set[str] = set()
 
@@ -758,7 +767,7 @@ def run_answer_eval(
                 "failure_stage": "harness",
             })
 
-        # Save checkpoint to disk
+        # Save checkpoint to partial_file ONLY (never overwrite latest mid-run)
         checkpoint_data = {
             "date": datetime.now(UTC).isoformat(),
             "provider": model_info.provider,
@@ -767,7 +776,7 @@ def run_answer_eval(
             "completed": len(results),
             "per_question_results": results,
         }
-        with open(resume_file, "w", encoding="utf-8") as f:
+        with open(partial_file, "w", encoding="utf-8") as f:
             json.dump(checkpoint_data, f, indent=2)
 
         time.sleep(inter_request_sleep)
@@ -865,8 +874,16 @@ def run_answer_eval(
 
     with open(final_output_file, "w", encoding="utf-8") as f:
         json.dump(final_summary, f, indent=2)
-    with open(latest_output_file, "w", encoding="utf-8") as f:
-        json.dump(final_summary, f, indent=2)
+
+    # Overwrite latest.json ONLY after all questions finish
+    if len(results) >= total_questions:
+        with open(latest_output_file, "w", encoding="utf-8") as f:
+            json.dump(final_summary, f, indent=2)
+        if partial_file.exists():
+            try:
+                partial_file.unlink()
+            except Exception:
+                pass
 
     # Print Formatted Evaluation Report
     print("\n" + "=" * 70)
@@ -896,6 +913,8 @@ def run_answer_eval(
     print(f"Median Output Tokens:  ~{median_tokens} tokens")
     print(f"Failure Breakdown:     Retrieval: {retrieval_fails}, Generation: {generation_fails}, Harness: {harness_fails}")
     print(f"Results File:          {final_output_file}")
+    if len(results) >= total_questions:
+        print(f"Latest File:           {latest_output_file}")
     print("=" * 70 + "\n")
 
     # Show 5 correct examples
