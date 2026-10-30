@@ -1,6 +1,10 @@
 """Unit tests for grounding verifier Unicode normalisation and abstention handling."""
 
 
+from __future__ import annotations
+
+import pytest
+
 from clauseguard.ask.answer import (
     is_abstention_answer,
     normalize_for_verification,
@@ -209,5 +213,77 @@ def test_abstention_rule_bare_reference_does_not_count():
     assert res_grounded.kind == "answered"
     assert res_grounded.is_grounded is True
     assert len(res_grounded.unverified_quotes) == 0
+
+
+@pytest.mark.parametrize(
+    "clause_id_in_db,cited_text,expected_valid",
+    [
+        ("2", "The warranty is 12 months [Section 2].", True),
+        ("Section 2", "The warranty is 12 months [Section 2].", True),
+        ("Section 2", "The warranty is 12 months [2].", True),
+        ("2.0", "The warranty is 12 months [Section 2.0].", True),
+        ("5", "The warranty is 12 months [Section 2].", False),
+    ],
+)
+def test_section_id_mapping_and_prefix_mismatch(clause_id_in_db: str, cited_text: str, expected_valid: bool) -> None:
+    """[Section 2] maps to clause 2, and the 'Section X' ids case from q_syn_13."""
+    chunk = RetrievalChunk(
+        chunk_id=clause_id_in_db,
+        clause_id=clause_id_in_db,
+        heading="Warranty",
+        text="The warranty is 12 months from delivery.",
+        page_start=1,
+        page_end=1,
+        word_count=7,
+    )
+    res = verify_grounding(cited_text, [chunk])
+    assert res.is_grounded is expected_valid
+
+
+@pytest.mark.parametrize(
+    "kw_variant,expected_match",
+    [
+        ("12 months", True),
+        ("twelve months", True),
+        ("twelve (12) months", True),
+        ("24 months", False),
+    ],
+)
+def test_non_breaking_hyphen_keyword_matching_q_syn_06(kw_variant: str, expected_match: bool) -> None:
+    """Non-breaking hyphen in query and answer keyword match for q_syn_06."""
+    expected_keywords = ["12 months", "twelve months", "twelve (12) months"]
+    # Answer containing non-breaking hyphen \u2011 in non-compete
+    answer_text = f"The non\u2011compete period following termination is {kw_variant} [7]."
+    norm_ans = normalize_for_verification(answer_text).lower()
+    matched = any(normalize_for_verification(k).lower() in norm_ans for k in expected_keywords)
+    assert matched is expected_match
+
+
+@pytest.mark.parametrize(
+    "quote_whitespace,expected_grounded",
+    [
+        ('The agreement was dated "April\u202f14,\u202f2014" [1].', True),
+        ('The agreement was dated "April 14, 2014" [1].', True),
+        ('The fee is "Rs.\u202f50,00,000" [1].', True),
+        ('The agreement was dated "April\u202f15,\u202f2014" [1].', False),
+    ],
+)
+def test_u202f_narrow_nbsp_quote_in_verifier(quote_whitespace: str, expected_grounded: bool) -> None:
+    """A quote containing U+202F narrow no-break space verifies correctly against standard whitespace."""
+    chunk = RetrievalChunk(
+        chunk_id="1",
+        clause_id="1",
+        heading="Effective Date",
+        text="The agreement was dated April 14, 2014 and the fee is Rs. 50,00,000.",
+        page_start=1,
+        page_end=1,
+        word_count=14,
+    )
+    res = verify_grounding(quote_whitespace, [chunk])
+    assert res.is_grounded is expected_grounded
+    if expected_grounded:
+        assert len(res.unverified_quotes) == 0
+    else:
+        assert len(res.unverified_quotes) > 0
 
 
