@@ -22,33 +22,27 @@ function VerifyEmailContent() {
   const [isResending, setIsResending] = useState(false);
   const [resendStatus, setResendStatus] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!token) return;
+  const hasCalledRef = React.useRef(false);
 
-    let isMounted = true;
+  useEffect(() => {
+    if (!token || hasCalledRef.current) return;
+    hasCalledRef.current = true;
+
     api
       .verifyEmail(token)
       .then(() => {
-        if (isMounted) {
-          setIsSuccess(true);
-          setIsLoading(false);
-        }
+        setIsSuccess(true);
+        setIsLoading(false);
       })
       .catch((err: unknown) => {
-        if (isMounted) {
-          if (err instanceof ApiError && err.error === "invalid_or_expired_token") {
-            setErrorMessage("This verification token has expired or has already been used.");
-          } else {
-            const msg = err instanceof Error ? err.message : "Failed to verify email address.";
-            setErrorMessage(msg);
-          }
-          setIsLoading(false);
+        if (err instanceof ApiError && err.error === "invalid_or_expired_token") {
+          setErrorMessage("This verification token has expired or has already been used.");
+        } else {
+          const msg = err instanceof Error ? err.message : "Failed to verify email address.";
+          setErrorMessage(msg);
         }
+        setIsLoading(false);
       });
-
-    return () => {
-      isMounted = false;
-    };
   }, [token]);
 
   const handleResend = async (e: React.FormEvent) => {

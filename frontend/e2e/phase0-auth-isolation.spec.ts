@@ -15,17 +15,27 @@ function clearRedisRateLimits() {
 }
 
 function getLatestMailToken(email: string, purpose: "verify" | "reset" = "verify"): string | null {
-  const mailsDir = path.resolve(process.cwd(), "../backend/storage/mails");
-  if (!fs.existsSync(mailsDir)) return null;
+  const candidateDirs = [
+    path.resolve(process.cwd(), "../backend/storage/mails"),
+    path.resolve(process.cwd(), "../storage/mails"),
+    path.resolve(process.cwd(), "storage/mails"),
+    path.resolve(__dirname, "../../storage/mails"),
+    path.resolve(__dirname, "../../backend/storage/mails"),
+  ];
 
-  const files = fs.readdirSync(mailsDir)
-    .filter((f) => f.endsWith(".txt"))
-    .map((f) => ({
-      name: f,
-      fullPath: path.join(mailsDir, f),
-      time: fs.statSync(path.join(mailsDir, f)).mtimeMs,
-    }))
-    .sort((a, b) => b.time - a.time);
+  const files: { name: string; fullPath: string; time: number }[] = [];
+  for (const dir of candidateDirs) {
+    if (fs.existsSync(dir)) {
+      for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".txt"))) {
+        files.push({
+          name: f,
+          fullPath: path.join(dir, f),
+          time: fs.statSync(path.join(dir, f)).mtimeMs,
+        });
+      }
+    }
+  }
+  files.sort((a, b) => b.time - a.time);
 
   for (const file of files) {
     try {
