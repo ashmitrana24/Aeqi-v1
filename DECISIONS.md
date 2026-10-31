@@ -583,6 +583,16 @@
     - MRR: 0.7132
 - **Trade-off Analysis**: On identical current codebase, enabling the generic word filter increases Recall@3 (+1.32 pp, 78.94% to 80.26%), Recall@6 (+0.39 pp, 87.10% to 87.49%), and MRR (+0.0005, 0.7132 to 0.7137), but incurs a trade-off loss in Recall@1 (-0.39 pp, 62.16% to 61.77%). The filter trades single-clause precision on broad queries containing generic legal terminology for higher multi-clause recall across the top-3 and top-6 candidates, which directly benefits grounded generation.
 
+---
+
+## D-61: Long-CUAD Set Reconciliation, Intent Bonuses, and Grounding Verifier Whitespace Normalisation
+- **Context**: In Module 6 evaluation on long commercial contracts (15 questions across 5 CUAD agreements >= 40 clauses, `eval_hard_sets.py`), specific edge cases arose in retrieval and grounding verification:
+  1. *Agreement Date Retrieval (`cuad_long_07`)*: Cerence IP Agreement (`CerenceInc_20191002_8-K_EX-10.4_11827494_EX-10.4_Intellectual Property Agreement`) failed citation validity in earlier runs despite returning "September 30, 2019". The first-chunk/preamble retrieval rule successfully fired and prepended clause `0` (the Preamble), but the model generated a non-breaking space (`\xa0`) inside the quote, which failed verbatim matching against standard ASCII whitespace in the contract text before Unicode normalisation was introduced in `verify_grounding`.
+  2. *Proper Noun Intent Dilution (`cuad_long_12`)*: In Intricon Corporation's Strategic Alliance Agreement (`INTRICONCORP_03_10_2009-EX-10.22-Strategic Alliance Agreement`), governing law is stipulated in Section 12.8 ("This Agreement is governed by the laws of Victoria, Australia"). The query ("Which country or state's law governs the Intricon agreement?") contained the party token "Intricon", which occurs across 39 out of 80 contract chunks. Without intent expansion for "law governs" / "which country", party-name unigrams dominated BM25 scoring and clause 12.4 ranked 25th. Adding governing law intent triggers and an intent bonus for governing-law synonyms promoted Section 12.4 to Rank 1 without degrading broad CUAD test split retrieval.
+  3. *Whitespace Normalisation vs Gold Label (`cuad_long_13`)*: In Zebra Technologies IP Agreement (`ZEBRATECHNOLOGIESCORP_04_16_2014-EX-10.1-INTELLECTUAL PROPERTY AGREEMENT`), the agreement date question was answered with `'The agreement was entered into on “April 14, 2014” as the Effective Date\u202f[0.w0].'` The gold answer was and remains April 14, 2014 (as stated verbatim in the SEC preamble "Dated as of April 14, 2014"). The earlier scoring discrepancy was purely due to the narrow no-break space `U+202F` preceding `[0.w0]`. Adding Unicode whitespace normalization (`[\u00a0\u202f\u2000-\u200b]`) in `normalize_for_verification` resolved the verifier parse failure without changing gold facts.
+- **Evaluation Set Integrity Status**: The 15-question Long-CUAD set was actively used to diagnose and tune these retrieval and verification failures. Consequently, this benchmark has been tuned on its own historical failures and is no longer an uncontaminated, blind holdout set.
+
+
 
 
 

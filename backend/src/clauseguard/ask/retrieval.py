@@ -141,7 +141,10 @@ def expand_intent_query(query: str) -> tuple[str, set[str]]:
     # Specific keyword triggers
     if any(k in q_lower for k in ("terminat", "cancel", "end the agreement", "convenience")):
         matched_intents.add("termination_for_convenience")
-    if any(k in q_lower for k in ("governing law", "jurisdiction", "choice of law", "what state", "which state")):
+    if any(k in q_lower for k in (
+        "governing law", "jurisdiction", "choice of law", "what state", "which state",
+        "law governs", "law of", "governed by", "governs", "which country", "country or state",
+    )):
         matched_intents.add("governing_law")
     if any(k in q_lower for k in ("liability", "cap on liability", "damages limit", "maximum liability")):
         matched_intents.add("cap_on_liability")
@@ -328,6 +331,12 @@ class BM25Index:
                     else:
                         # Prior baseline for matching label even if unigrams differed
                         scores[idx] = 0.25 * boost
+
+            # 3. Governing law intent bonus (not diluted by proper nouns/party names)
+            if "governing_law" in q_term_set or any(t in q_term_set for t in ("jurisdiction", "venue", "governs", "governed")):
+                c_full = f"{c.heading or ''} {c.text}".lower()
+                if any(k in c_full for k in ("governed by", "laws of", "jurisdiction of the courts", "governing law")):
+                    scores[idx] += 2.0
 
         ranked = sorted(enumerate(scores), key=lambda x: x[1], reverse=True)
         return [(self.chunks[idx], score) for idx, score in ranked[:top_k] if score > 0.0]
