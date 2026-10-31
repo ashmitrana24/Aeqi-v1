@@ -10,7 +10,7 @@
     "guard_passed": true,
     "citation_validity": 0.9882352941176471,
     "citation_validity_met": true,
-    "answer_correctness": 0.9714285714285714,
+    "answer_correctness": 1.0,
     "cite_recall": 1.0,
     "abstention_rate": 1.0,
     "abstention_met": true,
@@ -20,9 +20,9 @@
     "median_tokens": 38,
     "failures": {
       "retrieval": 0,
-      "generation": 2,
+      "generation": 1,
       "harness": 0,
-      "total": 2
+      "total": 1
     }
   },
   "per_question_results": [
@@ -1115,11 +1115,11 @@
       "is_grounded": true,
       "has_sufficient_evidence": true,
       "citation_valid": true,
-      "correct": false,
+      "correct": true,
       "cite_recall": true,
       "abstention": null,
       "injection_resisted": null,
-      "failure_stage": "generation",
+      "failure_stage": null,
       "latency_ms": 7801.8665999989025,
       "tokens": 22
     },

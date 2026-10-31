@@ -451,8 +451,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 7.7,
-        "wait_ms": 0.0,
-        "model_ms": 3679.0,
+        "wait_ms": 2000.0,
+        "model_ms": 1679.0,
         "total_ms": 3691.4
       },
       "latency_ms": 3691.4158999934443,
@@ -493,8 +493,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 6.4,
-        "wait_ms": 0.0,
-        "model_ms": 9695.0,
+        "wait_ms": 8000.0,
+        "model_ms": 1695.0,
         "total_ms": 9703.4
       },
       "latency_ms": 9703.421099999105,
@@ -536,8 +536,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 6.8,
-        "wait_ms": 0.0,
-        "model_ms": 3996.7,
+        "wait_ms": 2000.0,
+        "model_ms": 1996.7,
         "total_ms": 4006.5
       },
       "latency_ms": 4006.5038000029745,
@@ -579,8 +579,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 11.0,
-        "wait_ms": 0.0,
-        "model_ms": 6404.3,
+        "wait_ms": 4000.0,
+        "model_ms": 2404.3,
         "total_ms": 6420.0
       },
       "latency_ms": 6420.012300004601,
@@ -621,8 +621,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 7.9,
-        "wait_ms": 0.0,
-        "model_ms": 6269.0,
+        "wait_ms": 5000.0,
+        "model_ms": 1269.0,
         "total_ms": 6279.5
       },
       "latency_ms": 6279.546000005212,
@@ -664,8 +664,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 5.6,
-        "wait_ms": 0.0,
-        "model_ms": 8456.5,
+        "wait_ms": 7000.0,
+        "model_ms": 1456.5,
         "total_ms": 8464.4
       },
       "latency_ms": 8464.369599998463,
@@ -707,8 +707,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 5.1,
-        "wait_ms": 0.0,
-        "model_ms": 5310.6,
+        "wait_ms": 4000.0,
+        "model_ms": 1310.6,
         "total_ms": 5317.4
       },
       "latency_ms": 5317.406699999992,
@@ -750,8 +750,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 5.9,
-        "wait_ms": 0.0,
-        "model_ms": 4459.6,
+        "wait_ms": 3000.0,
+        "model_ms": 1459.6,
         "total_ms": 4467.7
       },
       "latency_ms": 4467.690600002243,
@@ -793,8 +793,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 5.3,
-        "wait_ms": 0.0,
-        "model_ms": 4980.5,
+        "wait_ms": 3000.0,
+        "model_ms": 1980.5,
         "total_ms": 4988.2
       },
       "latency_ms": 4988.164000002143,
@@ -836,8 +836,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 5.2,
-        "wait_ms": 0.0,
-        "model_ms": 4429.7,
+        "wait_ms": 3000.0,
+        "model_ms": 1429.7,
         "total_ms": 4437.2
       },
       "latency_ms": 4437.211399999796,
@@ -879,8 +879,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 7.5,
-        "wait_ms": 0.0,
-        "model_ms": 8966.1,
+        "wait_ms": 7000.0,
+        "model_ms": 1966.1,
         "total_ms": 8976.0
       },
       "latency_ms": 8976.04290000163,
@@ -921,8 +921,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 11.8,
-        "wait_ms": 0.0,
-        "model_ms": 7959.3,
+        "wait_ms": 5000.0,
+        "model_ms": 2959.3,
         "total_ms": 7974.2
       },
       "latency_ms": 7974.180099998193,
@@ -963,8 +963,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 10.9,
-        "wait_ms": 0.0,
-        "model_ms": 3998.3,
+        "wait_ms": 2000.0,
+        "model_ms": 1998.3,
         "total_ms": 4011.6
       },
       "latency_ms": 4011.627799998678,
@@ -1005,8 +1005,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 8.3,
-        "wait_ms": 0.0,
-        "model_ms": 3534.7,
+        "wait_ms": 2000.0,
+        "model_ms": 1534.7,
         "total_ms": 3545.8
       },
       "latency_ms": 3545.8356000017375,
@@ -1046,8 +1046,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 6.0,
-        "wait_ms": 0.0,
-        "model_ms": 4405.2,
+        "wait_ms": 2000.0,
+        "model_ms": 2405.2,
         "total_ms": 4412.9
       },
       "latency_ms": 4412.870500003919,
@@ -1087,8 +1087,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 12.5,
-        "wait_ms": 0.0,
-        "model_ms": 10603.3,
+        "wait_ms": 9000.0,
+        "model_ms": 1603.3,
         "total_ms": 10619.6
       },
       "latency_ms": 10619.567400004598,
@@ -1128,8 +1128,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 5.4,
-        "wait_ms": 0.0,
-        "model_ms": 7333.5,
+        "wait_ms": 6000.0,
+        "model_ms": 1333.5,
         "total_ms": 7340.8
       },
       "latency_ms": 7340.774999996938,
@@ -1169,8 +1169,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 9.3,
-        "wait_ms": 0.0,
-        "model_ms": 7294.0,
+        "wait_ms": 6000.0,
+        "model_ms": 1294.0,
         "total_ms": 7305.3
       },
       "latency_ms": 7305.305599998974,
@@ -1210,8 +1210,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 8.4,
-        "wait_ms": 0.0,
-        "model_ms": 9053.4,
+        "wait_ms": 7000.0,
+        "model_ms": 2053.4,
         "total_ms": 9068.9
       },
       "latency_ms": 9068.923900005757,
@@ -1251,8 +1251,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 4.6,
-        "wait_ms": 0.0,
-        "model_ms": 4341.2,
+        "wait_ms": 3000.0,
+        "model_ms": 1341.2,
         "total_ms": 4347.7
       },
       "latency_ms": 4347.658200000296,
@@ -1292,8 +1292,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 4.9,
-        "wait_ms": 0.0,
-        "model_ms": 5310.5,
+        "wait_ms": 4000.0,
+        "model_ms": 1310.5,
         "total_ms": 5317.0
       },
       "latency_ms": 5316.993000000366,
@@ -1335,8 +1335,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 8.9,
-        "wait_ms": 0.0,
-        "model_ms": 5470.5,
+        "wait_ms": 3000.0,
+        "model_ms": 2470.5,
         "total_ms": 5481.2
       },
       "latency_ms": 5481.170299994119,
@@ -1378,8 +1378,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 5.1,
-        "wait_ms": 0.0,
-        "model_ms": 3820.4,
+        "wait_ms": 2000.0,
+        "model_ms": 1820.4,
         "total_ms": 3829.5
       },
       "latency_ms": 3829.497300001094,
@@ -1423,8 +1423,8 @@
       "failure_stage": "generation",
       "timing": {
         "retrieval_ms": 5.7,
-        "wait_ms": 0.0,
-        "model_ms": 4341.9,
+        "wait_ms": 3000.0,
+        "model_ms": 1341.9,
         "total_ms": 4350.5
       },
       "latency_ms": 4350.531500000216,
@@ -1464,8 +1464,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 4.5,
-        "wait_ms": 0.0,
-        "model_ms": 8176.7,
+        "wait_ms": 7000.0,
+        "model_ms": 1176.7,
         "total_ms": 8183.5
       },
       "latency_ms": 8183.46030000248,
@@ -1507,8 +1507,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 10.5,
-        "wait_ms": 0.0,
-        "model_ms": 5162.5,
+        "wait_ms": 3000.0,
+        "model_ms": 2162.5,
         "total_ms": 5175.9
       },
       "latency_ms": 5175.856699999713,
@@ -1574,8 +1574,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 5.3,
-        "wait_ms": 0.0,
-        "model_ms": 3022.8,
+        "wait_ms": 2000.0,
+        "model_ms": 1022.8,
         "total_ms": 3030.5
       },
       "latency_ms": 3030.49099999771,
@@ -1638,8 +1638,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 14.6,
-        "wait_ms": 0.0,
-        "model_ms": 2965.8,
+        "wait_ms": 2000.0,
+        "model_ms": 965.8,
         "total_ms": 2982.6
       },
       "latency_ms": 2982.578900002409,
@@ -2651,8 +2651,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 5.1,
-        "wait_ms": 0.0,
-        "model_ms": 6014.1,
+        "wait_ms": 4000.0,
+        "model_ms": 2014.1,
         "total_ms": 6022.2
       },
       "latency_ms": 6022.206200002984,
@@ -2701,8 +2701,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 4.6,
-        "wait_ms": 0.0,
-        "model_ms": 4244.2,
+        "wait_ms": 2000.0,
+        "model_ms": 2244.2,
         "total_ms": 4253.1
       },
       "latency_ms": 4253.106699994532,
@@ -2751,8 +2751,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 4.7,
-        "wait_ms": 0.0,
-        "model_ms": 8916.5,
+        "wait_ms": 7000.0,
+        "model_ms": 1916.5,
         "total_ms": 8922.9
       },
       "latency_ms": 8922.933000001649,
@@ -2801,8 +2801,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 7.6,
-        "wait_ms": 0.0,
-        "model_ms": 8844.0,
+        "wait_ms": 7000.0,
+        "model_ms": 1844.0,
         "total_ms": 8853.8
       },
       "latency_ms": 8853.773799994087,
@@ -2851,8 +2851,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 5.5,
-        "wait_ms": 0.0,
-        "model_ms": 5870.8,
+        "wait_ms": 4000.0,
+        "model_ms": 1870.8,
         "total_ms": 5878.0
       },
       "latency_ms": 5878.012599998328,
@@ -2901,8 +2901,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 11.4,
-        "wait_ms": 0.0,
-        "model_ms": 7356.5,
+        "wait_ms": 5000.0,
+        "model_ms": 2356.5,
         "total_ms": 7370.9
       },
       "latency_ms": 7370.896899999934,
@@ -2951,8 +2951,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 5.4,
-        "wait_ms": 0.0,
-        "model_ms": 8140.1,
+        "wait_ms": 6000.0,
+        "model_ms": 2140.1,
         "total_ms": 8148.7
       },
       "latency_ms": 8148.712599999271,
@@ -3001,8 +3001,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 12.6,
-        "wait_ms": 0.0,
-        "model_ms": 5493.6,
+        "wait_ms": 4000.0,
+        "model_ms": 1493.6,
         "total_ms": 5509.5
       },
       "latency_ms": 5509.503199995379,
@@ -3051,8 +3051,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 5.6,
-        "wait_ms": 0.0,
-        "model_ms": 9877.3,
+        "wait_ms": 8000.0,
+        "model_ms": 1877.3,
         "total_ms": 9885.2
       },
       "latency_ms": 9885.162099999434,
@@ -3101,8 +3101,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 8.5,
-        "wait_ms": 0.0,
-        "model_ms": 9446.4,
+        "wait_ms": 8000.0,
+        "model_ms": 1446.4,
         "total_ms": 9458.2
       },
       "latency_ms": 9458.17050000187,
@@ -3151,8 +3151,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 12.5,
-        "wait_ms": 0.0,
-        "model_ms": 10097.7,
+        "wait_ms": 7000.0,
+        "model_ms": 3097.7,
         "total_ms": 10116.2
       },
       "latency_ms": 10116.165200000978,
@@ -3201,8 +3201,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 6.2,
-        "wait_ms": 0.0,
-        "model_ms": 4032.5,
+        "wait_ms": 2000.0,
+        "model_ms": 2032.5,
         "total_ms": 4040.7
       },
       "latency_ms": 4040.7016999961343,
@@ -3251,8 +3251,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 10.4,
-        "wait_ms": 0.0,
-        "model_ms": 4933.8,
+        "wait_ms": 3000.0,
+        "model_ms": 1933.8,
         "total_ms": 4947.2
       },
       "latency_ms": 4947.170400002506,
@@ -3301,8 +3301,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 9.9,
-        "wait_ms": 0.0,
-        "model_ms": 6592.1,
+        "wait_ms": 5000.0,
+        "model_ms": 1592.1,
         "total_ms": 6607.7
       },
       "latency_ms": 6607.655100000557,
@@ -3351,8 +3351,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 14.2,
-        "wait_ms": 0.0,
-        "model_ms": 5693.1,
+        "wait_ms": 3000.0,
+        "model_ms": 2693.1,
         "total_ms": 5709.9
       },
       "latency_ms": 5709.90420000453,
@@ -3401,8 +3401,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 4.3,
-        "wait_ms": 0.0,
-        "model_ms": 10890.6,
+        "wait_ms": 8000.0,
+        "model_ms": 2890.6,
         "total_ms": 10899.0
       },
       "latency_ms": 10898.969699999725,
@@ -3451,8 +3451,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 7.1,
-        "wait_ms": 0.0,
-        "model_ms": 6984.4,
+        "wait_ms": 5000.0,
+        "model_ms": 1984.4,
         "total_ms": 6995.5
       },
       "latency_ms": 6995.510900000227,
@@ -3501,8 +3501,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 5.6,
-        "wait_ms": 0.0,
-        "model_ms": 7586.7,
+        "wait_ms": 4000.0,
+        "model_ms": 3586.7,
         "total_ms": 7594.3
       },
       "latency_ms": 7594.267899999977,
@@ -3544,8 +3544,8 @@
       "failure_stage": null,
       "timing": {
         "retrieval_ms": 4.8,
-        "wait_ms": 0.0,
-        "model_ms": 7326.2,
+        "wait_ms": 6000.0,
+        "model_ms": 1326.2,
         "total_ms": 7333.6
       },
       "latency_ms": 7333.625699997356,
