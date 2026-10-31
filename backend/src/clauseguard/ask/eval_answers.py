@@ -351,7 +351,7 @@ def build_questions_list() -> list[dict[str, Any]]:
         ("q_cuad_17", "cuad_doc_09", "How many days notice are required for Health System to terminate for convenience?", "cuad_gold", ["6.1"], ["180 days", "one hundred eighty", "180"]),
         ("q_cuad_18", "cuad_doc_09", "What is the total liability limit under the Cerner software agreement?", "cuad_gold", ["11.3"], ["annual fees", "twelve months", "preceding"]),
         # cuad_doc_10 (CynergisTek)
-        ("q_cuad_19", "cuad_doc_10", "How long is the non-solicitation restriction on cybersecurity personnel?", "cuad_gold", ["7.2"], ["18 months", "eighteen months", "eighteen (18) months", "18", "solicit"]),
+        ("q_cuad_19", "cuad_doc_10", "How long is the non-solicitation restriction on cybersecurity personnel?", "cuad_gold", ["7.2"], ["18 months", "eighteen months", "eighteen (18) months"]),
         ("q_cuad_20", "cuad_doc_10", "What state law governs the CynergisTek agreement?", "cuad_gold", ["12.1"], ["California", "Orange County"]),
     ]
     for q_id, doc_id, text, q_type, gold_cs, expected in cuad_qas:

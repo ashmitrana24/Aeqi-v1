@@ -55,7 +55,7 @@ ABSTENTION_PHRASES = (
 )
 
 
-def normalize_for_verification(text: str) -> str:
+def normalize_for_verification(text: str, preserve_newlines: bool = False) -> str:
     """Canonical Unicode normalisation for quote and numeric grounding verification.
 
     Applies:
@@ -63,7 +63,7 @@ def normalize_for_verification(text: str) -> str:
     2. Maps hyphen and minus variants (U+2010 to U+2015, U+2212) to "-"
     3. Maps non-breaking & thin spaces to standard ASCII space " "
     4. Maps curly quotes to straight quotes
-    5. Collapses whitespace
+    5. Collapses whitespace (optionally preserving newlines for line/heading analysis)
     """
     if not text:
         return ""
@@ -77,6 +77,8 @@ def normalize_for_verification(text: str) -> str:
     t = re.sub(r"[\u2018\u2019\u201A\u201B]", "'", t)
     t = re.sub(r"[\u201C\u201D\u201E\u201F\u00AB\u00BB]", '"', t)
     # 5. Collapse whitespace
+    if preserve_newlines:
+        return "\n".join(" ".join(line.split()) for line in t.splitlines())
     return " ".join(t.split())
 
 
@@ -212,20 +214,15 @@ def mask_text_inside_quotes(text: str) -> str:
     return "".join(chars)
 
 
-HEADING_DISALLOWED_VERBS = frozenset({
-    "is", "are", "was", "were", "be", "been", "being",
-    "have", "has", "had", "do", "does", "did",
-    "can", "could", "shall", "should", "will", "would", "may", "might", "must",
-    "allow", "allows", "permit", "permits", "require", "requires",
-    "provide", "provides", "state", "states", "say", "says",
-    "include", "includes", "terminate", "terminates", "expire", "expires",
-    "apply", "applies", "pay", "pays", "set", "sets",
-})
-
-
-def is_harmless_framing_or_heading(sentence: str) -> bool:
+def is_harmless_framing_or_heading(
+    sentence: str,
+    retrieved_headings: set[str] | list[str] | None = None,
+) -> bool:
     """Documented definition of harmless sentences that do not require independent clause citations:
-    1. Headings: markdown headers (#), lines ending with a colon (:), or short Title Case lines (<= 40 chars) with no verb and no digits.
+    1. Headings: A sentence is excused as a heading only if:
+       - it starts with "#"
+       - or it ends with ":"
+       - or, after normalisation, it equals (case-insensitive) the heading of one of the retrieved clauses.
     2. Recognized contractual abstentions, hedges, or scoping statements (e.g. 'The contract does not say...').
 
     Note: Conversational lead-ins like 'Yes, ...' or transitional phrases are NOT unconditionally harmless.
@@ -236,25 +233,19 @@ def is_harmless_framing_or_heading(sentence: str) -> bool:
     if not s_norm:
         return True
 
-    # 1. Headings: markdown headers (#) or lines ending with a colon (:)
+    # 1. Headings: starts with "#" or ends with ":"
     if s_norm.startswith("#") or s_norm.endswith(":"):
         return True
 
-    # 1b. Short Title Case lines (<= 40 chars) with no verb and no digits
-    if len(s_norm) <= 40 and not s_norm.endswith((".", "!", "?")):
-        has_digits = any(ch.isdigit() for ch in s_norm)
-        if not has_digits:
-            tokens = re.findall(r"\b[a-zA-Z]+\b", s_norm)
-            if tokens and (tokens[0].istitle() or tokens[0].isupper()):
-                tokens_lower = {t.lower() for t in tokens}
-                if not (tokens_lower & HEADING_DISALLOWED_VERBS):
-                    # Check Title Case: each significant word is Titlecase/Uppercase
-                    is_title = all(
-                        t.istitle() or t.isupper() or t.lower() in {"and", "or", "of", "in", "to", "for", "the", "on", "by", "with"}
-                        for t in tokens
-                    )
-                    if is_title:
-                        return True
+    # Or, after normalisation, equals (case-insensitive) the heading of one of the retrieved clauses
+    if retrieved_headings:
+        norm_headings = {
+            normalize_for_verification(h).strip().lower()
+            for h in retrieved_headings
+            if h
+        }
+        if s_norm.lower() in norm_headings:
+            return True
 
     # 2. Recognized abstentions or hedges
     if is_recognized_abstention_or_hedge(s_norm):
@@ -455,7 +446,8 @@ def verify_grounding(
     # 4. Check sentence-level citations: every factual sentence in an answer must carry a [id] citation
     # to a retrieved clause (or be a recognised abstention, harmless framing sentence, heading, or lead-in)
     unsupported_sentences: list[str] = []
-    protected_text = mask_text_inside_quotes(norm_answer)
+    norm_answer_lines = normalize_for_verification(answer_text, preserve_newlines=True)
+    protected_text = mask_text_inside_quotes(norm_answer_lines)
     # Protect trailing citations e.g. ". [8.2]" so citation stays with preceding sentence
     protected_text = re.sub(r"(?<=\.)\s+(?=\[[^\]]+\])", "<CITE_SPACE>", protected_text)
 
@@ -493,7 +485,7 @@ def verify_grounding(
             has_cite_list.append(has_valid_cite)
 
         for idx, s in enumerate(raw_sents):
-            if is_harmless_framing_or_heading(s):
+            if is_harmless_framing_or_heading(s, retrieved_headings=set(valid_headings.keys())):
                 continue
             if has_cite_list[idx]:
                 continue
