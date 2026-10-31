@@ -140,6 +140,39 @@ test.describe("Phase 0: Comprehensive Auth, Session & Multi-Tenant Isolation", (
     await expect(page.getByText("Verify your email address")).not.toBeVisible();
   });
 
+  test("0.1.2: Opening email verification link a second time shows expired/used token error", async ({ page }) => {
+    const uniqueEmail = `second_verify_${Date.now()}@example.com`;
+    const strongPassword = "StrongAuthPass123!";
+
+    // 1. Register user
+    await page.goto("/login?mode=signup");
+    await page.getByLabel("Full name").fill("Second Verify User");
+    await page.getByLabel("Email address").fill(uniqueEmail);
+    await page.getByLabel("Password", { exact: true }).fill(strongPassword);
+    await page.getByLabel(/I agree to the Terms of Service/i).check();
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible({ timeout: 10000 });
+
+    // 2. Discover token from mail drop
+    let token: string | null = null;
+    for (let i = 0; i < 20; i++) {
+      token = getLatestMailToken(uniqueEmail);
+      if (token) break;
+      await page.waitForTimeout(500);
+    }
+    expect(token).toBeTruthy();
+
+    // 3. First open: verifies successfully
+    await page.goto(`/verify-email?token=${token}`);
+    await expect(page.getByRole("heading", { name: "Email Verified Successfully" })).toBeVisible({ timeout: 10000 });
+
+    // 4. Second open: opening the same verification link a second time
+    await page.goto(`/verify-email?token=${token}`);
+    await expect(page.getByRole("heading", { name: "Verification Link Expired or Invalid" })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText("This verification token has expired or has already been used.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Resend Verification Email" })).toBeVisible();
+  });
+
   // ─────────────────────────────────────────────────────────────
   // 0.2: UNVERIFIED BANNER & DISABLED UPLOAD
   // ─────────────────────────────────────────────────────────────

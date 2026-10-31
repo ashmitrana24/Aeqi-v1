@@ -35,7 +35,10 @@ function VerifyEmailContent() {
         setIsLoading(false);
       })
       .catch((err: unknown) => {
-        if (err instanceof ApiError && err.error === "invalid_or_expired_token") {
+        if (
+          err instanceof ApiError &&
+          (err.error === "token_invalid_or_expired" || err.error === "invalid_or_expired_token")
+        ) {
           setErrorMessage("This verification token has expired or has already been used.");
         } else {
           const msg = err instanceof Error ? err.message : "Failed to verify email address.";
