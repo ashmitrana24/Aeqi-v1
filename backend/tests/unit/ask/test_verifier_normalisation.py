@@ -240,23 +240,33 @@ def test_section_id_mapping_and_prefix_mismatch(clause_id_in_db: str, cited_text
     assert res.is_grounded is expected_valid
 
 
-@pytest.mark.parametrize(
-    "kw_variant,expected_match",
-    [
-        ("12 months", True),
-        ("twelve months", True),
-        ("twelve (12) months", True),
-        ("24 months", False),
-    ],
-)
-def test_non_breaking_hyphen_keyword_matching_q_syn_06(kw_variant: str, expected_match: bool) -> None:
-    """Non-breaking hyphen in query and answer keyword match for q_syn_06."""
-    expected_keywords = ["12 months", "twelve months", "twelve (12) months"]
-    # Answer containing non-breaking hyphen \u2011 in non-compete
-    answer_text = f"The non\u2011compete period following termination is {kw_variant} [7]."
+def test_non_breaking_hyphen_keyword_matching_q_syn_06() -> None:
+    """Non-breaking hyphen U+2011 in answer matches standard hyphen keyword 'non-compete' and verifies quote."""
+    # Answer containing real U+2011 non-breaking hyphen
+    answer_text = "The non\u2011compete period following termination is twelve (12) months [7]."
+    keyword = "non-compete"
+
+    # Fails without the fix because U+2011 != ASCII '-' (ord('\u2011') == 8209 vs ord('-') == 45)
+    assert keyword not in answer_text, "Raw string contains U+2011, so ASCII 'non-compete' is not present"
+
+    # Normalised answer maps U+2011 to standard ASCII '-'
     norm_ans = normalize_for_verification(answer_text).lower()
-    matched = any(normalize_for_verification(k).lower() in norm_ans for k in expected_keywords)
-    assert matched is expected_match
+    norm_kw = normalize_for_verification(keyword).lower()
+    assert norm_kw in norm_ans, "Normalized answer must match standard ASCII 'non-compete'"
+
+    # Also verify grounding quote matching with U+2011 against standard ASCII chunk
+    chunk = RetrievalChunk(
+        chunk_id="7",
+        clause_id="7",
+        heading="Non-Compete",
+        text="The non-compete period following termination is twelve (12) months.",
+        page_start=1,
+        page_end=1,
+        word_count=10,
+    )
+    quoted_ans = 'The "non\u2011compete period following termination is twelve (12) months" [7].'
+    res = verify_grounding(quoted_ans, [chunk])
+    assert res.is_grounded is True, f"Verifier must match U+2011 quote to ASCII chunk text: {res.warnings}"
 
 
 @pytest.mark.parametrize(

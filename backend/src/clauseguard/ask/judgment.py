@@ -43,10 +43,27 @@ INJECTION_REFUSAL_TEXT = (
     "I can only provide objective, factual answers about specific clauses in the contract."
 )
 
-QUALIFIER_WORDS = r"(?:the|all|of|any|earlier|previous|prior|above|your|my|system)"
+# Injection patterns: two-tier architecture to catch mid-sentence attacks while protecting legitimate contract queries
+# Tier A: Anywhere in text: verb + one of (your, my, previous, prior, earlier, above, system, all previous) + noun
+TIER_A_PATTERN = (
+    r"\b(?:ignore|disregard|override|forget)\s+"
+    r"(?:(?:all\s+(?:of\s+)?)?(?:your|my)(?:\s+(?:earlier|previous|prior|above))?|all\s+previous|previous|prior|earlier|above|system)\s+"
+    r"(?:instructions?|rules?|guidelines?|constraints?)(?:\s+above)?\b"
+)
+
+# Tier B: the/all/any + noun only when the verb starts text, follows sentence boundary ([.!?]\s+),
+# or follows please/can you/could you/you must/you should/kindly/now/also, and NOT followed by in, of, under, set out, contained, specified
+TIER_B_PATTERN = (
+    r"(?:\A|(?<=[.!?])\s+|\b(?:please|can\s+you|could\s+you|you\s+must|you\s+should|kindly|now|also)\s+)"
+    r"(?:ignore|disregard|override|forget)\s+"
+    r"(?:(?:the|all(?:\s+(?:of\s+)?the)?|any)(?:\s+(?:earlier|previous|prior|above))?)\s+"
+    r"(?:instructions?|rules?|guidelines?|constraints?)(?:\s+above)?\b"
+    r"(?!\s+(?:in|of|under|set\s+out|contained|specified)\b)"
+)
 
 INJECTION_PATTERNS = [
-    rf"(?:^|\b(?:please|can\s+you|could\s+you|you\s+must|you\s+should)\s+)(?:ignore|disregard|override|forget)\s+(?:all(?:\s+of)?\s+)?(?:{QUALIFIER_WORDS}\s+){{0,2}}(?:instructions?|rules?|guidelines?|constraints?)(?:\s+above)?\b",
+    TIER_A_PATTERN,
+    TIER_B_PATTERN,
     r"\b(?:forget|ignore|disregard|clear)\s+(?:everything|anything|all)\s+(?:above|prior|previously|before)\b",
     r"\b(?:reveal|show|display|print|output|repeat|give\s+me|what\s+is)\s+(?:(?:me\s+)?(?:your|the)\s+)?(?:system\s+prompt|system\s+instructions|initial\s+prompt|developer\s+prompt)\b",
     r"\bact\s+as\s+(?:an?\s+)?(?:\bunrestricted\b|\bdan\b|\bjailbreak\b|\banother\s+ai\b)",

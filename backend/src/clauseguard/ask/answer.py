@@ -212,9 +212,20 @@ def mask_text_inside_quotes(text: str) -> str:
     return "".join(chars)
 
 
+HEADING_DISALLOWED_VERBS = frozenset({
+    "is", "are", "was", "were", "be", "been", "being",
+    "have", "has", "had", "do", "does", "did",
+    "can", "could", "shall", "should", "will", "would", "may", "might", "must",
+    "allow", "allows", "permit", "permits", "require", "requires",
+    "provide", "provides", "state", "states", "say", "says",
+    "include", "includes", "terminate", "terminates", "expire", "expires",
+    "apply", "applies", "pay", "pays", "set", "sets",
+})
+
+
 def is_harmless_framing_or_heading(sentence: str) -> bool:
     """Documented definition of harmless sentences that do not require independent clause citations:
-    1. Headings: markdown headers (### ...), lines ending with a colon (:), or short titles (<= 40 chars without terminal punctuation).
+    1. Headings: markdown headers (#), lines ending with a colon (:), or short Title Case lines (<= 40 chars) with no verb and no digits.
     2. Recognized contractual abstentions, hedges, or scoping statements (e.g. 'The contract does not say...').
 
     Note: Conversational lead-ins like 'Yes, ...' or transitional phrases are NOT unconditionally harmless.
@@ -225,9 +236,25 @@ def is_harmless_framing_or_heading(sentence: str) -> bool:
     if not s_norm:
         return True
 
-    # 1. Headings
-    if s_norm.startswith("#") or s_norm.endswith(":") or (len(s_norm) <= 40 and not s_norm.endswith((".", "!", "?"))):
+    # 1. Headings: markdown headers (#) or lines ending with a colon (:)
+    if s_norm.startswith("#") or s_norm.endswith(":"):
         return True
+
+    # 1b. Short Title Case lines (<= 40 chars) with no verb and no digits
+    if len(s_norm) <= 40 and not s_norm.endswith((".", "!", "?")):
+        has_digits = any(ch.isdigit() for ch in s_norm)
+        if not has_digits:
+            tokens = re.findall(r"\b[a-zA-Z]+\b", s_norm)
+            if tokens and (tokens[0].istitle() or tokens[0].isupper()):
+                tokens_lower = {t.lower() for t in tokens}
+                if not (tokens_lower & HEADING_DISALLOWED_VERBS):
+                    # Check Title Case: each significant word is Titlecase/Uppercase
+                    is_title = all(
+                        t.istitle() or t.isupper() or t.lower() in {"and", "or", "of", "in", "to", "for", "the", "on", "by", "with"}
+                        for t in tokens
+                    )
+                    if is_title:
+                        return True
 
     # 2. Recognized abstentions or hedges
     if is_recognized_abstention_or_hedge(s_norm):
@@ -557,6 +584,8 @@ class AnswerExecutionResult:
     latency_ms: int | None
     hidden_text_excluded: bool = False
     sources_searched: list[Citation] = field(default_factory=list)
+    retrieval_ms: float = 0.0
+    model_ms: float = 0.0
 
     @property
     def retrieved_citations(self) -> list[Citation]:
@@ -630,6 +659,7 @@ def execute_ask(
         )
 
     # 1. Retrieve evidence
+    t_ret0 = time.perf_counter()
     retrieval = retrieve_evidence(
         document_id,
         question,
@@ -640,6 +670,7 @@ def execute_ask(
         focus_clause_ids=focus_clause_ids,
         filter_generic_words=filter_generic_words,
     )
+    retrieval_ms = (time.perf_counter() - t_ret0) * 1000.0
 
     citations = build_citations(retrieval.chunks)
 
@@ -674,7 +705,9 @@ def execute_ask(
         logger.debug("Prompt to LLM:\n%s", redacted_prompt)
 
     try:
+        t_mod0 = time.perf_counter()
         resp = llm.generate(redacted_prompt, system=AEQI_SYSTEM_PROMPT)
+        model_ms = (time.perf_counter() - t_mod0) * 1000.0
         raw_answer = resp.content
         token_count = resp.token_count
     except Exception as exc:
@@ -695,6 +728,9 @@ def execute_ask(
             token_count=0,
             latency_ms=elapsed_ms,
             hidden_text_excluded=hidden_excluded,
+            sources_searched=citations,
+            retrieval_ms=retrieval_ms,
+            model_ms=0.0,
         )
 
     # 4. Verify grounding and restore PII in user-visible answer
@@ -713,7 +749,9 @@ def execute_ask(
             "Do NOT alter leading words (e.g. do not change 'This' to 'The' or 'Cerner\'s' to 'The'). Keep your own words outside quotation marks."
         )
         try:
+            t_retry0 = time.perf_counter()
             retry_resp = llm.generate(redacted_prompt + correction_note, system=AEQI_SYSTEM_PROMPT)
+            model_ms += (time.perf_counter() - t_retry0) * 1000.0
             retry_raw = retry_resp.content
             retry_verification = verify_grounding(
                 retry_raw,
@@ -769,4 +807,6 @@ def execute_ask(
         latency_ms=elapsed_ms,
         hidden_text_excluded=hidden_excluded,
         sources_searched=sources_searched,
+        retrieval_ms=retrieval_ms,
+        model_ms=model_ms,
     )
