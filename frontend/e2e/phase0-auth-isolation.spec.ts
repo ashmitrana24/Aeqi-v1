@@ -5,16 +5,28 @@ import { execSync } from "child_process";
 
 function clearRedisRateLimits() {
   try {
-    execSync(
-      'python -c "import redis; r = redis.Redis.from_url(\'redis://localhost:6379/0\'); [r.delete(k) for k in r.keys(\'cg:rl:*\')]"',
-      { cwd: path.resolve(process.cwd(), "../backend"), stdio: "ignore" }
-    );
+    execSync("docker exec clauseguard-redis redis-cli FLUSHALL", { stdio: "ignore" });
   } catch {
-    // ignore if redis command fails
+    try {
+      execSync(
+        'python -c "import redis; r = redis.Redis.from_url(\'redis://localhost:6379/0\'); [r.delete(k) for k in r.keys(\'cg:rl:*\')]"',
+        { cwd: path.resolve(process.cwd(), "../backend"), stdio: "ignore" }
+      );
+    } catch {
+      // ignore if redis command fails
+    }
   }
 }
 
 function getLatestMailToken(email: string, purpose: "verify" | "reset" = "verify"): string | null {
+  try {
+    execSync("docker cp clauseguard-api:/app/storage/mails/. storage/mails", {
+      cwd: path.resolve(process.cwd(), ".."),
+      stdio: "ignore",
+    });
+  } catch {
+    // ignore if docker is not running or volume is local
+  }
   const candidateDirs = [
     path.resolve(process.cwd(), "../backend/storage/mails"),
     path.resolve(process.cwd(), "../storage/mails"),
@@ -27,10 +39,11 @@ function getLatestMailToken(email: string, purpose: "verify" | "reset" = "verify
   for (const dir of candidateDirs) {
     if (fs.existsSync(dir)) {
       for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".txt"))) {
+        const parsedTs = parseInt(f.split("_")[0], 10);
         files.push({
           name: f,
           fullPath: path.join(dir, f),
-          time: fs.statSync(path.join(dir, f)).mtimeMs,
+          time: !isNaN(parsedTs) ? parsedTs : fs.statSync(path.join(dir, f)).mtimeMs,
         });
       }
     }
