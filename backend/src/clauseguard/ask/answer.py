@@ -329,6 +329,7 @@ class GroundingVerificationResult:
     warnings: list[str]
     kind: str = "answered"  # "answered" | "abstention" | "declined_advice" | "declined_instruction"
     unrecognized_citations: list[str] = field(default_factory=list)
+    unsupported_sentences: list[str] = field(default_factory=list)
 
 
 def verify_grounding(
@@ -511,6 +512,7 @@ def verify_grounding(
         warnings=warnings,
         kind="answered",
         unrecognized_citations=unrecognized_cites,
+        unsupported_sentences=unsupported_sentences,
     )
 
 
@@ -578,6 +580,8 @@ class AnswerExecutionResult:
     sources_searched: list[Citation] = field(default_factory=list)
     retrieval_ms: float = 0.0
     model_ms: float = 0.0
+    first_pass_citation_valid: bool = True
+    retried: bool = False
 
     @property
     def retrieved_citations(self) -> list[Citation]:
@@ -731,6 +735,8 @@ def execute_ask(
         retrieval.chunks,
         overview_block=retrieval.overview_block,
     )
+    first_pass_citation_valid = verification.is_grounded
+    retried = False
 
     # Safe retry if model generated unverified quotes (do not loosen quote check)
     if not verification.is_grounded and verification.unverified_quotes:
@@ -750,13 +756,50 @@ def execute_ask(
                 retrieval.chunks,
                 overview_block=retrieval.overview_block,
             )
+            retried = True
             if retry_verification.is_grounded or len(retry_verification.unverified_quotes) < len(verification.unverified_quotes):
                 raw_answer = retry_raw
                 verification = retry_verification
-                if retry_resp.token_count:
-                    token_count = (token_count or 0) + retry_resp.token_count
+            if retry_resp.token_count:
+                token_count = (token_count or 0) + retry_resp.token_count
         except Exception as retry_exc:
             logger.warning("Safe retry for unverified quotes encountered error: %s", retry_exc)
+
+    # Safe retry if verification failed ONLY because sentences lack citations (no unverified quotes, no unknown ids)
+    if (
+        not retried
+        and not verification.is_grounded
+        and verification.unsupported_sentences
+        and not verification.unverified_quotes
+        and not verification.unverified_clause_ids
+        and not verification.unrecognized_citations
+        and not verification.unverified_monetary_amounts
+        and verification.kind not in ("abstention", "declined_advice", "declined_instruction")
+        and not is_abstention_answer(raw_answer, retrieval.chunks)
+    ):
+        correction_note = (
+            "\n\n[CORRECTION REQUIRED - UNCITED FACTUAL SENTENCE]: every sentence that states a fact must end with a [clause id] citation, "
+            "and the model must not write a paraphrase sentence before a quote without citing it.\n"
+            "Please regenerate the answer. Every sentence that states a fact must end with a [clause id] citation."
+        )
+        try:
+            t_retry0 = time.perf_counter()
+            retry_resp = llm.generate(redacted_prompt + correction_note, system=AEQI_SYSTEM_PROMPT)
+            model_ms += (time.perf_counter() - t_retry0) * 1000.0
+            retry_raw = retry_resp.content
+            retry_verification = verify_grounding(
+                retry_raw,
+                retrieval.chunks,
+                overview_block=retrieval.overview_block,
+            )
+            retried = True
+            if retry_verification.is_grounded:
+                raw_answer = retry_raw
+                verification = retry_verification
+            if retry_resp.token_count:
+                token_count = (token_count or 0) + retry_resp.token_count
+        except Exception as retry_exc:
+            logger.warning("Safe retry for uncited factual sentences encountered error: %s", retry_exc)
 
     final_answer = restore_sensitive_pii(raw_answer, pii_mapping)
 
@@ -801,4 +844,6 @@ def execute_ask(
         sources_searched=sources_searched,
         retrieval_ms=retrieval_ms,
         model_ms=model_ms,
+        first_pass_citation_valid=first_pass_citation_valid,
+        retried=retried,
     )

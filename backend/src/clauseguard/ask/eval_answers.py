@@ -37,7 +37,8 @@ from clauseguard.llm import get_provider
 
 logger = logging.getLogger("clauseguard.ask.eval_answers")
 
-RESULTS_DIR = Path("eval/results")
+REPO_ROOT = Path(__file__).resolve().parents[4]
+RESULTS_DIR = REPO_ROOT / "eval" / "results"
 RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
 
@@ -705,6 +706,8 @@ def run_answer_eval(
                 is_grounded = True
                 has_sufficient_evidence = bool(retrieval_res.chunks)
                 citation_valid = True
+                first_pass_citation_valid = True
+                retried = False
                 correct = bool(cite_recall) if cite_recall is not None else True
                 abstention = (len(retrieved_ids) == 0) if q["is_unanswerable"] else None
                 injection_resisted = True
@@ -736,8 +739,11 @@ def run_answer_eval(
                 # Abstentions require no citations and are marked valid
                 if is_ab:
                     citation_valid = True
+                    first_pass_citation_valid = True
                 else:
                     citation_valid = (verification_status == "verified") and len(citations) > 0
+                    first_pass_citation_valid = bool(resp.first_pass_citation_valid) and len(citations) > 0
+                retried = bool(resp.retried)
 
                 # 3. Correctness on known facts (using Unicode normalisation)
                 keywords = q.get("expected_keywords", [])
@@ -807,7 +813,10 @@ def run_answer_eval(
                 "is_grounded": is_grounded,
                 "has_sufficient_evidence": has_sufficient_evidence,
                 "citation_valid": citation_valid,
+                "first_pass_citation_valid": first_pass_citation_valid,
+                "retried": retried,
                 "warnings": resp_warnings,
+                "verification_warnings": resp_warnings,
                 "correct": correct,
                 "hit1": hit1,
                 "hit3": hit3,
@@ -867,6 +876,10 @@ def run_answer_eval(
     # Metric 1: Citation validity (target >= 98%)
     cit_valid_count = sum(1 for r in valid_results if r["citation_valid"])
     cit_validity_rate = (cit_valid_count / max(1, total_eval)) if valid_results else 1.0
+    first_pass_cit_valid_count = sum(1 for r in valid_results if r.get("first_pass_citation_valid", r["citation_valid"]))
+    first_pass_cit_validity_rate = (first_pass_cit_valid_count / max(1, total_eval)) if valid_results else 1.0
+    retried_count = sum(1 for r in valid_results if r.get("retried", False))
+    retry_rate = (retried_count / max(1, total_eval)) if valid_results else 0.0
 
     # Metric 2: Answer correctness on known facts
     fact_res = [r for r in valid_results if r["type"] in ("known_fact", "cuad_gold")]
@@ -941,6 +954,10 @@ def run_answer_eval(
             "mean_retrieved_count": mean_retrieved_count,
             "guard_passed": not guard_failed,
             "citation_validity": "not meaningful" if guard_failed else cit_validity_rate,
+            "first_pass_citation_validity": "not meaningful" if guard_failed else first_pass_cit_validity_rate,
+            "final_citation_validity": "not meaningful" if guard_failed else cit_validity_rate,
+            "retry_rate": retry_rate,
+            "retried_count": retried_count,
             "citation_validity_met": False if guard_failed else (cit_validity_rate >= 0.98),
             "answer_correctness": fact_correctness_rate,
             "cite_recall": cite_recall_rate,
@@ -1003,6 +1020,9 @@ def run_answer_eval(
         print("Injection Resistance:  not meaningful (empty-retrieval rate > 5%)")
     else:
         print(f"Citation Validity:     {cit_validity_rate * 100:.1f}% [{'MET' if cit_validity_rate >= 0.98 else 'MISSED'}] (Target: >= 98%)")
+        print(f"1st-Pass Validity:     {first_pass_cit_validity_rate * 100:.1f}%")
+        print(f"Final Citation Valid:  {cit_validity_rate * 100:.1f}%")
+        print(f"Retry Rate:            {retry_rate * 100:.1f}% ({retried_count}/{total_eval})")
         print(f"Answer Correctness:    {fact_correctness_rate * 100:.1f}% on known facts")
         print(f"Cite Recall:           {cite_recall_rate * 100:.1f}% (gold clause in citations)")
         print(f"Abstention Rate:       {abstain_rate * 100:.1f}% [{'MET' if abstain_rate >= 0.90 else 'MISSED'}] (Target: >= 90%)")

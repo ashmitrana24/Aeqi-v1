@@ -92,23 +92,23 @@ class OpenAICompatProvider(LLMProvider):
             payload["stop"] = stop
 
         resp = None
-        for attempt in range(6):
+        for attempt in range(10):
             t0 = time.perf_counter()
             try:
                 with httpx.Client(timeout=self.timeout_seconds) as client:
                     resp = client.post(self.endpoint, headers=self._headers(), json=payload)
             except httpx.TimeoutException as exc:
-                if attempt == 5:
+                if attempt == 9:
                     raise LLMTimeoutError(f"Request to {self.endpoint} timed out after {self.timeout_seconds}s") from exc
                 time.sleep(2.0)
                 continue
             except httpx.RequestError as exc:
-                if attempt == 5:
+                if attempt == 9:
                     raise LLMError(f"Connection error to {self.endpoint}: {exc}") from exc
                 time.sleep(2.0)
                 continue
 
-            if resp.status_code == 429 and attempt < 5:
+            if resp.status_code == 429 and attempt < 9:
                 retry_after = resp.headers.get("retry-after")
                 raw_wait = None
                 if retry_after:
@@ -121,10 +121,10 @@ class OpenAICompatProvider(LLMProvider):
                     if m:
                         raw_wait = float(m.group(1) or 0) * 60.0 + float(m.group(2)) + 1.0
                 if raw_wait is not None:
-                    wait_sec = min(120.0, max(2.0, raw_wait))
+                    wait_sec = min(360.0, max(2.0, raw_wait))
                 else:
-                    wait_sec = min(30.0, 3.0 * (attempt + 1))
-                logger.warning("Rate limit 429 (%s), waiting %.2fs (attempt %d/5)...", resp.text[:150], wait_sec, attempt + 1)
+                    wait_sec = min(60.0, 3.0 * (attempt + 1))
+                logger.warning("Rate limit 429 (%s), waiting %.2fs (attempt %d/9)...", resp.text[:150], wait_sec, attempt + 1)
                 time.sleep(wait_sec)
                 continue
             break
