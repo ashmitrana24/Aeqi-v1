@@ -365,6 +365,12 @@ def _split_embedded_headings(text: str) -> list[str]:
         r"\1\n",
         t,
     )
+    # Break after period/paren/quote before dotted subsection heading separated by 4+ spaces (e.g. Intricon "...herein.     12.8 This Agreement...")
+    t = re.sub(
+        r'([.;!?)"\u201d\u2019])\s{4,}(?=\d{1,3}\.\d{1,3}\s+[A-Z])',
+        r"\1\n",
+        t,
+    )
     return [ln for ln in t.split("\n") if ln.strip()]
 
 
