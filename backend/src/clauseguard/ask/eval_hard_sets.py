@@ -507,11 +507,19 @@ def seed_hard_contracts() -> dict[str, str]:
                     session.add(p_ent)
 
                 for idx, cl in enumerate(raw_clauses, start=1):
+                    raw_heading = cl.heading or ""
+                    if len(raw_heading) > 500:
+                        logger.warning(
+                            "Heading for clause %s exceeds 500 chars (len=%d), truncating: %s...",
+                            cl.clause_id,
+                            len(raw_heading),
+                            raw_heading[:50],
+                        )
                     clause_ent = Clause(
                         document_id=doc_id,
                         order_idx=idx,
                         clause_id=str(cl.clause_id)[:64],
-                        heading=(cl.heading or "")[:500],
+                        heading=raw_heading[:500],
                         text=cl.text,
                         level=1,
                         page_start=cl.page_start,

@@ -452,6 +452,7 @@ def setup_evaluation_contracts(session: Any) -> dict[str, uuid.UUID]:
         )
         session.add(user)
         session.flush()
+    user_uid = user.id
 
     for s_def in all_defs:
         # Check if already seeded by original_filename AND has all clauses
@@ -473,7 +474,7 @@ def setup_evaluation_contracts(session: Any) -> dict[str, uuid.UUID]:
 
         doc = Document(
             id=doc_id,
-            user_id=user.id,
+            user_id=user_uid,
             sha256=sha,
             original_filename=s_def["title"],
             size_bytes=4096,

@@ -385,3 +385,54 @@ def test_inline_schedule_reference_does_not_split_clause():
     assert "Schedule A attached hereto" in c6.text
 
 
+def test_inline_cross_reference_extra_spaces_does_not_split():
+    """An inline cross-reference like 'see Section 12.8   Governing Law applies' must NOT split."""
+    doc_text = """
+    AGREEMENT
+    12. General Provisions
+    12.1 Interpretation
+    The obligations hereunder are subject to terms (see Section 12.8   Governing Law applies) in all events.
+    12.2 Notices
+    All notices shall be in writing.
+    """
+    pages = [_make_page(doc_text)]
+    clauses = segment_clauses(pages)
+    clause_ids = [c.clause_id for c in clauses]
+
+    assert "12.8" not in clause_ids
+    assert "12.1" in clause_ids
+    assert "12.2" in clause_ids
+    c_12_1 = next(c for c in clauses if c.clause_id == "12.1")
+    assert "see Section 12.8   Governing Law applies" in c_12_1.text
+
+
+def test_intricon_inline_block_splits_into_five_clauses():
+    """The Intricon 12.4 to 12.8 inline block separated by 4+ spaces MUST split into 5 clauses."""
+    doc_text = (
+        "12.4 Any provision of this Agreement which is unenforceable or partly unenforceable is, where possible, "
+        "to be severed to the extent necessary to make this Agreement enforceable, unless this would materially "
+        "change the intended effect of this Agreement.     "
+        "12.5 No failure to exercise or any delay in exercising any right, power or remedy by a party operates as a "
+        "waiver. A single or partial exercise of any right, power or remedy does not preclude any other or further "
+        "exercise of that or any other right, power or remedy. A waiver is not valid or binding on the party granting "
+        "that waiver unless made in writing.     "
+        "12.6 IntriCon may not assign or transfer any of its rights or obligations under this Agreement without the "
+        "prior written consent of Dynamic Hearing. Likewise, Dynamic Hearing may not assign or transfer any of its "
+        "rights or obligations under this Agreement without the prior written consent of IntriCon.     "
+        "12.7 This Agreement may be executed in any number of counterparts. All counterparts together will be taken "
+        "to constitute one instrument.     "
+        "12.8 This Agreement is governed by the laws of Victoria, Australia and the parties submit to the "
+        "jurisdiction of the courts of Victoria, Australia. The 1980 United Nations Convention on Contracts for the "
+        "International Sale of Goods does not apply to this Agreement."
+    )
+    pages = [_make_page(doc_text)]
+    clauses = segment_clauses(pages)
+    clause_ids = [c.clause_id for c in clauses]
+
+    assert len(clauses) == 5
+    assert clause_ids == ["12.4", "12.5", "12.6", "12.7", "12.8"]
+    c_12_8 = next(c for c in clauses if c.clause_id == "12.8")
+    assert "laws of Victoria, Australia" in (c_12_8.heading + " " + c_12_8.text)
+
+
+

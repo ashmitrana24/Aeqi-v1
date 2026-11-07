@@ -89,3 +89,40 @@ def test_empty_retrieval_guard_trips_above_five_percent(
         assert metrics["abstention_rate"] == abstain_rate
         assert metrics["injection_resistance"] == inj_rate
 
+
+def test_seeding_heading_truncation_logs_warning_with_clause_id(caplog: pytest.LogCaptureFixture) -> None:
+    """When a clause heading exceeds 500 characters during seeding, it must log a warning containing the clause ID."""
+    import logging
+    from unittest.mock import MagicMock, patch
+
+    from clauseguard.ask.eval_hard_sets import seed_hard_contracts
+    from clauseguard.schemas.parsed import ClauseModel
+
+    long_heading = "A" * 600
+    mock_clause = ClauseModel(
+        clause_id="12.4",
+        heading=long_heading,
+        text="Sample text",
+        level=1,
+        page_start=1,
+        page_end=1,
+        order_idx=1,
+        kind="clause",
+    )
+
+    mock_session = MagicMock()
+    # Let document query return None so it proceeds to seed
+    mock_session.query.return_value.filter.return_value.first.return_value = None
+
+    with caplog.at_level(logging.WARNING, logger="clauseguard.ask.eval_hard_sets"):
+        with patch("clauseguard.ask.eval_hard_sets.get_session") as mock_get_sess, \
+             patch("clauseguard.ask.eval_hard_sets.LONG_CUAD_TITLES", ["TestTitle"]), \
+             patch("clauseguard.ask.eval_hard_sets.load_cuad_raw", return_value=[{"title": "TestTitle", "paragraphs": [{"context": "dummy"}]}]), \
+             patch("clauseguard.ask.eval_hard_sets.segment_clauses", return_value=[mock_clause]):
+            mock_get_sess.return_value.__enter__.return_value = mock_session
+            seed_hard_contracts()
+
+    assert "Heading for clause 12.4 exceeds 500 chars" in caplog.text
+    assert "12.4" in caplog.text
+
+
