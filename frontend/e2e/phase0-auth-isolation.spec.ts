@@ -3,9 +3,16 @@ import fs from "fs";
 import path from "path";
 import { execSync } from "child_process";
 
+// Replace FLUSHALL with targeted key deletion.
+// Why: FLUSHALL wipes active user sessions (cg:sess:*) and queue worker streams/tasks (cg:stream:*)
+// of the dev environment. Targeted key deletion removes only rate-limiting and lockout keys (cg:rl:*),
+// preserving application sessions and background queue state.
 function clearRedisRateLimits() {
   try {
-    execSync("docker exec clauseguard-redis redis-cli FLUSHALL", { stdio: "ignore" });
+    execSync(
+      'docker exec clauseguard-redis redis-cli EVAL "for _,k in ipairs(redis.call(\'keys\',\'cg:rl:*\')) do redis.call(\'del\',k) end" 0',
+      { stdio: "ignore" }
+    );
   } catch {
     try {
       execSync(

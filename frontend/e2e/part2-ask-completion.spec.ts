@@ -3,14 +3,22 @@ import AxeBuilder from "@axe-core/playwright";
 import { execSync } from "child_process";
 import path from "path";
 
+// Targeted deletion of rate-limit and lockout keys (cg:rl:*); avoids wiping active user sessions or background queue streams.
 function clearRedisRateLimits() {
   try {
     execSync(
-      'python -c "import redis; r = redis.Redis.from_url(\'redis://localhost:6379/0\'); [r.delete(k) for k in r.keys(\'cg:rl:*\')]"',
-      { cwd: path.resolve(process.cwd(), "../backend"), stdio: "ignore" }
+      'docker exec clauseguard-redis redis-cli EVAL "for _,k in ipairs(redis.call(\'keys\',\'cg:rl:*\')) do redis.call(\'del\',k) end" 0',
+      { stdio: "ignore" }
     );
   } catch {
-    // ignore
+    try {
+      execSync(
+        'python -c "import redis; r = redis.Redis.from_url(\'redis://localhost:6379/0\'); [r.delete(k) for k in r.keys(\'cg:rl:*\')]"',
+        { cwd: path.resolve(process.cwd(), "../backend"), stdio: "ignore" }
+      );
+    } catch {
+      // ignore
+    }
   }
 }
 
