@@ -1,8 +1,7 @@
-import { type FullConfig } from "@playwright/test";
 import { execSync } from "child_process";
 import path from "path";
 
-async function globalSetup(config: FullConfig) {
+async function globalSetup() {
   const apiURL = process.env.INTERNAL_API_URL || "http://localhost:8000";
 
   // 1. Fail fast with a clear message if the API is not reachable
@@ -11,11 +10,12 @@ async function globalSetup(config: FullConfig) {
     if (!res.ok && res.status !== 404) {
       throw new Error(`HTTP status ${res.status}`);
     }
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
     throw new Error(
       `\n================================================================================\n` +
       `[Playwright globalSetup] FATAL: Backend API is not reachable at ${apiURL}\n` +
-      `Underlying error: ${err.message}\n` +
+      `Underlying error: ${message}\n` +
       `Please ensure backend services (API, Postgres, Redis) are running before executing E2E tests.\n` +
       `================================================================================\n`
     );
@@ -27,8 +27,9 @@ async function globalSetup(config: FullConfig) {
   const backendDir = path.resolve(__dirname, "../../backend");
   try {
     execSync(`python "${backendScript}"`, { cwd: backendDir, stdio: "inherit" });
-  } catch (err: any) {
-    throw new Error(`[Playwright globalSetup] Failed to execute setup_e2e_users.py: ${err.message}`);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    throw new Error(`[Playwright globalSetup] Failed to execute setup_e2e_users.py: ${message}`);
   }
 }
 
