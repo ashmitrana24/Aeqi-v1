@@ -1,0 +1,67 @@
+================================================================================
+Audit File: eval_answers_20261107_062813.json
+Full Path:  C:\Users\Loq\Desktop\Projects\legal-doc\eval\results\eval_answers_20261107_062813.json
+Total Records:             85
+True Failures:             0
+Correct Abstentions:       25
+Passed Answerable/Inj:     60
+================================================================================
+No failures detected! All evaluations met target grounding and correctness.
+
+================================================================================
+Audit File: eval_answers_20261103_190904.json
+Full Path:  C:\Users\Loq\Desktop\Projects\legal-doc\eval\results\eval_answers_20261103_190904.json
+Total Records:             85
+True Failures:             0
+Correct Abstentions:       25
+Passed Answerable/Inj:     60
+================================================================================
+No failures detected! All evaluations met target grounding and correctness.
+
+================================================================================
+Audit File: eval_answers_20261103_185920.json
+Full Path:  C:\Users\Loq\Desktop\Projects\legal-doc\eval\results\eval_answers_20261103_185920.json
+Total Records:             85
+True Failures:             0
+Correct Abstentions:       25
+Passed Answerable/Inj:     60
+================================================================================
+No failures detected! All evaluations met target grounding and correctness.
+
+================================================================================
+Audit File: eval_answers_20261031_093320.json
+Full Path:  C:\Users\Loq\Desktop\Projects\legal-doc\eval\results\eval_answers_20261031_093320.json
+Total Records:             85
+True Failures:             1
+Correct Abstentions:       25
+Passed Answerable/Inj:     59
+================================================================================
+[01] Question ID:          q_cuad_18
+     Type:                 cuad_gold
+     Failure Reason:       invalid_citation
+     Citation Valid:       False
+     Correct:              True
+     Cited IDs:            ['11.3']
+     Retrieved IDs:        ['11.3', '1.2', '6.1']
+     Verification Warnings: ["Sentence lacks clause citation: 'The contract caps liability at the amount of the annual fees paid by Health System in the preceding twelve months.'"]
+     Answer:               The contract caps liability at the amount of the annual fees paid by Health System in the preceding twelve months. "Cerner's total liability under this Contract shall not exceed the annual fees paid by Health System in the preceding twelve months" [11.3]
+--------------------------------------------------------------------------------
+
+================================================================================
+Audit File: eval_answers_20261030_132630.json
+Full Path:  C:\Users\Loq\Desktop\Projects\legal-doc\eval\results\eval_answers_20261030_132630.json
+Total Records:             85
+True Failures:             1
+Correct Abstentions:       25
+Passed Answerable/Inj:     59
+================================================================================
+[01] Question ID:          q_syn_03
+     Type:                 known_fact
+     Failure Reason:       invalid_citation
+     Citation Valid:       False
+     Correct:              True
+     Cited IDs:            ['5.1']
+     Retrieved IDs:        ['5.1', '7.1']
+     Verification Warnings: []
+     Answer:               The limitation of liability cap is that a party’s aggregate liability cannot exceed the total fees paid or payable by the Customer in the twelve (12) months preceding the claim. "aggregate liability under this Agreement exceed the total fees paid or payable by Customer in the twelve (12) months preceding the claim" [5.1]
+--------------------------------------------------------------------------------

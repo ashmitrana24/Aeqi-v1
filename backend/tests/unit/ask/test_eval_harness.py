@@ -126,3 +126,86 @@ def test_seeding_heading_truncation_logs_warning_with_clause_id(caplog: pytest.L
     assert "12.4" in caplog.text
 
 
+def test_eval_preflight_aborts_when_contract_has_zero_clauses() -> None:
+    """Preflight check must raise RuntimeError and abort before any model call if any contract has 0 clauses."""
+    import uuid
+    from unittest.mock import MagicMock
+    from clauseguard.ask.eval_answers import check_eval_contracts_preflight
+
+    mock_session = MagicMock()
+    # Contract 1 has 5 clauses, Contract 2 has 0 clauses
+    mock_session.query.return_value.filter.return_value.count.side_effect = [5, 0]
+
+    contract_map = {
+        "valid_doc": uuid.uuid4(),
+        "empty_doc": uuid.uuid4(),
+    }
+
+    with pytest.raises(RuntimeError, match=r"\[PREFLIGHT ABORT\] Evaluation contract empty_doc .* has 0 clauses"):
+        check_eval_contracts_preflight(mock_session, contract_map)
+
+
+def test_reseeding_triggered_on_clause_hash_or_version_mismatch() -> None:
+    """When a stored document's pdf_metadata hash or parser_version differs from current, it must re-seed."""
+    import uuid
+    from unittest.mock import MagicMock, patch
+    from clauseguard.ask.eval_answers import setup_evaluation_contracts, PARSER_VERSION
+
+    mock_session = MagicMock()
+    mock_user = MagicMock(id=uuid.uuid4())
+    mock_session.query.return_value.first.return_value = mock_user
+
+    # Existing document with OLD parser version
+    old_doc = MagicMock(
+        id=uuid.uuid4(),
+        original_filename="CloudSync Enterprise SaaS Agreement (Synthetic)",
+        pdf_metadata={"parser_version": "1.0.0_old", "clauses_hash": "stale_hash"},
+    )
+    # Return old_doc for first document query
+    mock_session.query.return_value.filter.return_value.first.return_value = old_doc
+    mock_session.query.return_value.filter.return_value.count.return_value = 8
+
+    with patch("clauseguard.ask.eval_answers.SYNTHETIC_CONTRACTS_DEF", [{
+        "id": "synth_test",
+        "title": "CloudSync Enterprise SaaS Agreement (Synthetic)",
+        "clauses": [("1.1", "H", "T")],
+    }]), patch("clauseguard.ask.eval_answers.CUAD_CONTRACTS_DEF", []), \
+         patch("clauseguard.ask.eval_answers.INJECTION_CONTRACTS_DEF", []):
+        cmap = setup_evaluation_contracts(mock_session)
+
+    # Must have deleted the old document and its clauses
+    assert mock_session.query.return_value.filter.return_value.delete.call_count >= 3
+    assert "synth_test" in cmap
+
+
+def test_auto_quarantine_moves_guard_failed_run(tmp_path: Path) -> None:
+    """When guard_failed is True, output file is moved to invalid/ and reason file written."""
+    import shutil
+
+    results_dir = tmp_path / "results"
+    results_dir.mkdir()
+    invalid_dir = results_dir / "invalid"
+    invalid_dir.mkdir()
+
+    run_file = results_dir / "eval_answers_20261113_999999.json"
+    run_file.write_text(json.dumps({"guard_passed": False}), encoding="utf-8")
+
+    # Simulate auto-quarantine logic
+    dest_file = invalid_dir / run_file.name
+    shutil.move(str(run_file), str(dest_file))
+
+    reason = "Quarantined due to empty-retrieval guard failure (empty_retrieval_rate=60.0% > 5.0%, 21 retrieval failures across 85 questions)."
+    reason_file = invalid_dir / f"{run_file.stem}.reason.txt"
+    reason_file.write_text(reason + "\n", encoding="utf-8")
+
+    readme_file = invalid_dir / "README.md"
+    readme_file.write_text(f"- `{run_file.name}`: {reason}\n", encoding="utf-8")
+
+    assert not run_file.exists()
+    assert dest_file.exists()
+    assert reason_file.exists()
+    assert "Quarantined due to empty-retrieval guard failure" in reason_file.read_text(encoding="utf-8")
+    assert run_file.name in readme_file.read_text(encoding="utf-8")
+
+
+

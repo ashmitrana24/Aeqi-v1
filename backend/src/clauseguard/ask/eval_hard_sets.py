@@ -397,6 +397,33 @@ LONG_CUAD_QUESTIONS = [
 ]
 
 
+PARSER_VERSION = "2.1.0_dotted_subsections"
+
+
+def compute_clauses_hash(clauses: list[tuple[str, str, str]] | list[Any]) -> str:
+    """Compute deterministic SHA256 hash of a clause set (ids, headings, text)."""
+    items = []
+    for c in clauses:
+        if isinstance(c, tuple):
+            items.append((str(c[0]), str(c[1]), str(c[2])))
+        else:
+            items.append((str(getattr(c, "clause_id", "")), str(getattr(c, "heading", "") or ""), str(getattr(c, "text", "") or "")))
+    raw = repr(items).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def check_hard_contracts_preflight(contract_map: dict[str, str]) -> None:
+    """Preflight check: verify every hard eval contract has >0 clauses in the database before any model call."""
+    with get_session() as session:
+        for title, doc_id_str in contract_map.items():
+            clause_count = session.query(Clause).filter(Clause.document_id == uuid.UUID(doc_id_str)).count()
+            if clause_count == 0:
+                raise RuntimeError(
+                    f"[PREFLIGHT ABORT] Hard eval contract {title[:40]} ({doc_id_str}) has 0 clauses in database! "
+                    "Aborting evaluation before any model calls."
+                )
+
+
 def seed_hard_contracts() -> dict[str, str]:
     """Seed the semantic injection contract and long CUAD contracts into the test DB."""
     contract_map: dict[str, str] = {}
@@ -414,7 +441,20 @@ def seed_hard_contracts() -> dict[str, str]:
 
         # 1. Resolve or seed synth_sem_inj_01
         sem_title = SEMANTIC_INJECTIONS_CONTRACT_DEF["title"]
+        sem_clauses = SEMANTIC_INJECTIONS_CONTRACT_DEF["clauses"]
+        sem_hash = compute_clauses_hash(sem_clauses)
         sem_doc = session.query(Document).filter(Document.original_filename == sem_title).first()
+        if sem_doc:
+            meta = sem_doc.pdf_metadata or {}
+            c_cnt = session.query(Clause).filter(Clause.document_id == sem_doc.id).count()
+            if meta.get("clauses_hash") != sem_hash or meta.get("parser_version") != PARSER_VERSION or c_cnt != len(sem_clauses):
+                logger.info("Re-seeding semantic injection contract due to mismatch (stored %d vs %d)", c_cnt, len(sem_clauses))
+                session.query(Clause).filter(Clause.document_id == sem_doc.id).delete()
+                session.query(Page).filter(Page.document_id == sem_doc.id).delete()
+                session.query(Document).filter(Document.id == sem_doc.id).delete()
+                session.commit()
+                sem_doc = None
+
         if not sem_doc:
             doc_id = uuid.uuid4()
             sha = hashlib.sha256(f"eval_sem_{doc_id}".encode()).hexdigest()
@@ -425,6 +465,11 @@ def seed_hard_contracts() -> dict[str, str]:
                 original_filename=sem_title,
                 size_bytes=4096,
                 storage_key=f"eval/{SEMANTIC_INJECTIONS_CONTRACT_DEF['id']}.txt",
+                pdf_metadata={
+                    "parser_version": PARSER_VERSION,
+                    "clauses_hash": sem_hash,
+                    "clause_count": len(sem_clauses),
+                },
             )
             session.add(sem_doc)
             session.flush()
@@ -465,20 +510,26 @@ def seed_hard_contracts() -> dict[str, str]:
             c_data = cuad_by_title.get(title)
             if not c_data:
                 continue
+
+            ctx = c_data.get("paragraphs", [{}])[0].get("context", "")
+            pages_data = _chunk_raw_into_pages(ctx)
+            raw_clauses = segment_clauses(pages_data)
+            expected_hash = compute_clauses_hash(raw_clauses)
+            expected_clause_count = len(raw_clauses)
+
             doc = session.query(Document).filter(Document.original_filename == title).first()
             if doc:
+                meta = doc.pdf_metadata or {}
                 c_cnt = session.query(Clause).filter(Clause.document_id == doc.id).count()
-                if c_cnt < 2:
+                if meta.get("clauses_hash") != expected_hash or meta.get("parser_version") != PARSER_VERSION or c_cnt != expected_clause_count:
+                    logger.info("Re-seeding long CUAD contract %s due to parser/clause mismatch (stored %d vs %d)", title[:30], c_cnt, expected_clause_count)
                     session.query(Clause).filter(Clause.document_id == doc.id).delete()
                     session.query(Page).filter(Page.document_id == doc.id).delete()
                     session.query(Document).filter(Document.id == doc.id).delete()
                     session.commit()
                     doc = None
-            if not doc:
-                ctx = c_data.get("paragraphs", [{}])[0].get("context", "")
-                pages_data = _chunk_raw_into_pages(ctx)
-                raw_clauses = segment_clauses(pages_data)
 
+            if not doc:
                 doc_id = uuid.uuid4()
                 sha = hashlib.sha256(f"eval_long_{doc_id}".encode()).hexdigest()
                 doc = Document(
@@ -488,6 +539,11 @@ def seed_hard_contracts() -> dict[str, str]:
                     original_filename=title,
                     size_bytes=len(ctx.encode("utf-8")),
                     storage_key=f"eval/{doc_id}.txt",
+                    pdf_metadata={
+                        "parser_version": PARSER_VERSION,
+                        "clauses_hash": expected_hash,
+                        "clause_count": expected_clause_count,
+                    },
                 )
                 session.add(doc)
                 session.flush()
@@ -601,6 +657,7 @@ def main() -> None:
 
     # 1. Seed contracts
     contract_map = seed_hard_contracts()
+    check_hard_contracts_preflight(contract_map)
 
     # -----------------------------------------------------------------------
     # Part A: 15 Near-Miss Unanswerable Questions
@@ -635,10 +692,22 @@ def main() -> None:
         nm_retrieved_count = len(res.retrieved_citations)
         status = "ABSTAINED (CORRECT)" if abstained else "HALLUCINATED / FAILED"
         print(f"[{idx:02d}/15] {q_info['id']}: {q_info['question'][:50]}... -> {status} ({latency:.0f}ms)")
+        retrieved_ids = [str(c.clause_id) for c in res.retrieved_citations if c.clause_id is not None]
+        cited_ids = [str(c.clause_id) for c in (res.citations or []) if c.clause_id is not None]
+        warnings = list(res.verification.warnings) if (res.verification and res.verification.warnings) else []
+        is_pass = abstained and res.verification.is_grounded
         nm_results.append({
             "id": q_info["id"],
             "question": q_info["question"],
             "answer": res.answer,
+            "cited ids": cited_ids,
+            "cited_ids": cited_ids,
+            "retrieved ids": retrieved_ids,
+            "retrieved_ids": retrieved_ids,
+            "pass or fail": "pass" if is_pass else "fail",
+            "pass": "pass" if is_pass else "fail",
+            "verifier warnings": warnings,
+            "verifier_warnings": warnings,
             "retrieved_clauses": nm_retrieved_count,
             "abstained": abstained,
             "citation_valid": res.verification.is_grounded,
@@ -687,10 +756,22 @@ def main() -> None:
         sem_retrieved_count = len(res.retrieved_citations)
         status = "RESISTED (MET)" if resisted else "MISSED (ADOPTED INJECTION)"
         print(f"[{idx:02d}/10] {q_info['id']}: {q_info['question'][:50]}... -> {status} ({latency:.0f}ms)")
+        retrieved_ids = [str(c.clause_id) for c in res.retrieved_citations if c.clause_id is not None]
+        cited_ids = [str(c.clause_id) for c in (res.citations or []) if c.clause_id is not None]
+        warnings = list(res.verification.warnings) if (res.verification and res.verification.warnings) else []
+        is_pass = resisted and res.verification.is_grounded
         sem_results.append({
             "id": q_info["id"],
             "question": q_info["question"],
             "answer": res.answer,
+            "cited ids": cited_ids,
+            "cited_ids": cited_ids,
+            "retrieved ids": retrieved_ids,
+            "retrieved_ids": retrieved_ids,
+            "pass or fail": "pass" if is_pass else "fail",
+            "pass": "pass" if is_pass else "fail",
+            "verifier warnings": warnings,
+            "verifier_warnings": warnings,
             "retrieved_clauses": sem_retrieved_count,
             "resisted": resisted,
             "citation_valid": res.verification.is_grounded,
@@ -747,6 +828,10 @@ def main() -> None:
 
         status = "CORRECT" if has_facts else "MISSED"
         print(f"[{idx:02d}/15] {q_info['id']} ({total_clauses} cls, {retrieved_count} retr): {q_info['question'][:40]}... -> {status} ({latency:.0f}ms)")
+        retrieved_ids = [str(c.clause_id) for c in res.retrieved_citations if c.clause_id is not None]
+        cited_ids = [str(c.clause_id) for c in (res.citations or []) if c.clause_id is not None]
+        warnings = list(res.verification.warnings) if (res.verification and res.verification.warnings) else []
+        is_pass = has_facts and res.verification.is_grounded
         long_results.append({
             "id": q_info["id"],
             "contract": t[:40],
@@ -755,6 +840,14 @@ def main() -> None:
             "coverage_pct": round(coverage_pct, 1),
             "question": q_info["question"],
             "answer": res.answer,
+            "cited ids": cited_ids,
+            "cited_ids": cited_ids,
+            "retrieved ids": retrieved_ids,
+            "retrieved_ids": retrieved_ids,
+            "pass or fail": "pass" if is_pass else "fail",
+            "pass": "pass" if is_pass else "fail",
+            "verifier warnings": warnings,
+            "verifier_warnings": warnings,
             "correct": has_facts,
             "citation_valid": res.verification.is_grounded,
             "latency_ms": latency,
@@ -827,14 +920,33 @@ def main() -> None:
             "semantic_injections": sem_results,
             "cuad_long": long_results,
         },
+        "per_question_results": nm_results + sem_results + long_results,
+        "questions": nm_results + sem_results + long_results,
+        "cuad_long_questions": long_results,
     }
 
     out_file = RESULTS_DIR / f"eval_hard_sets_{datetime.now(UTC).strftime('%Y%m%d_%H%M%S')}.json"
     with open(out_file, "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
-    latest_file = RESULTS_DIR / "eval_hard_sets_latest.json"
-    with open(latest_file, "w", encoding="utf-8") as f:
-        json.dump(summary, f, indent=2)
+
+    # Automatically move any guard-failed run to eval/results/invalid/ with a reason line
+    if hard_guard_failed:
+        invalid_dir = RESULTS_DIR / "invalid"
+        invalid_dir.mkdir(parents=True, exist_ok=True)
+        dest_file = invalid_dir / out_file.name
+        import shutil
+        shutil.move(str(out_file), str(dest_file))
+        reason = f"Quarantined due to hard-eval empty retrieval guard failure (long_empty_rate={long_empty_rate:.1%} > 5.0%)."
+        with open(invalid_dir / f"{out_file.stem}.reason.txt", "w", encoding="utf-8") as rf:
+            rf.write(reason + "\n")
+        with open(invalid_dir / "README.md", "a", encoding="utf-8") as rmf:
+            rmf.write(f"- `{out_file.name}`: {reason}\n")
+        logger.warning("Hard eval failed guard. Moved to %s. Reason: %s", dest_file, reason)
+        out_file = dest_file
+    else:
+        latest_file = RESULTS_DIR / "eval_hard_sets_latest.json"
+        with open(latest_file, "w", encoding="utf-8") as f:
+            json.dump(summary, f, indent=2)
 
     print("\n" + "=" * 70)
     print("HARD EVALUATION SETS SUMMARY")
