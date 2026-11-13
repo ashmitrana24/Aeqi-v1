@@ -130,6 +130,7 @@ def test_eval_preflight_aborts_when_contract_has_zero_clauses() -> None:
     """Preflight check must raise RuntimeError and abort before any model call if any contract has 0 clauses."""
     import uuid
     from unittest.mock import MagicMock
+
     from clauseguard.ask.eval_answers import check_eval_contracts_preflight
 
     mock_session = MagicMock()
@@ -149,7 +150,8 @@ def test_reseeding_triggered_on_clause_hash_or_version_mismatch() -> None:
     """When a stored document's pdf_metadata hash or parser_version differs from current, it must re-seed."""
     import uuid
     from unittest.mock import MagicMock, patch
-    from clauseguard.ask.eval_answers import setup_evaluation_contracts, PARSER_VERSION
+
+    from clauseguard.ask.eval_answers import setup_evaluation_contracts
 
     mock_session = MagicMock()
     mock_user = MagicMock(id=uuid.uuid4())
