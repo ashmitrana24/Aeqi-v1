@@ -38,13 +38,13 @@ class BaseMailer(abc.ABC):
         cfg = get_settings()
         base = cfg.frontend_base_url.rstrip("/")
         link = f"{base}/verify-email?token={raw_token}"
-        subject = "ClauseGuard: Verify your email address"
+        subject = "Aeqi: Verify your email address"
         body = (
-            f"Welcome to ClauseGuard!\n\n"
+            f"Welcome to Aeqi!\n\n"
             f"Please verify your email address by visiting the link below:\n"
             f"{link}\n\n"
             f"This link will expire in 24 hours.\n"
-            f"If you did not register for ClauseGuard, please ignore this email."
+            f"If you did not register for Aeqi, please ignore this email."
         )
         self.send_mail(to_email, subject, body, link, raw_token)
 
@@ -52,10 +52,10 @@ class BaseMailer(abc.ABC):
         cfg = get_settings()
         base = cfg.frontend_base_url.rstrip("/")
         link = f"{base}/reset-password?token={raw_token}"
-        subject = "ClauseGuard: Reset your password"
+        subject = "Aeqi: Reset your password"
         body = (
             f"Hello,\n\n"
-            f"We received a request to reset your ClauseGuard password.\n"
+            f"We received a request to reset your Aeqi password.\n"
             f"Click the link below to set a new password:\n"
             f"{link}\n\n"
             f"This link will expire in 1 hour.\n"

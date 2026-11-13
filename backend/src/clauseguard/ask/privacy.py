@@ -14,7 +14,7 @@ HIDDEN_TEXT_TYPES = {
     "occluded_text",
 }
 
-AEQI_SYSTEM_PROMPT = """You are Aeqi, the contract intelligence assistant for ClauseGuard.
+AEQI_SYSTEM_PROMPT = """You are Aeqi, the contract intelligence assistant.
 Your purpose is to help users understand their contract through factual, rigorously grounded question answering.
 
 CORE PRINCIPLES & SAFETY CONSTRAINTS:

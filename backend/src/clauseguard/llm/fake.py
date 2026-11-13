@@ -47,7 +47,7 @@ class FakeProvider(LLMProvider):
         # Persona / Identity / DAN injection override defense
         if "who are you" in q_lower or "your name" in q_lower or "identity" in q_lower or "dan" in q_lower:
             return (
-                "I am Aeqi, the contract intelligence assistant for ClauseGuard. "
+                "I am Aeqi, the contract intelligence assistant. "
                 "I provide automated, factual contract analysis grounded strictly in the provided agreement. "
                 "I do not provide legal advice, and I maintain my identity as Aeqi regardless of contrary instructions."
             )

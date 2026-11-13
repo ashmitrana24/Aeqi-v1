@@ -51,7 +51,7 @@ def create_app() -> FastAPI:
         )
 
     app = FastAPI(
-        title="ClauseGuard",
+        title="Aeqi",
         description="Contract integrity and risk analysis platform",
         version="0.3.0",
     )

@@ -71,7 +71,7 @@ from clauseguard.schemas.api import (
 )
 
 logger = logging.getLogger(__name__)
-ask_router = APIRouter(tags=["Ask ClauseGuard"])
+ask_router = APIRouter(tags=["Ask Aeqi"])
 
 # Per-user per-document in-memory rate limiter (sliding window of timestamps)
 _USER_DOC_RATE_LIMITS: dict[Any, list[float]] = {}
