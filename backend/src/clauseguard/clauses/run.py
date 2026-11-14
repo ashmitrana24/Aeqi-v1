@@ -116,7 +116,7 @@ def analyze_clauses(clauses: list[Any]) -> dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="ClauseGuard Clause Classification CLI")
+    parser = argparse.ArgumentParser(description="Aeqi Clause Classification CLI")
     parser.add_argument("--input", "-i", type=Path, help="Path to input PDF or text file")
     parser.add_argument("--text", "-t", type=str, help="Direct input contract text")
     parser.add_argument("--output", "-o", type=Path, help="Path to write JSON output")

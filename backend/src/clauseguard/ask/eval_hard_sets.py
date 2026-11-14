@@ -642,7 +642,7 @@ def main() -> None:
         sys.stdout.reconfigure(line_buffering=True)
     except Exception:
         pass
-    parser = argparse.ArgumentParser(description="Evaluate Harder Evaluation Sets for ClauseGuard Ask")
+    parser = argparse.ArgumentParser(description="Evaluate Harder Evaluation Sets for Aeqi Ask")
     parser.add_argument("--provider", default="openai_compat", help="LLM Provider to use (default: openai_compat)")
     parser.add_argument("--generic-filter", action="store_true", default=True, dest="generic_filter", help="Enable generic legal word filtering")
     parser.add_argument("--no-generic-filter", action="store_false", dest="generic_filter", help="Disable generic legal word filtering")

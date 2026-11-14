@@ -409,7 +409,7 @@ def reprocess_document(
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 
-    parser = argparse.ArgumentParser(description="Reprocess stored ClauseGuard documents.")
+    parser = argparse.ArgumentParser(description="Reprocess stored Aeqi documents.")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--all", action="store_true", help="Reprocess all stored documents.")
     group.add_argument("--document", type=str, help="Specific document ID to reprocess.")
@@ -431,7 +431,7 @@ def main() -> None:
     cfg = get_settings()
     store = FileStore(cfg.storage_dir)
 
-    print("=== ClauseGuard Reprocessing CLI ===")
+    print("=== Aeqi Reprocessing CLI ===")
     print(f"Stages: {', '.join(sorted(stages))}")
 
     with get_session() as session:

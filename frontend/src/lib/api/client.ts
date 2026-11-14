@@ -65,7 +65,7 @@ function getCsrfFromCookie(): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
-export class ClauseGuardClient {
+export class AeqiClient {
   private baseUrl: string;
   private csrfToken: string | null = null;
   public onUnauthorized?: () => void;
@@ -416,9 +416,7 @@ export class ClauseGuardClient {
   }
 }
 
-export const api = new ClauseGuardClient();
-export const AeqiClient = ClauseGuardClient;
-export type AeqiClient = ClauseGuardClient;
+export const api = new AeqiClient();
 
 export * from "./ask";
 

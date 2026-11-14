@@ -654,7 +654,7 @@ def run_answer_eval(
     est_tokens = total_questions * 250  # ~250 tokens per interaction
 
     print("\n" + "=" * 70)
-    print("CLAUSEGUARD ASK: ANSWER EVALUATION PRE-FLIGHT CHECK" if not retrieval_only else "CLAUSEGUARD ASK: RETRIEVAL-ONLY EVALUATION")
+    print("AEQI ASK: ANSWER EVALUATION PRE-FLIGHT CHECK" if not retrieval_only else "AEQI ASK: RETRIEVAL-ONLY EVALUATION")
     print("=" * 70)
     print(f"Target Provider:       {model_info.provider}")
     print(f"Model ID:              {model_info.model}")
@@ -1137,7 +1137,7 @@ def run_answer_eval(
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
-    parser = argparse.ArgumentParser(description="Evaluate grounded answers for ClauseGuard Ask.")
+    parser = argparse.ArgumentParser(description="Evaluate grounded answers for Aeqi Ask.")
     parser.add_argument("--provider", choices=["openai_compat", "anthropic", "openai", "fake"], default=None)
     parser.add_argument("--yes", action="store_true", help="Confirm execution against commercial API")
     parser.add_argument("--rate-limit", type=int, default=20, help="Max requests per minute")

@@ -65,7 +65,7 @@ def claim_legacy_documents(email: str) -> int:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
     parser = argparse.ArgumentParser(
-        description="Claim ClauseGuard legacy documents for a registered user account."
+        description="Claim Aeqi legacy documents for a registered user account."
     )
     parser.add_argument(
         "--email",

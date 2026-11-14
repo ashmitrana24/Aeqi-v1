@@ -103,7 +103,7 @@ def run_bench(
         pdf_files = pdf_files[:max_docs]
 
     total_docs = len(pdf_files)
-    print("=== ClauseGuard Ingestion Benchmark ===")
+    print("=== Aeqi Ingestion Benchmark ===")
     print(f"Directory:    {pdf_dir}")
     print(f"Total PDFs:   {total_docs}")
     print(f"Concurrency:  {concurrency}")
@@ -169,7 +169,7 @@ def run_bench(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="ClauseGuard Ingestion Benchmark")
+    parser = argparse.ArgumentParser(description="Aeqi Ingestion Benchmark")
     parser.add_argument("--pdf-dir", type=Path, required=True, help="Directory containing PDF files")
     parser.add_argument("--api-url", type=str, default="http://localhost:8000", help="API base URL")
     parser.add_argument("--concurrency", type=int, default=5, help="Concurrent client upload workers")

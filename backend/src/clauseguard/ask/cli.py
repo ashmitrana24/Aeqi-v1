@@ -16,7 +16,7 @@ from clauseguard.llm import get_provider
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Ask ClauseGuard: Grounded QA over uploaded contracts.")
+    parser = argparse.ArgumentParser(description="Ask Aeqi: Grounded QA over uploaded contracts.")
     parser.add_argument("--document", required=True, help="Document UUID")
     parser.add_argument("question", help="Question to ask about the contract")
     parser.add_argument("--no-stream", action="store_true", help="Disable token streaming")

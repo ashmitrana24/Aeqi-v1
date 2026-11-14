@@ -165,7 +165,7 @@ def _cli_main() -> None:
     )
 
     parser = argparse.ArgumentParser(
-        description="ClauseGuard PDF Forensics CLI — analyze a PDF for structural tampering."
+        description="Aeqi PDF Forensics CLI — analyze a PDF for structural tampering."
     )
     parser.add_argument("pdf_path", help="Path to the PDF file to analyze")
     parser.add_argument(

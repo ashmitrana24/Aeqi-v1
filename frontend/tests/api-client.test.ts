@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { ClauseGuardClient, ApiError } from "@/lib/api/client";
+import { AeqiClient, ApiError } from "@/lib/api/client";
 
-describe("ClauseGuardClient", () => {
-  let client: ClauseGuardClient;
+describe("AeqiClient", () => {
+  let client: AeqiClient;
   const originalFetch = global.fetch;
 
   beforeEach(() => {
-    client = new ClauseGuardClient("http://localhost:8000");
+    client = new AeqiClient("http://localhost:8000");
   });
 
   afterEach(() => {

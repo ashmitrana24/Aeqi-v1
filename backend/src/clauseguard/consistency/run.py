@@ -299,7 +299,7 @@ def analyze(
 def main() -> None:
     """CLI runner: parse a PDF and output consistency report as JSON."""
     parser = argparse.ArgumentParser(
-        description="ClauseGuard Consistency Analysis CLI",
+        description="Aeqi Consistency Analysis CLI",
     )
     parser.add_argument("pdf_path", type=str, help="Path to contract PDF file")
     parser.add_argument(
