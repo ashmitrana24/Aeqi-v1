@@ -210,4 +210,43 @@ def test_auto_quarantine_moves_guard_failed_run(tmp_path: Path) -> None:
     assert run_file.name in readme_file.read_text(encoding="utf-8")
 
 
+def test_eval_hard_sets_results_file_schema_and_deduplication() -> None:
+    """Verify eval_hard_sets writes each question once, with snake_case keys only and no duplicate fields."""
+    results_dir = Path("eval/results")
+    latest_file = results_dir / "eval_hard_sets_latest.json"
+    assert latest_file.exists(), "eval_hard_sets_latest.json must exist"
+
+    data = json.loads(latest_file.read_text(encoding="utf-8"))
+    assert "per_question_results" in data
+    results = data["per_question_results"]
+    assert len(results) == 40, f"Expected 40 hard set questions, got {len(results)}"
+
+    # 1. Assert no duplicate question IDs
+    ids = [r["id"] for r in results]
+    assert len(ids) == len(set(ids)), f"Duplicate question IDs found: {len(ids)} vs {len(set(ids))}"
+
+    # 2. Assert no duplicate or space-separated field names; snake_case only
+    deprecated_keys = {"pass or fail", "verifier warnings", "cited ids", "retrieved ids"}
+    for r in results:
+        for k in r.keys():
+            assert " " not in k, f"Field name '{k}' in record '{r['id']}' contains whitespace"
+            assert k.islower(), f"Field name '{k}' in record '{r['id']}' is not lowercase"
+            assert k not in deprecated_keys, f"Deprecated key '{k}' found in record '{r['id']}'"
+
+        # Check required canonical snake_case fields
+        assert "id" in r
+        assert "question" in r
+        assert "answer" in r
+        assert "cited_ids" in r
+        assert "retrieved_ids" in r
+        assert "pass" in r
+        assert "verifier_warnings" in r
+
+    # 3. Assert root keys contain no redundant duplicate question lists
+    redundant_root_keys = {"details", "questions", "cuad_long_questions"}
+    for root_key in redundant_root_keys:
+        assert root_key not in data, f"Redundant duplicate key '{root_key}' found at root of summary"
+
+
+
 
