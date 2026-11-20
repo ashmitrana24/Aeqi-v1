@@ -1,0 +1,98 @@
+"""Text normalisation for contract comparison.
+
+Normalisation rules:
+1. NFKC Unicode canonical decomposition and composition.
+2. Replace non-breaking spaces (U+00A0, U+202F) with ASCII space.
+3. Replace non-breaking hyphen (U+2011) and unicode hyphens with ASCII '-'.
+4. Convert smart/curly quotes (single and double) to ASCII straight quotes.
+5. De-hyphenate line-break hyphens connecting split words.
+6. Collapse contiguous whitespace to a single space, trim.
+7. Lowercase for case-insensitive equality and alignment.
+
+Pure formatting differences must produce ZERO changes.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+
+# Unicode hyphen and dash variants to standard ASCII hyphen
+_HYPHEN_MAP = {
+    "\u2010": "-",  # Hyphen
+    "\u2011": "-",  # Non-breaking hyphen
+    "\u2012": "-",  # Figure dash
+    "\u2013": "-",  # En dash
+    "\u2014": "-",  # Em dash
+    "\u2015": "-",  # Horizontal bar
+    "\u2212": "-",  # Minus sign
+}
+
+# Smart / curly quote mappings to ASCII straight quotes
+_QUOTE_MAP = {
+    "\u2018": "'",  # Left single quote
+    "\u2019": "'",  # Right single quote
+    "\u201a": "'",  # Single low-9 quote
+    "\u201b": "'",  # Single high-reversed-9 quote
+    "\u2032": "'",  # Prime
+    "\u2035": "'",  # Reversed prime
+    "\u201c": '"',  # Left double quote
+    "\u201d": '"',  # Right double quote
+    "\u201e": '"',  # Double low-9 quote
+    "\u201f": '"',  # Double high-reversed-9 quote
+    "\u00ab": '"',  # Left-pointing double angle quotation mark
+    "\u00bb": '"',  # Right-pointing double angle quotation mark
+    "\u2033": '"',  # Double prime
+    "\u2036": '"',  # Reversed double prime
+}
+
+_LINEBREAK_HYPHEN_RE = re.compile(r"(\b\w+)-\s*\r?\n\s*(\w+\b)")
+_WHITESPACE_RE = re.compile(r"\s+")
+
+
+def normalize_for_compare(text: str) -> str:
+    """Normalise text strictly for comparison and equality checking.
+
+    Returns lowercased, canonicalised text with collapsed whitespace and
+    normalised quotes/hyphens. Pure formatting differences produce identical output.
+    """
+    if not text:
+        return ""
+
+    # 1. NFKC decomposition/composition
+    t = unicodedata.normalize("NFKC", text)
+
+    # 2. Spaces: non-breaking space (U+00A0), narrow no-break space (U+202F) -> ' '
+    t = t.replace("\u00a0", " ").replace("\u202f", " ")
+
+    # 3. Hyphens
+    for uni_h, ascii_h in _HYPHEN_MAP.items():
+        t = t.replace(uni_h, ascii_h)
+
+    # 4. Quotes
+    for uni_q, ascii_q in _QUOTE_MAP.items():
+        t = t.replace(uni_q, ascii_q)
+
+    # 5. De-hyphenate line-break hyphens
+    t = _LINEBREAK_HYPHEN_RE.sub(r"\1\2", t)
+
+    # 6. Collapse whitespace and trim
+    t = _WHITESPACE_RE.sub(" ", t).strip()
+
+    # 7. Case-insensitive
+    return t.lower()
+
+
+def normalize_for_display(text: str) -> str:
+    """Normalise text for visual diff display preserving case and word boundaries."""
+    if not text:
+        return ""
+
+    t = unicodedata.normalize("NFKC", text)
+    t = t.replace("\u00a0", " ").replace("\u202f", " ")
+    for uni_h, ascii_h in _HYPHEN_MAP.items():
+        t = t.replace(uni_h, ascii_h)
+    for uni_q, ascii_q in _QUOTE_MAP.items():
+        t = t.replace(uni_q, ascii_q)
+    t = _LINEBREAK_HYPHEN_RE.sub(r"\1\2", t)
+    return _WHITESPACE_RE.sub(" ", t).strip()

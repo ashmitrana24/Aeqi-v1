@@ -18,6 +18,7 @@ datagen/data/
 storage/
 scratch/
 *.pdf
+!backend/tests/fixtures/compare/*.pdf
 
 # IDE / OS
 .vscode/
