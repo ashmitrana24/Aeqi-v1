@@ -300,3 +300,29 @@ def test_unverified_user_cannot_compare() -> None:
     fake_id = str(uuid.uuid4())
     res = client.post("/api/comparisons", json={"doc_a_id": fake_id, "doc_b_id": fake_id})
     assert res.status_code == 403
+
+
+@pytest.mark.integration
+def test_compare_summary_endpoint() -> None:
+    """POST /api/comparisons/{id}/summary returns grounded summary or deterministic fallback."""
+    uid, client = _create_user_client(f"sum_user_{uuid.uuid4().hex[:6]}@example.com")
+
+    with get_session() as session:
+        doc_1 = _create_test_document(session, uid, "doc1.pdf", [
+            {"clause_id": "1", "heading": "Term", "text": "This agreement lasts for thirty (30) days."}
+        ])
+        doc_2 = _create_test_document(session, uid, "doc2.pdf", [
+            {"clause_id": "1", "heading": "Term", "text": "This agreement lasts for fifteen (15) days."}
+        ])
+        d1_id, d2_id = str(doc_1.id), str(doc_2.id)
+
+    res_comp = client.post("/api/comparisons", json={"doc_a_id": d1_id, "doc_b_id": d2_id})
+    assert res_comp.status_code == 200
+    comp_id = res_comp.json()["id"]
+
+    res_sum = client.post(f"/api/comparisons/{comp_id}/summary", json={"consent_granted": True})
+    assert res_sum.status_code == 200
+    data = res_sum.json()
+    assert "summary" in data
+    assert len(data["summary"]) > 0
+    assert data["verified"] is True

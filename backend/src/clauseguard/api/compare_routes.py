@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from clauseguard.api.deps import get_cfg, get_db
 from clauseguard.auth.deps import get_verified_user
 from clauseguard.compare import ALGORITHM_VERSION, compare_documents
+from clauseguard.compare.summary import explain_changes
 from clauseguard.config import Settings
 from clauseguard.db.models import (
     Clause,
@@ -37,6 +38,8 @@ from clauseguard.schemas.compare import (
     ComparisonDetailResponse,
     ComparisonSummaryItem,
     CreateComparisonRequest,
+    ExplainSummaryRequest,
+    ExplainSummaryResponse,
     PaginatedComparisonsResponse,
 )
 
@@ -344,3 +347,55 @@ def delete_comparison(
     db.delete(comp)
     db.commit()
     return Response(status_code=204)
+
+
+# ---------------------------------------------------------------------------
+# POST /api/comparisons/{id}/summary & /v1/comparisons/{id}/summary
+# ---------------------------------------------------------------------------
+
+
+@compare_router.post(
+    "/api/comparisons/{comparison_id}/summary",
+    response_model=ExplainSummaryResponse,
+)
+@compare_router.post(
+    "/v1/comparisons/{comparison_id}/summary",
+    response_model=ExplainSummaryResponse,
+    include_in_schema=False,
+)
+def explain_comparison_summary(
+    comparison_id: uuid.UUID,
+    req: ExplainSummaryRequest,
+    db: Session = Depends(get_db),
+    cfg: Settings = Depends(get_cfg),
+    current_user: User = Depends(get_verified_user),
+) -> ExplainSummaryResponse:
+    """Generate or retrieve a grounded, neutral summary of material changes."""
+    check_compare_rate_limit(current_user.id)
+
+    comp = db.execute(
+        select(Comparison).where(
+            Comparison.id == comparison_id,
+            Comparison.user_id == current_user.id,
+        )
+    ).scalar_one_or_none()
+
+    if not comp:
+        raise HTTPException(status_code=404, detail="Comparison not found")
+
+    res = comp.result or {}
+    material_changes = res.get("material_changes", [])
+
+    summary_result = explain_changes(
+        material_changes=material_changes,
+        cfg=cfg,
+        consent_granted=req.consent_granted,
+    )
+
+    # Persist summary if verified
+    if summary_result.get("verified") and not summary_result.get("requires_consent"):
+        comp.summary = summary_result
+        db.commit()
+
+    return ExplainSummaryResponse(**summary_result)
+
