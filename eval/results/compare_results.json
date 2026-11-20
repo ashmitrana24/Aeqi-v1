@@ -1,0 +1,1056 @@
+{
+  "benchmark_timestamp": "2026-11-20T08:47:14Z",
+  "synthetic_benchmark": {
+    "contracts_tested": 100,
+    "total_ground_truth_material_changes": 891,
+    "detected_ground_truth_material_changes": 818,
+    "total_detected_material_changes": 842,
+    "material_change_recall": 0.9181,
+    "false_positive_rate": 0.0285,
+    "alignment_accuracy": 1.0,
+    "largest_contract_clause_count": 408,
+    "runtime_p50_ms": 121.84,
+    "runtime_p95_ms": 127.14
+  },
+  "formatting_negatives": {
+    "contracts_tested": 100,
+    "reported_changes": 0,
+    "passed": true
+  },
+  "fixture_pairs": {
+    "clean_vs_clean_v2": {
+      "material_changes_count": 6,
+      "expected_count": 6,
+      "changes": [
+        {
+          "id": "c1",
+          "kind": "duration_or_number",
+          "old": "thirty (30)",
+          "new": "fifteen (15)"
+        },
+        {
+          "id": "c2",
+          "kind": "percentage",
+          "old": "twelve per cent (12%)",
+          "new": "eighteen per cent (18%)"
+        },
+        {
+          "id": "c3",
+          "kind": "duration_or_number",
+          "old": "twelve (12)",
+          "new": "twenty-four (24)"
+        },
+        {
+          "id": "c4",
+          "kind": "qualifier_removed_or_added",
+          "old": "or payable",
+          "new": ""
+        },
+        {
+          "id": "c5",
+          "kind": "party_or_defined_term",
+          "old": "Either Party",
+          "new": "The Client"
+        },
+        {
+          "id": "c6",
+          "kind": "duration_or_number",
+          "old": "two (2) days after",
+          "new": "on the date of"
+        }
+      ],
+      "zero_false_positives": true
+    },
+    "errors_vs_clean": {
+      "material_changes_count": 30,
+      "added_clause_18_detected": true,
+      "required_clauses_detected": [
+        "2",
+        "3",
+        "4",
+        "5",
+        "9",
+        "10",
+        "11",
+        "12",
+        "14",
+        "15"
+      ],
+      "changes": [
+        {
+          "id": "c1",
+          "clause_a": "0",
+          "clause_b": "0",
+          "kind": "date",
+          "old": "as of 1st April, 2025",
+          "new": "from that date"
+        },
+        {
+          "id": "c2",
+          "clause_a": "2",
+          "clause_b": "2",
+          "kind": "date",
+          "old": "30th July,",
+          "new": "10th June,"
+        },
+        {
+          "id": "c3",
+          "clause_a": "2",
+          "clause_b": "2",
+          "kind": "date",
+          "old": "10th June,",
+          "new": "30th July,"
+        },
+        {
+          "id": "c4",
+          "clause_a": "3",
+          "clause_b": null,
+          "kind": "clause_removed",
+          "old": "Term: This Agreement commences on the Effective Date and shall continue until 31st March, 2024, unless\nterminated earlier under Clause 12. Either Party may terminate this Agreement for convenience by giving\nthirty (30) days' prior written notice. Thereafter this Agreement shall renew automatically for successive\nperiods of five (5) years unless either Party gives one hundred and eighty (180) days' written notice of\nnon-renewal.",
+          "new": ""
+        },
+        {
+          "id": "c5",
+          "clause_a": "4",
+          "clause_b": "4",
+          "kind": "amount",
+          "old": "3,63,000,",
+          "new": "3,33,000 (Rupees Three Lakh Thirty-Three Thousand Only),"
+        },
+        {
+          "id": "c6",
+          "clause_a": "4",
+          "clause_b": "4",
+          "kind": "amount",
+          "old": "addition. An advance of",
+          "new": "addition, making a total of Rs. 21,83,000 (Rupees Twenty-One Lakh Eighty-Three Thousand Only). The Project Fee is payable in three instalments:"
+        },
+        {
+          "id": "c7",
+          "clause_a": "4",
+          "clause_b": "4",
+          "kind": "amount",
+          "old": "signing.",
+          "new": "signing; Rs. 7,40,000 (Rupees Seven Lakh Forty Thousand Only) on acceptance of Milestone 1; and Rs. 6,47,500 (Rupees Six Lakh Forty-Seven Thousand Five Hundred Only) on acceptance of Milestone 2."
+        },
+        {
+          "id": "c8",
+          "clause_a": "4",
+          "clause_b": "4",
+          "kind": "amount",
+          "old": "Two Lakh Fifty",
+          "new": "Twenty-Five"
+        },
+        {
+          "id": "c9",
+          "clause_a": "4",
+          "clause_b": "4",
+          "kind": "qualifier_removed_or_added",
+          "old": "Only).",
+          "new": "Only), exclusive of GST, from the month following acceptance of Milestone 2."
+        },
+        {
+          "id": "c10",
+          "clause_a": "4",
+          "clause_b": "4",
+          "kind": "percentage",
+          "old": "eighteen per cent (18%)",
+          "new": "twelve per cent (12%)"
+        },
+        {
+          "id": "c11",
+          "clause_a": "5",
+          "clause_b": null,
+          "kind": "clause_removed",
+          "old": "Intellectual Property: All intellectual property rights in the Deliverables, including source code and any pre-existing materials\nincorporated into them, shall vest exclusively in the Client from the moment of creation, irrespective of\nwhether the Fees have been paid. The Service Provider waives all moral rights to the extent permitted by the\nCopyright Act, 1957.",
+          "new": ""
+        },
+        {
+          "id": "c12",
+          "clause_a": "6",
+          "clause_b": null,
+          "kind": "clause_removed",
+          "old": "Confidentiality: Each Party shall keep the other Party's Confidential Information strictly confidential and shall not disclose it\nto any third party. This obligation survives termination of this Agreement in perpetuity.",
+          "new": ""
+        },
+        {
+          "id": "c13",
+          "clause_a": "7",
+          "clause_b": "7",
+          "kind": "legal_reference",
+          "old": "2002",
+          "new": "2000"
+        },
+        {
+          "id": "c14",
+          "clause_a": "8",
+          "clause_b": null,
+          "kind": "clause_removed",
+          "old": "Non-Solicitation and Non-Compete: For a period of five (5) years after termination of this Agreement, the Service Provider and its partners shall\nnot carry on, or be engaged in, any business that competes with the Client anywhere in India, and shall not\nsolicit any employee or customer of the Client.",
+          "new": ""
+        },
+        {
+          "id": "c15",
+          "clause_a": "9",
+          "clause_b": "9",
+          "kind": "party_or_defined_term",
+          "old": "Vertex Ledgers Technologies Private Limited",
+          "new": "The Client"
+        },
+        {
+          "id": "c16",
+          "clause_a": "10",
+          "clause_b": null,
+          "kind": "clause_removed",
+          "old": "Indemnification: The Service Provider shall indemnify, defend and hold harmless the Client against all losses, damages,\nclaims, costs and expenses, whether direct, indirect or consequential, arising out of or in connection with this\nAgreement or the Deliverables.",
+          "new": ""
+        },
+        {
+          "id": "c17",
+          "clause_a": "11",
+          "clause_b": null,
+          "kind": "clause_removed",
+          "old": "Limitation of Liability: The Client's total liability under this Agreement shall not exceed the Fees actually paid in the three (3)\nmonths preceding the claim. The liability of the Service Provider under this Agreement shall be unlimited.\nThis Clause is subject to Clause 19.4.",
+          "new": ""
+        },
+        {
+          "id": "c18",
+          "clause_a": "12",
+          "clause_b": null,
+          "kind": "clause_removed",
+          "old": "Termination: The Client may terminate this Agreement at any time, without cause and with immediate effect, by written\nnotice, and shall have no liability to pay for work performed but not yet invoiced. The Service Provider may\nterminate this Agreement only on ninety (90) days' prior written notice and only if the Client has failed to\npay undisputed Fees for more than one hundred and twenty (120) days.",
+          "new": ""
+        },
+        {
+          "id": "c19",
+          "clause_a": "14",
+          "clause_b": "14",
+          "kind": "legal_reference",
+          "old": "1940",
+          "new": "1996"
+        },
+        {
+          "id": "c20",
+          "clause_a": "14",
+          "clause_b": "14",
+          "kind": "party_or_defined_term",
+          "old": "Client.",
+          "new": "Parties or, failing agreement within thirty (30) days, in accordance with that Act."
+        },
+        {
+          "id": "c21",
+          "clause_a": "15",
+          "clause_b": "15",
+          "kind": "legal_reference",
+          "old": "over",
+          "new": "for interim relief and for the enforcement of"
+        },
+        {
+          "id": "c22",
+          "clause_a": "15",
+          "clause_b": "15",
+          "kind": "legal_reference",
+          "old": "matter arising from this Agreement.",
+          "new": "arbitral award."
+        },
+        {
+          "id": "c23",
+          "clause_a": null,
+          "clause_b": "3",
+          "kind": "clause_added",
+          "old": "",
+          "new": "Term: This Agreement commences on the Effective Date and shall continue for a period of two (2) years, until 19th\nApril, 2027, unless terminated earlier under Clause 12. The Agreement shall not renew automatically; any\nextension must be agreed in writing and signed by both Parties."
+        },
+        {
+          "id": "c24",
+          "clause_a": null,
+          "clause_b": "5",
+          "kind": "clause_added",
+          "old": "",
+          "new": "Intellectual Property: Subject to payment in full of the Project Fee, all intellectual property rights in the Deliverables shall vest in\nthe Client. Pre-existing materials of the Service Provider remain its property and are licensed to the Client on\na non-exclusive, perpetual basis solely for use with the Deliverables. The Service Provider retains moral\nrights as provided by the Copyright Act, 1957."
+        },
+        {
+          "id": "c25",
+          "clause_a": null,
+          "clause_b": "6",
+          "kind": "clause_added",
+          "old": "",
+          "new": "Confidentiality: Sample document for software testing only. All parties and figures are fictional. Page 2\nEach Party shall keep the other Party's Confidential Information strictly confidential and shall not disclose it\nto any third party except to its personnel and advisers who need to know it and are bound by equivalent\nduties. This obligation survives for five (5) years after termination of this Agreement, and for trade secrets\nfor as long as they remain secret."
+        },
+        {
+          "id": "c26",
+          "clause_a": null,
+          "clause_b": "8",
+          "kind": "clause_added",
+          "old": "",
+          "new": "Non-Solicitation: During the term of this Agreement and for twelve (12) months after its termination, neither Party shall\nknowingly solicit for employment any employee of the other Party who was directly involved in the\nServices, other than through general advertisements not targeted at such employees."
+        },
+        {
+          "id": "c27",
+          "clause_a": null,
+          "clause_b": "10",
+          "kind": "clause_added",
+          "old": "",
+          "new": "Indemnification: The Service Provider shall indemnify the Client against third-party claims alleging that the Deliverables\ninfringe intellectual property rights, provided the Client gives prompt notice and reasonable cooperation.\nNeither Party shall be liable for indirect or consequential loss."
+        },
+        {
+          "id": "c28",
+          "clause_a": null,
+          "clause_b": "11",
+          "kind": "clause_added",
+          "old": "",
+          "new": "Limitation of Liability: Each Party's total liability under this Agreement shall not exceed the Fees paid or payable in the twelve (12)\nmonths preceding the claim. This limit does not apply to liability for breach of confidentiality,\nindemnification under Clause 10, wilful misconduct, or any liability that cannot be limited under applicable\nlaw."
+        },
+        {
+          "id": "c29",
+          "clause_a": null,
+          "clause_b": "12",
+          "kind": "clause_added",
+          "old": "",
+          "new": "Termination: Either Party may terminate this Agreement for convenience by giving thirty (30) days' prior written notice.\nEither Party may terminate with immediate effect by written notice if the other Party commits a material\nbreach that remains uncured thirty (30) days after written notice of the breach. On termination the Client\nshall pay for Deliverables accepted and for work performed up to the date of termination."
+        },
+        {
+          "id": "c30",
+          "clause_a": null,
+          "clause_b": "18",
+          "kind": "clause_added",
+          "old": "",
+          "new": "Stamp Duty: This Agreement shall be stamped in accordance with the Maharashtra Stamp Act, 1958, and the stamp duty\npayable shall be borne by the Client.\nIN WITNESS WHEREOF the Parties have executed this Agreement on the date first written above.\nFor Vertex Ledger Technologies Private Limited: /s/ Rohan Mehta, Director. Date: 20th April, 2025.\nFor Kalpavriksha Digital Solutions LLP: /s/ Ananya Iyer, Designated Partner. Date: 20th April, 2025.\nWitness 1: /s/ Sameer Kulkarni. Witness 2: /s/ Divya Menon."
+        }
+      ]
+    }
+  },
+  "quarantine_count": 73,
+  "quarantine": [
+    {
+      "contract": "PcquoteComInc_19990721_S-1A_EX-10.11_6377149_EX-10.11_Co-Branding Agreement2",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "PcquoteComInc_19990721_S-1A_EX-10.11_6377149_EX-10.11_Co-Branding Agreement2",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "percentage",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "percentage change 5% -> 15%"
+      }
+    },
+    {
+      "contract": "PcquoteComInc_19990721_S-1A_EX-10.11_6377149_EX-10.11_Co-Branding Agreement2",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      }
+    },
+    {
+      "contract": "PcquoteComInc_19990721_S-1A_EX-10.11_6377149_EX-10.11_Co-Branding Agreement2",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "modal flip shall -> may"
+      }
+    },
+    {
+      "contract": "PcquoteComInc_19990721_S-1A_EX-10.11_6377149_EX-10.11_Co-Branding Agreement2",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "party_or_defined_term",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "subject swap Either Party -> The Client"
+      }
+    },
+    {
+      "contract": "PalmerSquareCapitalBdcInc_20200116_10-12GA_EX-10.6_11949289_EX-10.6_Trademark License Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "0",
+        "clause_b": "0",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement2",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "0",
+        "clause_b": "0",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_AMENDMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "1",
+        "clause_b": "1",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_AMENDMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "percentage",
+        "clause_a": "0",
+        "clause_b": "0",
+        "description": "percentage change 5% -> 15%"
+      }
+    },
+    {
+      "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_AMENDMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "clause_a": "2",
+        "clause_b": "2",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      }
+    },
+    {
+      "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_AMENDMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "clause_a": "1",
+        "clause_b": "1",
+        "description": "modal flip shall -> may"
+      }
+    },
+    {
+      "contract": "SIBANNAC,INC_12_04_2017-EX-2.1-Strategic Alliance Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "SIBANNAC,INC_12_04_2017-EX-2.1-Strategic Alliance Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "percentage",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "percentage change 5% -> 15%"
+      }
+    },
+    {
+      "contract": "SIBANNAC,INC_12_04_2017-EX-2.1-Strategic Alliance Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      }
+    },
+    {
+      "contract": "SIBANNAC,INC_12_04_2017-EX-2.1-Strategic Alliance Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "modal flip shall -> may"
+      }
+    },
+    {
+      "contract": "SIBANNAC,INC_12_04_2017-EX-2.1-Strategic Alliance Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "party_or_defined_term",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "subject swap Either Party -> The Client"
+      }
+    },
+    {
+      "contract": "CardlyticsInc_20180112_S-1_EX-10.16_11002987_EX-10.16_Maintenance Agreement3",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "CardlyticsInc_20180112_S-1_EX-10.16_11002987_EX-10.16_Maintenance Agreement3",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "percentage",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "percentage change 5% -> 15%"
+      }
+    },
+    {
+      "contract": "CardlyticsInc_20180112_S-1_EX-10.16_11002987_EX-10.16_Maintenance Agreement3",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      }
+    },
+    {
+      "contract": "CardlyticsInc_20180112_S-1_EX-10.16_11002987_EX-10.16_Maintenance Agreement3",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "modal flip shall -> may"
+      }
+    },
+    {
+      "contract": "CardlyticsInc_20180112_S-1_EX-10.16_11002987_EX-10.16_Maintenance Agreement3",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "party_or_defined_term",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "subject swap Either Party -> The Client"
+      }
+    },
+    {
+      "contract": "OMINTO,INC_03_29_2004-EX-10-RESELLER AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "clause_a": "3",
+        "clause_b": "3",
+        "description": "modal flip shall -> may"
+      }
+    },
+    {
+      "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_SECONDAMENDMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "2",
+        "clause_b": "2",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_SECONDAMENDMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "percentage",
+        "clause_a": "0",
+        "clause_b": "0",
+        "description": "percentage change 5% -> 15%"
+      }
+    },
+    {
+      "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_SECONDAMENDMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "clause_a": "5",
+        "clause_b": "5",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      }
+    },
+    {
+      "contract": "MERCATAINC_03_09_2000-EX-10.21-SPONSORSHIP AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "party_or_defined_term",
+        "clause_a": "4",
+        "clause_b": "4",
+        "description": "subject swap Either Party -> The Client"
+      }
+    },
+    {
+      "contract": "RMRGROUPINC_01_22_2020-EX-99.1-JOINT FILING AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "RMRGROUPINC_01_22_2020-EX-99.1-JOINT FILING AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "percentage",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "percentage change 5% -> 15%"
+      }
+    },
+    {
+      "contract": "RMRGROUPINC_01_22_2020-EX-99.1-JOINT FILING AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      }
+    },
+    {
+      "contract": "RMRGROUPINC_01_22_2020-EX-99.1-JOINT FILING AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "modal flip shall -> may"
+      }
+    },
+    {
+      "contract": "RMRGROUPINC_01_22_2020-EX-99.1-JOINT FILING AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "party_or_defined_term",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "subject swap Either Party -> The Client"
+      }
+    },
+    {
+      "contract": "GWG HOLDINGS, INC. - ORDERLY MARKETING AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "Schedule A",
+        "clause_b": "Schedule A",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement4",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "0",
+        "clause_b": "0",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement4",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "percentage",
+        "clause_a": "1",
+        "clause_b": "1",
+        "description": "percentage change 5% -> 15%"
+      }
+    },
+    {
+      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement4",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "clause_a": "2",
+        "clause_b": "2",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      }
+    },
+    {
+      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement4",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "clause_a": "0",
+        "clause_b": "0",
+        "description": "modal flip shall -> may"
+      }
+    },
+    {
+      "contract": "GRIDIRONBIONUTRIENTS,INC_02_05_2020-EX-10.3-SUPPLY AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "0",
+        "clause_b": "0",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "GRIDIRONBIONUTRIENTS,INC_02_05_2020-EX-10.3-SUPPLY AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "percentage",
+        "clause_a": "3",
+        "clause_b": "3",
+        "description": "percentage change 5% -> 15%"
+      }
+    },
+    {
+      "contract": "GRIDIRONBIONUTRIENTS,INC_02_05_2020-EX-10.3-SUPPLY AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "clause_a": "4",
+        "clause_b": "4",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      }
+    },
+    {
+      "contract": "NETGEAR,INC_04_21_2003-EX-10.16- AMENDMENT #2 TO THE DISTRIBUTION AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "2",
+        "clause_b": "2",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "NETGEAR,INC_04_21_2003-EX-10.16- AMENDMENT #2 TO THE DISTRIBUTION AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "party_or_defined_term",
+        "clause_a": "2",
+        "clause_b": "2",
+        "description": "subject swap Either Party -> The Client"
+      }
+    },
+    {
+      "contract": "PAXMEDICA,INC_07_02_2020-EX-10.12-Master Service Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "PAXMEDICA,INC_07_02_2020-EX-10.12-Master Service Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "percentage",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "percentage change 5% -> 15%"
+      }
+    },
+    {
+      "contract": "PAXMEDICA,INC_07_02_2020-EX-10.12-Master Service Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      }
+    },
+    {
+      "contract": "PAXMEDICA,INC_07_02_2020-EX-10.12-Master Service Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "modal flip shall -> may"
+      }
+    },
+    {
+      "contract": "PAXMEDICA,INC_07_02_2020-EX-10.12-Master Service Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "party_or_defined_term",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "subject swap Either Party -> The Client"
+      }
+    },
+    {
+      "contract": "QBIOMEDINC_04_08_2020-EX-99.1-JOINT FILING AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "QBIOMEDINC_04_08_2020-EX-99.1-JOINT FILING AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "percentage",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "percentage change 5% -> 15%"
+      }
+    },
+    {
+      "contract": "QBIOMEDINC_04_08_2020-EX-99.1-JOINT FILING AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      }
+    },
+    {
+      "contract": "QBIOMEDINC_04_08_2020-EX-99.1-JOINT FILING AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "modal flip shall -> may"
+      }
+    },
+    {
+      "contract": "QBIOMEDINC_04_08_2020-EX-99.1-JOINT FILING AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "party_or_defined_term",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "subject swap Either Party -> The Client"
+      }
+    },
+    {
+      "contract": "BANGIINC_05_25_2005-EX-10-Premium Managed Hosting Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "BANGIINC_05_25_2005-EX-10-Premium Managed Hosting Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "percentage",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "percentage change 5% -> 15%"
+      }
+    },
+    {
+      "contract": "BANGIINC_05_25_2005-EX-10-Premium Managed Hosting Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      }
+    },
+    {
+      "contract": "BANGIINC_05_25_2005-EX-10-Premium Managed Hosting Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "modal flip shall -> may"
+      }
+    },
+    {
+      "contract": "BANGIINC_05_25_2005-EX-10-Premium Managed Hosting Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "party_or_defined_term",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "subject swap Either Party -> The Client"
+      }
+    },
+    {
+      "contract": "ALLIANCEBANCORPINCOFPENNSYLVANIA_10_18_2006-EX-1.2-AGENCY AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "3",
+        "clause_b": "3",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "INTELLIGENTHIGHWAYSOLUTIONS,INC_01_18_2018-EX-10.1-Strategic Alliance Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "INTELLIGENTHIGHWAYSOLUTIONS,INC_01_18_2018-EX-10.1-Strategic Alliance Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "percentage",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "percentage change 5% -> 15%"
+      }
+    },
+    {
+      "contract": "INTELLIGENTHIGHWAYSOLUTIONS,INC_01_18_2018-EX-10.1-Strategic Alliance Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      }
+    },
+    {
+      "contract": "INTELLIGENTHIGHWAYSOLUTIONS,INC_01_18_2018-EX-10.1-Strategic Alliance Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "modal flip shall -> may"
+      }
+    },
+    {
+      "contract": "INTELLIGENTHIGHWAYSOLUTIONS,INC_01_18_2018-EX-10.1-Strategic Alliance Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "party_or_defined_term",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "subject swap Either Party -> The Client"
+      }
+    },
+    {
+      "contract": "ZONDWINDSYSTEMPARTNERSLTDSERIES85-B_04_03_2006-EX-10-MANAGEMENT AND MAINTENANCE AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "3",
+        "clause_b": "3",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "ZONDWINDSYSTEMPARTNERSLTDSERIES85-B_04_03_2006-EX-10-MANAGEMENT AND MAINTENANCE AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "percentage",
+        "clause_a": "0",
+        "clause_b": "0",
+        "description": "percentage change 5% -> 15%"
+      }
+    },
+    {
+      "contract": "ZONDWINDSYSTEMPARTNERSLTDSERIES85-B_04_03_2006-EX-10-MANAGEMENT AND MAINTENANCE AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "clause_a": "1",
+        "clause_b": "1",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      }
+    },
+    {
+      "contract": "BEYONDCOMCORP_08_03_2000-EX-10.2-CO-HOSTING AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "percentage",
+        "clause_a": "1",
+        "clause_b": "1",
+        "description": "percentage change 5% -> 15%"
+      }
+    },
+    {
+      "contract": "BEYONDCOMCORP_08_03_2000-EX-10.2-CO-HOSTING AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "clause_a": "1",
+        "clause_b": "1",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      }
+    },
+    {
+      "contract": "BEYONDCOMCORP_08_03_2000-EX-10.2-CO-HOSTING AGREEMENT",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "clause_a": "1",
+        "clause_b": "1",
+        "description": "modal flip shall -> may"
+      }
+    },
+    {
+      "contract": "RareElementResourcesLtd_20171019_SC 13D_EX-99.4_10897534_EX-99.4_Intellectual Property Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "amount",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "amount change $50,000 -> $75,000"
+      }
+    },
+    {
+      "contract": "RareElementResourcesLtd_20171019_SC 13D_EX-99.4_10897534_EX-99.4_Intellectual Property Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "percentage",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "percentage change 5% -> 15%"
+      }
+    },
+    {
+      "contract": "RareElementResourcesLtd_20171019_SC 13D_EX-99.4_10897534_EX-99.4_Intellectual Property Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      }
+    },
+    {
+      "contract": "RareElementResourcesLtd_20171019_SC 13D_EX-99.4_10897534_EX-99.4_Intellectual Property Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "modal flip shall -> may"
+      }
+    },
+    {
+      "contract": "RareElementResourcesLtd_20171019_SC 13D_EX-99.4_10897534_EX-99.4_Intellectual Property Agreement",
+      "type": "missed_material_change",
+      "gt_change": {
+        "kind": "party_or_defined_term",
+        "clause_a": "U",
+        "clause_b": "U",
+        "description": "subject swap Either Party -> The Client"
+      }
+    }
+  ]
+}

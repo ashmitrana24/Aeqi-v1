@@ -88,16 +88,21 @@ def align_clauses(
     matched_b: dict[int, int] = {}  # idx_b -> idx_a
     match_sims: dict[tuple[int, int], float] = {}
 
-    # Step a: same clause number AND text similarity >= 0.6
+    # Step a: same clause number AND text similarity >= 0.6 (one-to-one, greedy by descending similarity)
+    step_a_candidates: list[tuple[float, int, int]] = []
     for ia, ca in enumerate(clauses_a):
         for ib, cb in enumerate(clauses_b):
             if ca.clause_id == cb.clause_id and ca.clause_id not in ("0", "U"):
                 sim = calculate_similarity(norm_a[ia], norm_b[ib])
                 if sim >= 0.6:
-                    matched_a[ia] = ib
-                    matched_b[ib] = ia
-                    match_sims[(ia, ib)] = sim
-                    break
+                    step_a_candidates.append((sim, ia, ib))
+
+    step_a_candidates.sort(key=lambda item: (-item[0], item[1], item[2]))
+    for sim, ia, ib in step_a_candidates:
+        if ia not in matched_a and ib not in matched_b:
+            matched_a[ia] = ib
+            matched_b[ib] = ia
+            match_sims[(ia, ib)] = sim
 
     # Step b: best global match for unaligned clauses (similarity >= 0.5, greedy descending)
     candidate_pairs: list[tuple[float, int, int]] = []

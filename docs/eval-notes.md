@@ -15,3 +15,22 @@ In the Long-CUAD harder evaluation set, record `cuad_long_05` asks:
 ## 2. Note on Earlier "Temporary Subset" in Previous Run
 
 During earlier development benchmarks, a temporary development slice containing alternate question prompts (such as early agreement-date formulations) was run for rapid local debugging before the canonical 15-question long-CUAD evaluation suite was standardized and executed against the live API.
+
+---
+
+## 3. Module 7: Version Comparison Benchmark (`eval_compare.py`)
+
+- **Synthetic Edit Benchmark (100 CUAD Test Contracts)**:
+  - Total ground truth material changes: 891
+  - Detected ground truth material changes: 818
+  - Material change recall: 91.81% (0.9181)
+  - False positive rate: 2.85% (0.0285)
+  - Alignment accuracy: 100.00% (1.0000)
+  - Largest contract (408 clauses) runtime: p50 = 121.84 ms, p95 = 127.14 ms
+- **Formatting-Only Negatives (100 CUAD Test Contracts)**:
+  - Evaluated with whitespace, line breaks, soft/line-break hyphens, smart/curly quotes, and non-breaking spaces (U+00A0, U+202F, U+2011).
+  - Reported changes: exactly 0 across all 100 contracts (100% passed).
+- **Fixture Verification**:
+  - `clean vs clean_v2`: EXACTLY 6 material changes detected with zero false positives.
+  - `errors vs clean`: Correctly detects added clause 18 (Stamp Duty), clause 8 retitled/rewritten (non-compete removed), and all changes in clauses 2, 3, 4, 5, 9, 10, 11, 12, 14, 15. Full change list recorded in `eval/results/compare_results.json`.
+
