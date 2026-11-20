@@ -414,9 +414,57 @@ export class AeqiClient {
   public getPdfFileUrl(id: string): string {
     return `${this.baseUrl}/v1/documents/${id}/file`;
   }
+
+  // --- Document Comparison (Module 7) ---
+  public async createComparison(
+    docAId: string,
+    docBId: string
+  ): Promise<import("./compare").ComparisonDetailResponse> {
+    return this.request<import("./compare").ComparisonDetailResponse>("/api/comparisons", {
+      method: "POST",
+      body: JSON.stringify({ doc_a_id: docAId, doc_b_id: docBId }),
+    });
+  }
+
+  public async getComparison(
+    id: string
+  ): Promise<import("./compare").ComparisonDetailResponse> {
+    return this.request<import("./compare").ComparisonDetailResponse>(`/api/comparisons/${id}`);
+  }
+
+  public async listComparisons(
+    limit = 20,
+    offset = 0
+  ): Promise<import("./compare").PaginatedComparisonsResponse> {
+    return this.request<import("./compare").PaginatedComparisonsResponse>(
+      `/api/comparisons?limit=${limit}&offset=${offset}`
+    );
+  }
+
+  public async deleteComparison(id: string): Promise<boolean> {
+    await this.request(`/api/comparisons/${id}`, {
+      method: "DELETE",
+    });
+    return true;
+  }
+
+  public async explainComparisonSummary(
+    id: string,
+    req: import("./compare").ExplainSummaryRequest
+  ): Promise<import("./compare").ExplainSummaryResponse> {
+    return this.request<import("./compare").ExplainSummaryResponse>(
+      `/api/comparisons/${id}/summary`,
+      {
+        method: "POST",
+        body: JSON.stringify(req),
+      }
+    );
+  }
 }
 
 export const api = new AeqiClient();
 
 export * from "./ask";
+export * from "./compare";
+
 

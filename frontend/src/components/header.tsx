@@ -34,18 +34,34 @@ export function Header() {
   return (
     <header className="sticky top-0 z-30 w-full border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/80 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
-        <Link
-          href="/app"
-          className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-[var(--text-primary)] hover:opacity-90 transition-opacity"
-        >
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-white shadow-sm">
-            <ShieldAlert className="h-4 w-4" />
-          </div>
-          <span>Aeqi</span>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--bg-card-muted)] text-[var(--text-muted)] border border-[var(--border-subtle)] font-medium">
-            Workbench
-          </span>
-        </Link>
+        <div className="flex items-center gap-6">
+          <Link
+            href="/app"
+            className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-[var(--text-primary)] hover:opacity-90 transition-opacity"
+          >
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-white shadow-sm">
+              <ShieldAlert className="h-4 w-4" />
+            </div>
+            <span>Aeqi</span>
+            <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--bg-card-muted)] text-[var(--text-muted)] border border-[var(--border-subtle)] font-medium">
+              Workbench
+            </span>
+          </Link>
+          <nav className="hidden sm:flex items-center gap-4 text-xs font-medium">
+            <Link
+              href="/app"
+              className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+            >
+              Documents
+            </Link>
+            <Link
+              href="/app/compare"
+              className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+            >
+              Compare
+            </Link>
+          </nav>
+        </div>
 
         <div className="flex items-center gap-3">
           <button

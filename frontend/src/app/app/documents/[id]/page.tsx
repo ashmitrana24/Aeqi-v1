@@ -14,6 +14,7 @@ import {
   BookOpen,
   Key,
   Sparkles,
+  GitCompare,
 } from "lucide-react";
 import * as Tabs from "@radix-ui/react-tabs";
 
@@ -31,6 +32,7 @@ import { KeyTermsTab } from "@/components/key-terms-tab";
 import { AskTab } from "@/components/ask-tab";
 import { useLlmStatus } from "@/lib/hooks/use-ask";
 import { DeleteDialog } from "@/components/delete-dialog";
+import { ComparePickerDialog } from "@/components/compare-picker-dialog";
 import { useToast } from "@/components/toast-context";
 
 export const dynamic = "force-dynamic";
@@ -82,6 +84,7 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
   // Delete dialog state
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showCompareDialog, setShowCompareDialog] = useState(false);
 
   // 1. Query Document details
   const {
@@ -362,6 +365,15 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
 
         <div className="flex items-center gap-2 shrink-0">
           <button
+            onClick={() => setShowCompareDialog(true)}
+            aria-label="Compare with another version"
+            className="flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          >
+            <GitCompare className="h-3.5 w-3.5 text-[var(--accent)]" />
+            <span className="hidden sm:inline">Compare with another version</span>
+            <span className="sm:hidden">Compare</span>
+          </button>
+          <button
             onClick={() => setShowDeleteDialog(true)}
             aria-label="Delete document"
             className="flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-2.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-600"
@@ -612,6 +624,14 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
         onConfirm={handleDelete}
         documentTitle={doc.original_filename}
         isDeleting={isDeleting}
+      />
+
+      {/* Compare Picker Dialog */}
+      <ComparePickerDialog
+        open={showCompareDialog}
+        onOpenChange={setShowCompareDialog}
+        currentDocId={docId}
+        currentDocName={doc?.original_filename}
       />
     </div>
   );
