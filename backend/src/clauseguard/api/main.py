@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 
 from clauseguard.api.ask_routes import ask_router
 from clauseguard.api.auth_routes import auth_router
+from clauseguard.api.compare_routes import compare_router
 from clauseguard.api.routes import router
 from clauseguard.auth.deps import AuthError
 from clauseguard.auth.middleware import CSRFMiddleware, SecurityHeadersMiddleware
@@ -73,6 +74,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router)
     app.include_router(router)
     app.include_router(ask_router)
+    app.include_router(compare_router)
 
     @app.exception_handler(AuthError)
     async def _auth_err(request: Request, exc: AuthError) -> JSONResponse:

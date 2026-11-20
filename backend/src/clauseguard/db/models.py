@@ -52,6 +52,9 @@ class User(Base):
     sessions: Mapped[list[Session]] = relationship(
         "Session", back_populates="user", cascade="all, delete-orphan", passive_deletes=True, lazy="select"
     )
+    comparisons: Mapped[list[Comparison]] = relationship(
+        "Comparison", foreign_keys="Comparison.user_id", back_populates="user", cascade="all, delete-orphan", passive_deletes=True, lazy="select"
+    )
     email_tokens: Mapped[list[EmailToken]] = relationship(
         "EmailToken", back_populates="user", cascade="all, delete-orphan", passive_deletes=True, lazy="select"
     )
@@ -455,3 +458,39 @@ class Message(Base):
     __table_args__ = (
         Index("ix_messages_conversation_id", "conversation_id"),
     )
+
+
+class Comparison(Base):
+    """A comparison between two versions of a document."""
+
+    __tablename__ = "comparisons"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    doc_a_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    doc_b_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="completed")
+    result: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    summary: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    algorithm_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    user: Mapped[User] = relationship("User", foreign_keys=[user_id], back_populates="comparisons")
+    doc_a: Mapped[Document] = relationship("Document", foreign_keys=[doc_a_id])
+    doc_b: Mapped[Document] = relationship("Document", foreign_keys=[doc_b_id])
+
+    __table_args__ = (
+        Index("ix_comparisons_user_created", "user_id", "created_at"),
+        Index("ix_comparisons_docs", "doc_a_id", "doc_b_id", "algorithm_version"),
+    )
+
