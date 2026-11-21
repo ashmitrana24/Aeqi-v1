@@ -326,3 +326,46 @@ def test_compare_summary_endpoint() -> None:
     assert "summary" in data
     assert len(data["summary"]) > 0
     assert data["verified"] is True
+
+
+@pytest.mark.integration
+def test_reprocessing_with_different_parser_version_invalidates_cache() -> None:
+    """Reprocessing a document with a different parser_version invalidates the cached comparison."""
+    uid, client = _create_user_client(f"parser_cache_{uuid.uuid4().hex[:6]}@example.com")
+
+    with get_session() as session:
+        doc_1 = _create_test_document(session, uid, "doc_v1.pdf", [
+            {"clause_id": "1", "heading": "Term", "text": "This agreement shall last for two (2) years."}
+        ])
+        doc_2 = _create_test_document(session, uid, "doc_v2.pdf", [
+            {"clause_id": "1", "heading": "Term", "text": "This agreement shall last for five (5) years."}
+        ])
+        d1_id, d2_id = str(doc_1.id), str(doc_2.id)
+
+    # 1. Initial compare: creates comparison 1
+    res1 = client.post("/api/comparisons", json={"doc_a_id": d1_id, "doc_b_id": d2_id})
+    assert res1.status_code == 200
+    comp_id1 = res1.json()["id"]
+
+    # 2. Subsequent compare with same parser version returns cached comparison 1
+    res1_cached = client.post("/api/comparisons", json={"doc_a_id": d1_id, "doc_b_id": d2_id})
+    assert res1_cached.status_code == 200
+    assert res1_cached.json()["id"] == comp_id1
+
+    # 3. Simulate reprocessing doc_1 with an updated parser_version (e.g. 2.0.0)
+    with get_session() as session:
+        d1 = session.execute(select(Document).where(Document.id == uuid.UUID(d1_id))).scalar_one()
+        d1.parser_version = "2.0.0"
+        session.commit()
+
+    # 4. Third compare: cache must be invalidated, creating a new comparison
+    res2 = client.post("/api/comparisons", json={"doc_a_id": d1_id, "doc_b_id": d2_id})
+    assert res2.status_code == 200
+    comp_id2 = res2.json()["id"]
+    assert comp_id2 != comp_id1, "Comparison cache was not invalidated after parser_version changed!"
+
+    # 5. Verify in DB that comp_id2 has parser_version_a = '2.0.0'
+    with get_session() as session:
+        comp2_db = session.execute(select(Comparison).where(Comparison.id == uuid.UUID(comp_id2))).scalar_one()
+        assert comp2_db.parser_version_a == "2.0.0"
+        assert comp2_db.parser_version_b == "1.0.0"

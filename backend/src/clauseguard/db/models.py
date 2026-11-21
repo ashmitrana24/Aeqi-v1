@@ -120,6 +120,7 @@ class Document(Base):
     page_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     pdf_metadata: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     needs_ocr: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    parser_version: Mapped[str] = mapped_column(String(32), nullable=False, server_default="1.0.0", default="1.0.0")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -480,6 +481,8 @@ class Comparison(Base):
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="completed")
     result: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     summary: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    parser_version_a: Mapped[str] = mapped_column(String(32), nullable=False, server_default="1.0.0", default="1.0.0")
+    parser_version_b: Mapped[str] = mapped_column(String(32), nullable=False, server_default="1.0.0", default="1.0.0")
     algorithm_version: Mapped[str] = mapped_column(String(32), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
@@ -491,6 +494,6 @@ class Comparison(Base):
 
     __table_args__ = (
         Index("ix_comparisons_user_created", "user_id", "created_at"),
-        Index("ix_comparisons_docs", "doc_a_id", "doc_b_id", "algorithm_version"),
+        Index("ix_comparisons_docs", "doc_a_id", "doc_b_id", "parser_version_a", "parser_version_b", "algorithm_version"),
     )
 

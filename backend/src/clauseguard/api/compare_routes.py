@@ -149,13 +149,18 @@ def create_comparison(
     _check_doc_processed(db, doc_a)
     _check_doc_processed(db, doc_b)
 
-    # 4. Check cache by (doc_a, doc_b, algorithm_version)
+    p_ver_a = getattr(doc_a, "parser_version", "1.0.0") or "1.0.0"
+    p_ver_b = getattr(doc_b, "parser_version", "1.0.0") or "1.0.0"
+
+    # 4. Check cache by (doc_a, doc_b, parser_version_a, parser_version_b, algorithm_version)
     cached = db.execute(
         select(Comparison)
         .where(
             Comparison.user_id == current_user.id,
             Comparison.doc_a_id == doc_a.id,
             Comparison.doc_b_id == doc_b.id,
+            Comparison.parser_version_a == p_ver_a,
+            Comparison.parser_version_b == p_ver_b,
             Comparison.algorithm_version == ALGORITHM_VERSION,
             Comparison.status == "completed",
         )
@@ -205,6 +210,8 @@ def create_comparison(
         user_id=current_user.id,
         doc_a_id=doc_a.id,
         doc_b_id=doc_b.id,
+        parser_version_a=p_ver_a,
+        parser_version_b=p_ver_b,
         status="completed",
         result=result,
         algorithm_version=ALGORITHM_VERSION,
