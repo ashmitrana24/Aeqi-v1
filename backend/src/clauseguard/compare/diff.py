@@ -16,18 +16,32 @@ class DiffSegment(TypedDict):
     text: str
 
 
-def compute_word_diff(text_a: str, text_b: str) -> list[DiffSegment]:
+def compute_word_diff(
+    text_a: str,
+    text_b: str,
+    rewritten: bool = False,
+    repeating_lines: set[str] | None = None,
+) -> list[DiffSegment]:
     """Compute word-level diff segments between two clause texts.
 
     Returns a list of dicts: {'op': 'equal'|'insert'|'delete', 'text': str}.
     Pure formatting differences produce a single 'equal' segment.
+    Rewritten clauses show old and new text as whole blocks.
     """
-    if normalize_for_compare(text_a) == normalize_for_compare(text_b):
-        return [{"op": "equal", "text": normalize_for_display(text_a)}]
+    if rewritten:
+        return [
+            {"op": "delete", "text": normalize_for_display(text_a, repeating_lines)},
+            {"op": "insert", "text": normalize_for_display(text_b, repeating_lines)},
+        ]
+
+    if normalize_for_compare(text_a, repeating_lines) == normalize_for_compare(text_b, repeating_lines):
+        return [{"op": "equal", "text": normalize_for_display(text_a, repeating_lines)}]
 
     # Tokenize preserving word chunks
-    words_a = text_a.split()
-    words_b = text_b.split()
+    clean_a = normalize_for_display(text_a, repeating_lines)
+    clean_b = normalize_for_display(text_b, repeating_lines)
+    words_a = clean_a.split()
+    words_b = clean_b.split()
 
     matcher = difflib.SequenceMatcher(None, words_a, words_b)
     segments: list[DiffSegment] = []

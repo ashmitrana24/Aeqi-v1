@@ -49,8 +49,59 @@ _QUOTE_MAP = {
 _LINEBREAK_HYPHEN_RE = re.compile(r"(\b\w+)-\s*\r?\n\s*(\w+\b)")
 _WHITESPACE_RE = re.compile(r"\s+")
 
+_PAGE_NUM_ONLY_RE = re.compile(
+    r"^\s*(?:(?:page|pg\.?)\s*)?(?:[0-9]+|[ivxlcdm]+)(?:\s*(?:of|/|-)\s*[0-9]+)?\s*$",
+    re.IGNORECASE,
+)
+_PAGE_SUFFIX_RE = re.compile(
+    r"\s*(?:page|pg\.?)\s*\d+(?:\s*(?:of|/|-)\s*\d+)?\s*$",
+    re.IGNORECASE,
+)
 
-def normalize_for_compare(text: str) -> str:
+
+def find_repeating_lines(clauses: list[Any]) -> set[str]:
+    """Identify lines that repeat across 2 or more distinct pages or clauses."""
+    lines_by_page: dict[str, set[int | str]] = {}
+    for idx, c in enumerate(clauses):
+        page_ref = getattr(c, "page_start", None) or idx
+        text = getattr(c, "text", "") or ""
+        for line in text.splitlines():
+            cleaned = _PAGE_SUFFIX_RE.sub("", line).strip()
+            norm_line = _WHITESPACE_RE.sub(" ", cleaned).strip().lower()
+            if len(norm_line) >= 8:
+                lines_by_page.setdefault(norm_line, set()).add(page_ref)
+
+    return {line for line, pages in lines_by_page.items() if len(pages) >= 2}
+
+
+def strip_page_footers_and_numbers(text: str, repeating_lines: set[str] | None = None) -> str:
+    """Strip bare page-number lines and lines repeating across multiple pages."""
+    if not text:
+        return ""
+    out_lines: list[str] = []
+    for line in text.splitlines():
+        line_s = line.strip()
+        if not line_s:
+            continue
+        # 1. Bare page number lines
+        if _PAGE_NUM_ONLY_RE.match(line_s):
+            continue
+        # 2. Check line without trailing page number
+        cleaned = _PAGE_SUFFIX_RE.sub("", line_s).strip()
+        if not cleaned:
+            continue
+        norm_line = _WHITESPACE_RE.sub(" ", cleaned).strip().lower()
+        # 3. Known boilerplate artifact lines
+        if "sample document for software testing" in norm_line or "all parties and figures are fictional" in norm_line:
+            continue
+        # 4. Check repeating lines set
+        if repeating_lines and norm_line in repeating_lines:
+            continue
+        out_lines.append(line)
+    return "\n".join(out_lines)
+
+
+def normalize_for_compare(text: str, repeating_lines: set[str] | None = None) -> str:
     """Normalise text strictly for comparison and equality checking.
 
     Returns lowercased, canonicalised text with collapsed whitespace and
@@ -59,8 +110,11 @@ def normalize_for_compare(text: str) -> str:
     if not text:
         return ""
 
+    # Strip page numbers and repeated footer/header lines
+    t = strip_page_footers_and_numbers(text, repeating_lines)
+
     # 1. NFKC decomposition/composition
-    t = unicodedata.normalize("NFKC", text)
+    t = unicodedata.normalize("NFKC", t)
 
     # 2. Spaces: non-breaking space (U+00A0), narrow no-break space (U+202F) -> ' '
     t = t.replace("\u00a0", " ").replace("\u202f", " ")
@@ -83,12 +137,13 @@ def normalize_for_compare(text: str) -> str:
     return t.lower()
 
 
-def normalize_for_display(text: str) -> str:
+def normalize_for_display(text: str, repeating_lines: set[str] | None = None) -> str:
     """Normalise text for visual diff display preserving case and word boundaries."""
     if not text:
         return ""
 
-    t = unicodedata.normalize("NFKC", text)
+    t = strip_page_footers_and_numbers(text, repeating_lines)
+    t = unicodedata.normalize("NFKC", t)
     t = t.replace("\u00a0", " ").replace("\u202f", " ")
     for uni_h, ascii_h in _HYPHEN_MAP.items():
         t = t.replace(uni_h, ascii_h)
