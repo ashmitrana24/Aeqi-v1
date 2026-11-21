@@ -11,7 +11,15 @@ from typing import Any
 from clauseguard.compare.aligner import ClauseData, align_clauses
 from clauseguard.compare.diff import compute_word_diff
 from clauseguard.compare.findings_delta import compute_findings_delta
-from clauseguard.compare.materiality import MaterialChange, extract_clause_changes
+from clauseguard.compare.materiality import (
+    MaterialChange,
+    extract_clause_changes,
+    extract_rewritten_clause_changes,
+)
+from clauseguard.compare.normalizer import (
+    find_repeating_lines,
+    normalize_for_display,
+)
 
 ALGORITHM_VERSION = "1.0.0"
 
@@ -40,6 +48,7 @@ def compare_documents(
                 level=int(c.get("level", 1)),
                 kind=str(c.get("kind", "clause")),
                 clause_type=type_map.get(cid) if type_map else c.get("clause_type"),
+                page_start=c.get("page_start"),
             )
         cid = str(getattr(c, "clause_id", ""))
         return ClauseData(
@@ -50,13 +59,17 @@ def compare_documents(
             level=int(getattr(c, "level", 1)),
             kind=str(getattr(c, "kind", "clause")),
             clause_type=type_map.get(cid) if type_map else getattr(c, "clause_type", None),
+            page_start=getattr(c, "page_start", None),
         )
 
     list_a = [_to_clause_data(c, clause_types_a) for c in (clauses_a or [])]
     list_b = [_to_clause_data(c, clause_types_b) for c in (clauses_b or [])]
 
+    # Precompute repeated lines (e.g. repeated page footers / headers across pages)
+    repeating_lines = find_repeating_lines(list_a + list_b)
+
     # 2. Align clauses
-    aligned_pairs, too_different = align_clauses(list_a, list_b)
+    aligned_pairs, too_different = align_clauses(list_a, list_b, repeating_lines=repeating_lines)
 
     # 3. Process pairs: word-level diff, materiality extraction
     aligned_clauses_out: list[dict[str, Any]] = []
@@ -92,7 +105,7 @@ def compare_documents(
                 counts["moved"] += 1
             if pair.retitled:
                 counts["retitled"] += 1
-            diff_segs = compute_word_diff(ca.text, cb.text)
+            diff_segs = compute_word_diff(ca.text, cb.text, repeating_lines=repeating_lines)
 
         elif pair.status == "modified" and ca and cb:
             counts["modified"] += 1
@@ -100,26 +113,47 @@ def compare_documents(
                 counts["moved"] += 1
             if pair.retitled:
                 counts["retitled"] += 1
-            diff_segs = compute_word_diff(ca.text, cb.text)
 
-            # Extract material changes
-            c_list, change_counter = extract_clause_changes(
-                cid_a, cid_b, ca.text, cb.text, start_id_counter=change_counter
-            )
+            if pair.rewritten:
+                diff_segs = compute_word_diff(
+                    ca.text, cb.text, rewritten=True, repeating_lines=repeating_lines
+                )
+                c_list, change_counter = extract_rewritten_clause_changes(
+                    cid_a,
+                    cid_b,
+                    ca.text,
+                    cb.text,
+                    start_id_counter=change_counter,
+                    heading_a=ca.heading,
+                    heading_b=cb.heading,
+                )
+            else:
+                diff_segs = compute_word_diff(ca.text, cb.text, repeating_lines=repeating_lines)
+                c_list, change_counter = extract_clause_changes(
+                    cid_a,
+                    cid_b,
+                    ca.text,
+                    cb.text,
+                    start_id_counter=change_counter,
+                    heading_a=ca.heading,
+                    heading_b=cb.heading,
+                )
+
             for ch in c_list:
                 material_changes.append(ch)
                 pair_material_ids.append(ch.id)
 
         elif pair.status == "removed" and ca:
             counts["removed"] += 1
-            diff_segs = [{"op": "delete", "text": ca.text}]
+            clean_text_a = normalize_for_display(ca.text, repeating_lines)
+            diff_segs = [{"op": "delete", "text": clean_text_a}]
             # Whole clause removed is a material change
             ch = MaterialChange(
                 id=f"c{change_counter}",
                 kind="clause_removed",
                 clause_a=cid_a,
                 clause_b=None,
-                old=f"{ca.heading}: {ca.text}".strip(),
+                old=f"{ca.heading}: {clean_text_a}".strip(),
                 new="",
             )
             change_counter += 1
@@ -128,7 +162,8 @@ def compare_documents(
 
         elif pair.status == "added" and cb:
             counts["added"] += 1
-            diff_segs = [{"op": "insert", "text": cb.text}]
+            clean_text_b = normalize_for_display(cb.text, repeating_lines)
+            diff_segs = [{"op": "insert", "text": clean_text_b}]
             # Whole clause added is a material change
             ch = MaterialChange(
                 id=f"c{change_counter}",
@@ -136,7 +171,7 @@ def compare_documents(
                 clause_a=None,
                 clause_b=cid_b,
                 old="",
-                new=f"{cb.heading}: {cb.text}".strip(),
+                new=f"{cb.heading}: {clean_text_b}".strip(),
             )
             change_counter += 1
             material_changes.append(ch)
@@ -151,6 +186,7 @@ def compare_documents(
                 "status": pair.status,
                 "moved": pair.moved,
                 "retitled": pair.retitled,
+                "rewritten": pair.rewritten,
                 "similarity": round(pair.similarity, 4),
                 "heading_a": ca.heading if ca else None,
                 "heading_b": cb.heading if cb else None,

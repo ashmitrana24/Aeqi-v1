@@ -116,12 +116,27 @@ def test_material_change_kinds() -> None:
     assert classify_diff_chunk("or payable", "") == "qualifier_removed_or_added"
     assert classify_diff_chunk("direct, indirect or consequential", "") == "qualifier_removed_or_added"
 
-    # 8. legal_reference
+    # 8. legal_reference (only Act, Section, Article, or statute years)
     assert classify_diff_chunk("1940", "1996", "Conciliation Act, by a sole") == "legal_reference"
     assert classify_diff_chunk("Section 138", "Section 141") == "legal_reference"
-    assert classify_diff_chunk("interim relief", "arbitral award") == "legal_reference"
+    assert classify_diff_chunk("interim relief", "arbitral award") == "scope_or_jurisdiction"
 
-    # 9. other (non-material)
+    # 9. place_or_name
+    assert classify_diff_chunk("Singapore", "Mumbai") == "place_or_name"
+    assert classify_diff_chunk("London", "Delhi", "arbitration seat shall be") == "place_or_name"
+
+    # 10. definition_changed
+    assert classify_diff_chunk(
+        "the amounts payable under Clause 4",
+        "the Project Fee and monthly retainer",
+        clause_id="1",
+        context='"Fees" means',
+    ) == "definition_changed"
+
+    # 11. amount in words
+    assert classify_diff_chunk("Eight Lakh Fifty Thousand", "Eighteen Lakh Fifty Thousand") == "amount"
+
+    # 12. other (non-material)
     assert classify_diff_chunk("rapidly", "promptly") == "other"
 
 
@@ -237,7 +252,7 @@ def test_fixture_clean_vs_clean_v2() -> None:
 
 
 def test_fixture_errors_vs_clean() -> None:
-    """errors vs clean: detect added clause 18, and material changes across modified clauses."""
+    """errors vs clean: removed == 0, added == ['18'], clauses 3, 5, 6, 8, 10, 11, 12 modified, 8 retitled & non-compete reported."""
     errors_p = FIXTURES_DIR / "software_services_agreement_india_errors.pdf"
     clean_p = FIXTURES_DIR / "software_services_agreement_india_clean.pdf"
 
@@ -249,14 +264,38 @@ def test_fixture_errors_vs_clean() -> None:
 
     res = compare_documents(doc_errors.clauses, doc_clean.clauses)
 
-    # Detect added clause 18 (Stamp Duty)
+    # 1. Removed count == 0
+    removed_clauses = [c for c in res["aligned_clauses"] if c["status"] == "removed"]
+    assert len(removed_clauses) == 0, f"Expected 0 removed clauses, got {len(removed_clauses)}"
+    assert res["counts"]["removed"] == 0
+
+    # 2. Added == exactly clause 18 (Stamp Duty)
     added_clauses = [c for c in res["aligned_clauses"] if c["status"] == "added"]
-    assert any(c["clause_b_id"] == "18" for c in added_clauses)
+    assert len(added_clauses) == 1
+    assert added_clauses[0]["clause_b_id"] == "18"
+    assert res["counts"]["added"] == 1
 
-    # Detect material changes across clauses 2, 3, 4, 5, 9, 10, 11, 12, 14, 15
+    # 3. Clauses 3, 5, 6, 8, 10, 11, 12 are modified
+    modified_by_id = {
+        c["clause_a_id"]: c for c in res["aligned_clauses"] if c["status"] == "modified"
+    }
+    for cid in ["3", "5", "6", "8", "10", "11", "12"]:
+        assert cid in modified_by_id, f"Clause {cid} was expected to be modified"
+
+    # 4. Clause 8 is also retitled
+    c8_pair = modified_by_id["8"]
+    assert c8_pair["retitled"] is True, "Clause 8 was expected to be marked retitled"
+
+    # 5. Clause 8 non-compete removal is reported
     changes = res["material_changes"]
-    clauses_affected = {ch["clause_a"] or ch["clause_b"] for ch in changes}
+    c8_changes = [ch for ch in changes if (ch["clause_a"] == "8" or ch["clause_b"] == "8")]
+    assert any(
+        "compete" in (ch["old"].lower() + ch["new"].lower())
+        for ch in c8_changes
+    ), "Clause 8 non-compete removal was not reported in material changes!"
 
+    # Detect material changes across clauses 2, 3, 4, 5, 8, 9, 10, 11, 12, 14, 15
+    clauses_affected = {ch["clause_a"] or ch["clause_b"] for ch in changes}
     for expected_cid in ["2", "3", "4", "5", "8", "9", "10", "11", "12", "14", "15"]:
         assert expected_cid in clauses_affected, f"Expected material change in clause {expected_cid}"
 
@@ -268,3 +307,145 @@ def test_fixture_errors_vs_clean() -> None:
     # Verify Act 1940 -> 1996 in clause 14
     c14_changes = [ch for ch in changes if (ch["clause_a"] == "14" or ch["clause_b"] == "14")]
     assert any("1940" in ch["old"] and "1996" in ch["new"] for ch in c14_changes)
+
+
+def test_different_footer_page_number_zero_changes() -> None:
+    """Same contract with different footer / page number on every page produces 0 changes."""
+    base_text_1 = "The Supplier agrees to deliver the software specifications within fifteen days."
+    base_text_2 = "The Customer shall review and accept the deliverables within ten business days."
+
+    # Document A with Page 1 / Page 2 footers
+    clauses_a = [
+        ClauseData(
+            order_idx=0,
+            clause_id="1",
+            heading="Delivery",
+            text=f"{base_text_1}\nConfidential Document. For Internal Review Only. Page 1",
+            page_start=1,
+        ),
+        ClauseData(
+            order_idx=1,
+            clause_id="2",
+            heading="Acceptance",
+            text=f"{base_text_2}\nConfidential Document. For Internal Review Only. Page 2",
+            page_start=2,
+        ),
+    ]
+
+    # Document B with different pagination / header footer layout
+    clauses_b = [
+        ClauseData(
+            order_idx=0,
+            clause_id="1",
+            heading="Delivery",
+            text=f"{base_text_1}\nPage 1 of 5\nConfidential Document. For Internal Review Only.",
+            page_start=1,
+        ),
+        ClauseData(
+            order_idx=1,
+            clause_id="2",
+            heading="Acceptance",
+            text=f"{base_text_2}\nPage 2 of 5\nConfidential Document. For Internal Review Only.",
+            page_start=2,
+        ),
+    ]
+
+    result = compare_documents(clauses_a, clauses_b)
+    assert result["counts"]["unchanged"] == 2
+    assert result["counts"]["modified"] == 0
+    assert result["counts"]["added"] == 0
+    assert result["counts"]["removed"] == 0
+    assert len(result["material_changes"]) == 0
+
+
+def test_generic_missed_changes() -> None:
+    """Generic unit tests with distinct words and numbers for spelled amounts, places, definitions, scope."""
+    # 1. Spelled Indian amounts: Twelve Lakh Seventy-Five Thousand -> Twenty-Five Lakh
+    c_amt_a = [
+        ClauseData(
+            order_idx=0,
+            clause_id="4",
+            heading="Fees",
+            text="The initial retainer fee shall be Twelve Lakh Seventy-Five Thousand Rupees payable on execution.",
+        )
+    ]
+    c_amt_b = [
+        ClauseData(
+            order_idx=0,
+            clause_id="4",
+            heading="Fees",
+            text="The initial retainer fee shall be Twenty-Five Lakh Rupees payable on execution.",
+        )
+    ]
+    res_amt = compare_documents(c_amt_a, c_amt_b)
+    assert res_amt["counts"]["material_changes"] == 1
+    assert res_amt["material_changes"][0]["kind"] == "amount"
+    assert "Twelve Lakh" in res_amt["material_changes"][0]["old"]
+    assert "Twenty-Five Lakh" in res_amt["material_changes"][0]["new"]
+
+    # 2. Place / proper-noun changes: London -> Delhi arbitration seat
+    c_seat_a = [
+        ClauseData(
+            order_idx=0,
+            clause_id="14",
+            heading="Arbitration",
+            text="The seat and venue of arbitration proceedings shall be London.",
+        )
+    ]
+    c_seat_b = [
+        ClauseData(
+            order_idx=0,
+            clause_id="14",
+            heading="Arbitration",
+            text="The seat and venue of arbitration proceedings shall be Delhi.",
+        )
+    ]
+    res_seat = compare_documents(c_seat_a, c_seat_b)
+    assert any(
+        ch["kind"] == "place_or_name" and "London" in ch["old"] and "Delhi" in ch["new"]
+        for ch in res_seat["material_changes"]
+    )
+
+    # 3. Defined-term meaning changes in definitions clauses
+    c_def_a = [
+        ClauseData(
+            order_idx=0,
+            clause_id="1",
+            heading="Definitions",
+            text='"Proprietary Data" means customer records and technical drawings exchanged between the parties.',
+        )
+    ]
+    c_def_b = [
+        ClauseData(
+            order_idx=0,
+            clause_id="1",
+            heading="Definitions",
+            text='"Proprietary Data" means all trade secrets, customer records, software source code and designs.',
+        )
+    ]
+    res_def = compare_documents(c_def_a, c_def_b)
+    assert any(
+        ch["kind"] == "definition_changed" for ch in res_def["material_changes"]
+    )
+
+    # 4. Scope or jurisdiction change
+    c_jur_a = [
+        ClauseData(
+            order_idx=0,
+            clause_id="15",
+            heading="Jurisdiction",
+            text="The courts of England shall have exclusive jurisdiction over all disputes arising out of this contract.",
+        )
+    ]
+    c_jur_b = [
+        ClauseData(
+            order_idx=0,
+            clause_id="15",
+            heading="Jurisdiction",
+            text="The courts of England shall have exclusive jurisdiction for interim relief and arbitral award enforcement.",
+        )
+    ]
+    res_jur = compare_documents(c_jur_a, c_jur_b)
+    assert any(
+        ch["kind"] == "scope_or_jurisdiction" for ch in res_jur["material_changes"]
+    )
