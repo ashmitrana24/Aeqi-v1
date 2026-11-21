@@ -51,10 +51,16 @@ class AlignedPair:
     similarity: float = 0.0
 
 
-def calculate_similarity(norm_a: str, norm_b: str) -> float:
+def calculate_similarity(norm_a: str, norm_b: str, norm_h_a: str = "", norm_h_b: str = "") -> float:
     """Calculate text similarity with token-set prefilter and difflib ratio on tokens."""
-    if norm_a == norm_b:
+    if norm_a == norm_b and norm_a:
         return 1.0
+    if not norm_a and not norm_b:
+        if norm_h_a and norm_h_b:
+            tokens_ha = norm_h_a.split()
+            tokens_hb = norm_h_b.split()
+            return difflib.SequenceMatcher(None, tokens_ha, tokens_hb).ratio()
+        return 0.0
     if not norm_a or not norm_b:
         return 0.0
 
@@ -158,45 +164,72 @@ def align_clauses(
                         rewritten_pairs.add((ia, ib))
                     break
 
-    # Step 4: Same heading, different numbers (moved)
-    step_4_candidates: list[tuple[float, int, int]] = []
-    for ia, ca in enumerate(clauses_a):
-        if ia in matched_a or ca.clause_id in ("0", "U", ""):
-            continue
-        for ib, cb in enumerate(clauses_b):
-            if ib in matched_b or cb.clause_id in ("0", "U", ""):
-                continue
-            h_sim = calculate_similarity(norm_h_a[ia], norm_h_b[ib])
-            if (norm_h_a[ia] == norm_h_b[ib] and norm_h_a[ia]) or h_sim >= 0.8:
-                t_sim = calculate_similarity(norm_a[ia], norm_b[ib])
-                if t_sim >= 0.2:
-                    step_4_candidates.append((t_sim, ia, ib))
+    # Step 4: Order-preserving LCS / Needleman-Wunsch over remaining unaligned clauses
+    unmatched_a = [ia for ia in range(len(clauses_a)) if ia not in matched_a]
+    unmatched_b = [ib for ib in range(len(clauses_b)) if ib not in matched_b]
 
-    step_4_candidates.sort(key=lambda item: (-item[0], item[1], item[2]))
-    for t_sim, ia, ib in step_4_candidates:
-        if ia not in matched_a and ib not in matched_b:
-            matched_a[ia] = ib
-            matched_b[ib] = ia
-            match_sims[(ia, ib)] = t_sim
-            if t_sim < 0.5:
-                rewritten_pairs.add((ia, ib))
+    if unmatched_a and unmatched_b:
+        uN = len(unmatched_a)
+        uM = len(unmatched_b)
+        dp = [[0.0] * (uM + 1) for _ in range(uN + 1)]
+        parent = [[(0, 0)] * (uM + 1) for _ in range(uN + 1)]
+        sim_sub = [[0.0] * uM for _ in range(uN)]
 
-    # Step 5: Best global match for remaining unaligned clauses (similarity >= 0.5, greedy descending)
-    candidate_pairs: list[tuple[float, int, int]] = []
-    for ia, _ca in enumerate(clauses_a):
-        if ia in matched_a:
-            continue
-        for ib, _cb in enumerate(clauses_b):
-            if ib in matched_b:
-                continue
-            sim = calculate_similarity(norm_a[ia], norm_b[ib])
-            if sim >= 0.5:
-                candidate_pairs.append((sim, ia, ib))
+        for ui in range(uN):
+            ia = unmatched_a[ui]
+            for uj in range(uM):
+                ib = unmatched_b[uj]
+                sim = calculate_similarity(norm_a[ia], norm_b[ib], norm_h_a[ia], norm_h_b[ib])
+                sim_sub[ui][uj] = sim
 
-    # Sort descending by similarity, tie-break by order indices
-    candidate_pairs.sort(key=lambda item: (-item[0], item[1], item[2]))
+        for i in range(1, uN + 1):
+            for j in range(1, uM + 1):
+                ui = i - 1
+                uj = j - 1
+                sim = sim_sub[ui][uj]
 
-    for sim, ia, ib in candidate_pairs:
+                best_val = dp[i - 1][j]
+                best_p = (i - 1, j)
+
+                if dp[i][j - 1] > best_val:
+                    best_val = dp[i][j - 1]
+                    best_p = (i, j - 1)
+
+                if sim >= 0.45:
+                    cand = dp[i - 1][j - 1] + sim
+                    if cand > best_val:
+                        best_val = cand
+                        best_p = (i - 1, j - 1)
+
+                dp[i][j] = best_val
+                parent[i][j] = best_p
+
+        curr_i, curr_j = uN, uM
+        while curr_i > 0 or curr_j > 0:
+            pi, pj = parent[curr_i][curr_j]
+            if pi == curr_i - 1 and pj == curr_j - 1:
+                ui = curr_i - 1
+                uj = curr_j - 1
+                sim = sim_sub[ui][uj]
+                if sim >= 0.45:
+                    ia = unmatched_a[ui]
+                    ib = unmatched_b[uj]
+                    matched_a[ia] = ib
+                    matched_b[ib] = ia
+                    match_sims[(ia, ib)] = sim
+            curr_i, curr_j = pi, pj
+
+    # Step 5: Moved clauses ONLY above high similarity threshold (>= 0.85)
+    rem_a = [ia for ia in range(len(clauses_a)) if ia not in matched_a]
+    rem_b = [ib for ib in range(len(clauses_b)) if ib not in matched_b]
+    moved_candidates: list[tuple[float, int, int]] = []
+    for ia in rem_a:
+        for ib in rem_b:
+            sim = calculate_similarity(norm_a[ia], norm_b[ib], norm_h_a[ia], norm_h_b[ib])
+            if sim >= 0.85:
+                moved_candidates.append((sim, ia, ib))
+    moved_candidates.sort(key=lambda item: (-item[0], item[1], item[2]))
+    for sim, ia, ib in moved_candidates:
         if ia not in matched_a and ib not in matched_b:
             matched_a[ia] = ib
             matched_b[ib] = ia
