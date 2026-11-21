@@ -1,3 +1,4 @@
+# ruff: noqa: E402, T201
 """Module 7: Version Comparison Evaluation Benchmark.
 
 Evaluates:
@@ -108,7 +109,7 @@ def apply_seeded_edits(
     rng: random.Random,
 ) -> tuple[list[ClauseModel], list[ClauseModel], list[dict[str, Any]], dict[str, str]]:
     """Apply 10 known edits to a contract and record ground truth.
-    
+
     Returns:
         (clauses_A, clauses_B, ground_truth_changes, ground_truth_alignment)
     """
@@ -479,7 +480,7 @@ def evaluate_benchmark() -> dict[str, Any]:
     formatting_negative_changes_reported = 0
     formatting_contracts_tested = 0
 
-    for idx, (title, base_clauses) in enumerate(parsed_test_contracts):
+    for _idx, (title, base_clauses) in enumerate(parsed_test_contracts):
         formatting_contracts_tested += 1
         fmt_variant = generate_formatting_variant(base_clauses)
         res_fmt = compare_documents(base_clauses, fmt_variant)

@@ -391,7 +391,7 @@ def extract_clause_changes(
         else:
             sub_pairs = [(raw_old, raw_new, first[1], last[2], first[3], last[4])]
 
-        for old_str, new_str, i_start, i_end, j_start, j_end in sub_pairs:
+        for old_str, new_str, i_start, i_end, _j_start, _j_end in sub_pairs:
             # Strip leading orphan word before a period (e.g. "addition. An advance of" -> "An advance of")
             if re.match(r"^[a-zA-Z0-9]+\.\s+[A-Z]", old_str):
                 old_str = re.sub(r"^[a-zA-Z0-9]+\.\s+", "", old_str)
