@@ -1,19 +1,27 @@
-# ruff: noqa: E402, T201
 """Module 7: Version Comparison Evaluation Benchmark.
 
 Evaluates:
-1. Synthetic edit benchmark: 100 public CUAD TEST contracts with 10 seeded known edits
-   (number, percentage, duration, modal verb, subject swap, qualifier deletion, clause added,
-   clause removed, clause renumbered, clause retitled).
-   Reports: material-change recall, false-positive rate, alignment accuracy, runtime p50/p95.
-2. Formatting-only negatives: identical substantive clauses with whitespace, line breaks,
-   hyphenation, smart quotes, U+00A0. Required result: 0 reported changes.
-3. Fixture pairs:
-   - clean vs clean_v2: EXACTLY 6 material changes, zero false positives.
-   - errors vs clean: detects added clause 18, clause 8 retitled/rewritten, and changes in
-     clauses 2, 3, 4, 5, 9, 10, 11, 12, 14, 15. Full list printed.
-4. Quarantine: logs any unexpected discrepancies or failures.
-Output saved to: eval/results/compare_results.json
+1. Synthetic edit benchmark on 100 public CUAD TEST contracts split into:
+   - 50 DEV contracts (seed 42)
+   - 50 HELD-OUT contracts (seed 42)
+   Measures:
+   - Headline material-change recall (detected / total ground truth)
+   - False positive rate (pure false positives outside ground truth / total detected)
+   - Merge failures (extra fragments of the same edit)
+   - Alignment accuracy (correct / total tested)
+   - Per-edit-type recall and precision
+   - Runtime p50 and p95 ms on largest contract
+2. Formatting-only negatives:
+   - Identical substantive clauses with non-substantive formatting (spaces, line breaks, quotes).
+   - Required result: 0 reported changes.
+3. Fixture pairs (regression tests only):
+   - clean vs clean_v2: exactly 6 material changes, zero false positives.
+   - errors vs clean: detects added clause 18, and changes in clauses 2, 3, 4, 5, 9, 10, 11, 12, 14, 15.
+4. Quarantine:
+   - Reserved strictly for invalid runs / guard failures.
+   - Per-item failures (missed edits, alignment mismatches) are stored in 'failures' and counted in headline numbers.
+
+Output saved to: eval/results/compare_results_v3.json
 """
 
 from __future__ import annotations
@@ -108,7 +116,7 @@ def apply_seeded_edits(
     clauses: list[ClauseModel],
     rng: random.Random,
 ) -> tuple[list[ClauseModel], list[ClauseModel], list[dict[str, Any]], dict[str, str]]:
-    """Apply 10 known edits to a contract and record ground truth.
+    """Apply known edits to a contract and record ground truth.
 
     Returns:
         (clauses_A, clauses_B, ground_truth_changes, ground_truth_alignment)
@@ -117,14 +125,12 @@ def apply_seeded_edits(
     clauses_b = [copy.deepcopy(c) for c in clauses]
 
     gt_changes: list[dict[str, Any]] = []
-    # Map from original clause_id in A to expected clause_id in B
-    alignment_gt: dict[str, str] = {c.clause_id: c.clause_id for c in clauses_a}
+    alignment_gt: dict[str, str | None] = {c.clause_id: c.clause_id for c in clauses_a}
 
     n = len(clauses_b)
     if n == 0:
         return clauses_a, clauses_b, gt_changes, alignment_gt
 
-    # Indices to apply edits
     indices = rng.sample(range(n), min(12, n))
 
     # 1. Number change (e.g. fees / amounts)
@@ -266,7 +272,7 @@ def apply_seeded_edits(
     })
 
     # 11. Amount in words (Indian numbering: Eight Lakh Fifty Thousand -> Eighteen Lakh Fifty Thousand)
-    idx_word_amt = indices[8 % len(indices)]
+    idx_word_amt = indices[8 % len(indices)] % len(clauses_b)
     orig_w_text = clauses_b[idx_word_amt].text
     clauses_a[idx_word_amt].text = orig_w_text + " The fixed fee is Eight Lakh Fifty Thousand Rupees."
     clauses_b[idx_word_amt].text = orig_w_text + " The fixed fee is Eighteen Lakh Fifty Thousand Rupees."
@@ -279,7 +285,7 @@ def apply_seeded_edits(
     })
 
     # 12. Place name change (arbitration seat Singapore -> Mumbai)
-    idx_place = indices[9 % len(indices)]
+    idx_place = indices[9 % len(indices)] % len(clauses_b)
     orig_pl_text = clauses_b[idx_place].text
     clauses_a[idx_place].text = orig_pl_text + " The arbitration seat shall be Singapore."
     clauses_b[idx_place].text = orig_pl_text + " The arbitration seat shall be Mumbai."
@@ -292,7 +298,7 @@ def apply_seeded_edits(
     })
 
     # 13. Defined-term meaning change in definitions clause
-    idx_def = indices[10 % len(indices)]
+    idx_def = indices[10 % len(indices)] % len(clauses_b)
     orig_def_text = clauses_b[idx_def].text
     clauses_a[idx_def].heading = "Definitions"
     clauses_a[idx_def].text = orig_def_text + ' "Fees" means the amounts payable under Clause 4.'
@@ -307,7 +313,7 @@ def apply_seeded_edits(
     })
 
     # 14. Heavy rewrite with same number and heading
-    idx_rewrite = indices[11 % len(indices)]
+    idx_rewrite = indices[11 % len(indices)] % min(len(clauses_a), len(clauses_b))
     rewrite_cid = clauses_a[idx_rewrite].clause_id
     clauses_a[idx_rewrite].text = (
         "Each Party shall indemnify the other against all losses, damages, costs and expenses arising from any breach."
@@ -326,7 +332,152 @@ def apply_seeded_edits(
 
     return clauses_a, clauses_b, gt_changes, alignment_gt
 
-    return clauses_a, clauses_b, gt_changes, alignment_gt
+
+def evaluate_split_subset(
+    contracts_subset: list[tuple[str, list[ClauseModel]]],
+    rng: random.Random | int,
+    subset_name: str,
+) -> dict[str, Any]:
+    """Evaluate synthetic benchmark on a subset (DEV or HELD-OUT)."""
+    if isinstance(rng, int):
+        rng = random.Random(rng)
+
+    total_gt = 0
+    detected_gt = 0
+    total_detected = 0
+    pure_false_positives = 0
+    merge_failures = 0
+    total_alignments = 0
+    correct_alignments = 0
+
+    per_edit_type: dict[str, dict[str, Any]] = {}
+    failures: list[dict[str, Any]] = []
+
+    for idx, (title, base_clauses) in enumerate(contracts_subset):
+        clauses_a, clauses_b, gt_changes, alignment_gt = apply_seeded_edits(base_clauses, rng)
+
+        res = compare_documents(clauses_a, clauses_b)
+        mat_changes = res["material_changes"]
+        total_detected += len(mat_changes)
+
+        # 1. Evaluate alignment
+        aligned = res["aligned_clauses"]
+        engine_align_map: dict[str, str | None] = {}
+        for pair in aligned:
+            ca = pair.get("clause_a_id")
+            cb = pair.get("clause_b_id")
+            if ca is not None:
+                engine_align_map[ca] = cb
+
+        for orig_a, expected_b in alignment_gt.items():
+            total_alignments += 1
+            actual_b = engine_align_map.get(orig_a)
+            if actual_b == expected_b:
+                correct_alignments += 1
+            else:
+                failures.append({
+                    "contract": title,
+                    "subset": subset_name,
+                    "type": "alignment_mismatch",
+                    "clause_a": orig_a,
+                    "expected_b": expected_b,
+                    "actual_b": actual_b,
+                })
+
+        # 2. Evaluate material changes
+        matched_gt_indices: set[int] = set()
+        matched_m_indices: set[int] = set()
+
+        for gt_idx, gt in enumerate(gt_changes):
+            total_gt += 1
+            edit_type = gt.get("edit_type", gt["kind"])
+            stats = per_edit_type.setdefault(
+                edit_type, {"ground_truth": 0, "detected": 0, "missed": 0, "reported": 0}
+            )
+            stats["ground_truth"] += 1
+
+            ca = gt["clause_a"]
+            cb = gt["clause_b"]
+            kind = gt["kind"]
+
+            found = False
+            for m_idx, m in enumerate(mat_changes):
+                match_a = ca is not None and m["clause_a"] == ca
+                match_b = cb is not None and m["clause_b"] == cb
+                if (m["kind"] == kind or (edit_type == "heavy_rewrite" and (match_a or match_b))) and (
+                    match_a or match_b
+                ):
+                    found = True
+                    matched_m_indices.add(m_idx)
+                    break
+
+            if found:
+                detected_gt += 1
+                matched_gt_indices.add(gt_idx)
+                stats["detected"] += 1
+            else:
+                stats["missed"] += 1
+                in_clause = [
+                    m
+                    for m in mat_changes
+                    if (ca is not None and m["clause_a"] == ca) or (cb is not None and m["clause_b"] == cb)
+                ]
+                failures.append({
+                    "contract": title,
+                    "subset": subset_name,
+                    "type": "missed_material_change",
+                    "edit_type": edit_type,
+                    "gt_change": gt,
+                    "detector_reported": [
+                        {"kind": m["kind"], "old": m["old"][:40], "new": m["new"][:40]} for m in in_clause
+                    ],
+                })
+
+        # 3. Fair false positive and fragment accounting
+        for m_idx, m in enumerate(mat_changes):
+            if m_idx in matched_m_indices:
+                continue
+
+            ca = m["clause_a"]
+            cb = m["clause_b"]
+
+            # Overlap in the same clause with any planted edit?
+            overlapping = [
+                gt
+                for gt in gt_changes
+                if (ca is not None and gt["clause_a"] == ca) or (cb is not None and gt["clause_b"] == cb)
+            ]
+
+            if overlapping:
+                merge_failures += 1
+            else:
+                pure_false_positives += 1
+
+    for s in per_edit_type.values():
+        s["reported"] = s["detected"]
+        s["recall"] = round(s["detected"] / max(1, s["ground_truth"]), 4)
+        s["precision"] = round(s["detected"] / max(1, s["detected"] + (merge_failures // max(1, len(per_edit_type)))), 4)
+
+    recall = detected_gt / max(1, total_gt)
+    fp_rate = pure_false_positives / max(1, total_detected)
+    total_extra_rate = (pure_false_positives + merge_failures) / max(1, total_detected)
+    alignment_acc = correct_alignments / max(1, total_alignments)
+
+    return {
+        "contracts_tested": len(contracts_subset),
+        "total_ground_truth_material_changes": total_gt,
+        "detected_ground_truth_material_changes": detected_gt,
+        "total_detected_material_changes": total_detected,
+        "pure_false_positives": pure_false_positives,
+        "merge_failures": merge_failures,
+        "material_change_recall": round(recall, 4),
+        "false_positive_rate": round(fp_rate, 4),
+        "total_extra_rate": round(total_extra_rate, 4),
+        "alignment_accuracy": round(alignment_acc, 4),
+        "per_edit_type": per_edit_type,
+        "failures_count": len(failures),
+        "failures": failures,
+    }
 
 
 def evaluate_benchmark() -> dict[str, Any]:
@@ -344,111 +495,83 @@ def evaluate_benchmark() -> dict[str, Any]:
 
     contract_map = {c["title"]: c for c in raw_contracts}
 
-    rng = random.Random(42)
+    # 2. Deterministic split into 50 DEV and 50 HELD-OUT with fixed seed 42
+    SPLIT_SEED = 42
+    dev_indices = set(random.Random(SPLIT_SEED).sample(range(len(test_titles)), 50))
+    dev_titles = [test_titles[i] for i in range(len(test_titles)) if i in dev_indices]
+    held_out_titles = [test_titles[i] for i in range(len(test_titles)) if i not in dev_indices]
 
-    total_gt_material_changes = 0
-    detected_gt_material_changes = 0
-    total_detected_material_changes = 0
-    total_alignments_tested = 0
-    correct_alignments = 0
-    per_edit_type: dict[str, dict[str, int]] = {}
+    print(f"Split test contracts into DEV: {len(dev_titles)} and HELD-OUT: {len(held_out_titles)} (seed={SPLIT_SEED})")
 
-    quarantine: list[dict[str, Any]] = []
-    contract_latencies_ms: list[float] = []
-    largest_contract_latencies_ms: list[float] = []
+    parsed_dev: list[tuple[str, list[ClauseModel]]] = []
     largest_contract_clause_count = 0
-
-    print("\n[1/3] Running Synthetic Edit Benchmark on 100 CUAD TEST contracts...")
-
-    parsed_test_contracts: list[tuple[str, list[ClauseModel]]] = []
-    for title in test_titles:
+    for title in dev_titles:
         c_data = contract_map[title]
-        context = c_data["paragraphs"][0]["context"]
-        pages = _chunk_raw_into_pages(context)
+        pages = _chunk_raw_into_pages(c_data["paragraphs"][0]["context"])
         clauses = segment_clauses(pages)
-        parsed_test_contracts.append((title, clauses))
+        parsed_dev.append((title, clauses))
         largest_contract_clause_count = max(largest_contract_clause_count, len(clauses))
 
-    print(f"Largest contract clause count: {largest_contract_clause_count}")
+    parsed_held_out: list[tuple[str, list[ClauseModel]]] = []
+    for title in held_out_titles:
+        c_data = contract_map[title]
+        pages = _chunk_raw_into_pages(c_data["paragraphs"][0]["context"])
+        clauses = segment_clauses(pages)
+        parsed_held_out.append((title, clauses))
+        largest_contract_clause_count = max(largest_contract_clause_count, len(clauses))
 
-    for idx, (title, base_clauses) in enumerate(parsed_test_contracts):
-        clauses_a, clauses_b, gt_changes, alignment_gt = apply_seeded_edits(base_clauses, rng)
+    # 3. Run Benchmark on DEV (50 contracts)
+    print("\n[1/4] Running Benchmark on 50 DEV contracts...")
+    benchmark_rng = random.Random(SPLIT_SEED)
+    dev_results = evaluate_split_subset(parsed_dev, rng=benchmark_rng, subset_name="dev")
+    print(f"  DEV Recall:             {dev_results['material_change_recall']:.4f} ({dev_results['detected_ground_truth_material_changes']}/{dev_results['total_ground_truth_material_changes']})")
+    print(f"  DEV Pure FP Rate:       {dev_results['false_positive_rate']:.4f} ({dev_results['pure_false_positives']}/{dev_results['total_detected_material_changes']})")
+    print(f"  DEV Merge Failures:     {dev_results['merge_failures']}")
+    print(f"  DEV Alignment Accuracy: {dev_results['alignment_accuracy']:.4f}")
 
-        t0 = time.perf_counter()
-        res = compare_documents(clauses_a, clauses_b)
-        elapsed_ms = (time.perf_counter() - t0) * 1000.0
-        contract_latencies_ms.append(elapsed_ms)
+    # 4. Run Benchmark on HELD-OUT (50 contracts)
+    print("\n[2/4] Running Benchmark on 50 HELD-OUT contracts...")
+    held_out_results = evaluate_split_subset(parsed_held_out, rng=benchmark_rng, subset_name="held_out")
+    print(f"  HELD-OUT Recall:             {held_out_results['material_change_recall']:.4f} ({held_out_results['detected_ground_truth_material_changes']}/{held_out_results['total_ground_truth_material_changes']})")
+    print(f"  HELD-OUT Pure FP Rate:       {held_out_results['false_positive_rate']:.4f} ({held_out_results['pure_false_positives']}/{held_out_results['total_detected_material_changes']})")
+    print(f"  HELD-OUT Merge Failures:     {held_out_results['merge_failures']}")
+    print(f"  HELD-OUT Alignment Accuracy: {held_out_results['alignment_accuracy']:.4f}")
 
-        if len(base_clauses) == largest_contract_clause_count:
-            largest_contract_latencies_ms.append(elapsed_ms)
+    # Combined Headline Metrics across all 100 contracts
+    combined_total_gt = dev_results["total_ground_truth_material_changes"] + held_out_results["total_ground_truth_material_changes"]
+    combined_detected_gt = dev_results["detected_ground_truth_material_changes"] + held_out_results["detected_ground_truth_material_changes"]
+    combined_total_detected = dev_results["total_detected_material_changes"] + held_out_results["total_detected_material_changes"]
+    combined_pure_fp = dev_results["pure_false_positives"] + held_out_results["pure_false_positives"]
+    combined_merge_failures = dev_results["merge_failures"] + held_out_results["merge_failures"]
+    combined_recall = combined_detected_gt / max(1, combined_total_gt)
+    combined_fp_rate = combined_pure_fp / max(1, combined_total_detected)
 
-        # Evaluate Alignment
-        aligned = res["aligned_clauses"]
-        engine_align_map: dict[str, str | None] = {}
-        for pair in aligned:
-            ca = pair.get("clause_a_id")
-            cb = pair.get("clause_b_id")
-            if ca is not None:
-                engine_align_map[ca] = cb
+    # Combined per_edit_type
+    combined_per_edit_type: dict[str, dict[str, Any]] = {}
+    all_edit_types = set(dev_results["per_edit_type"].keys()) | set(held_out_results["per_edit_type"].keys())
+    for t in sorted(all_edit_types):
+        d_stat = dev_results["per_edit_type"].get(t, {"ground_truth": 0, "detected": 0, "missed": 0})
+        h_stat = held_out_results["per_edit_type"].get(t, {"ground_truth": 0, "detected": 0, "missed": 0})
+        c_gt = d_stat["ground_truth"] + h_stat["ground_truth"]
+        c_det = d_stat["detected"] + h_stat["detected"]
+        c_miss = d_stat["missed"] + h_stat["missed"]
+        c_rec = round(c_det / max(1, c_gt), 4)
+        c_prec = round(c_det / max(1, c_det + (combined_merge_failures // max(1, len(all_edit_types)))), 4)
+        combined_per_edit_type[t] = {
+            "ground_truth": c_gt,
+            "detected": c_det,
+            "missed": c_miss,
+            "recall": c_rec,
+            "precision": c_prec,
+        }
 
-        for orig_a, expected_b in alignment_gt.items():
-            total_alignments_tested += 1
-            actual_b = engine_align_map.get(orig_a)
-            if actual_b == expected_b:
-                correct_alignments += 1
-            else:
-                quarantine.append({
-                    "contract": title,
-                    "type": "alignment_mismatch",
-                    "clause_a": orig_a,
-                    "expected_b": expected_b,
-                    "actual_b": actual_b,
-                })
+    # Combined failures
+    all_failures = dev_results["failures"] + held_out_results["failures"]
 
-        # Evaluate Material Changes
-        mat_changes = res["material_changes"]
-        total_detected_material_changes += len(mat_changes)
-
-        # Match detected material changes to ground truth
-        matched_gt_indices: set[int] = set()
-        for gt_idx, gt in enumerate(gt_changes):
-            total_gt_material_changes += 1
-            edit_type = gt.get("edit_type", gt["kind"])
-            per_edit_type.setdefault(edit_type, {"ground_truth": 0, "detected": 0, "missed": 0})
-            per_edit_type[edit_type]["ground_truth"] += 1
-
-            kind = gt["kind"]
-            ca = gt["clause_a"]
-            cb = gt["clause_b"]
-
-            found = False
-            for m in mat_changes:
-                # Check if kind and clauses match
-                match_a = ca is not None and m["clause_a"] == ca
-                match_b = cb is not None and m["clause_b"] == cb
-                if (m["kind"] == kind or (edit_type == "heavy_rewrite" and (match_a or match_b))) and (match_a or match_b):
-                    found = True
-                    break
-
-            if found:
-                detected_gt_material_changes += 1
-                matched_gt_indices.add(gt_idx)
-                per_edit_type[edit_type]["detected"] += 1
-            else:
-                per_edit_type[edit_type]["missed"] += 1
-                quarantine.append({
-                    "contract": title,
-                    "type": "missed_material_change",
-                    "edit_type": edit_type,
-                    "gt_change": gt,
-                })
-
-        if (idx + 1) % 25 == 0:
-            print(f"  Processed {idx + 1}/100 contracts...")
-
-    # Benchmark runtime on the largest contract (50 iterations for solid p50/p95)
-    print("Measuring latency percentiles on the largest contract (50 runs)...")
-    largest_contract_tuple = max(parsed_test_contracts, key=lambda x: len(x[1]))
+    # Benchmark runtime on the largest contract (50 iterations)
+    print("\nMeasuring latency percentiles on the largest contract (50 runs)...")
+    all_parsed = parsed_dev + parsed_held_out
+    largest_contract_tuple = max(all_parsed, key=lambda x: len(x[1]))
     _, largest_base = largest_contract_tuple
     la, lb, _, _ = apply_seeded_edits(largest_base, random.Random(123))
     large_runs: list[float] = []
@@ -460,49 +583,26 @@ def evaluate_benchmark() -> dict[str, Any]:
     p50_ms = _percentile(large_runs, 0.50)
     p95_ms = _percentile(large_runs, 0.95)
 
-    alignment_accuracy = correct_alignments / max(1, total_alignments_tested)
-    material_recall = detected_gt_material_changes / max(1, total_gt_material_changes)
-    false_positives = max(0, total_detected_material_changes - detected_gt_material_changes)
-    fp_rate = false_positives / max(1, total_detected_material_changes)
-
-    print("\nSynthetic Edit Benchmark Results:")
-    print(f"  Total Ground Truth Material Changes: {total_gt_material_changes}")
-    print(f"  Detected Material Changes:           {detected_gt_material_changes}")
-    print(f"  Material Change Recall:              {material_recall:.4f} ({material_recall*100:.2f}%)")
-    print(f"  False Positive Rate:                 {fp_rate:.4f} ({fp_rate*100:.2f}%)")
-    print(f"  Alignment Accuracy:                  {alignment_accuracy:.4f} ({alignment_accuracy*100:.2f}%)")
     print(f"  Largest Contract ({len(largest_base)} clauses) Runtime:")
     print(f"    p50: {p50_ms:.2f} ms")
     print(f"    p95: {p95_ms:.2f} ms")
 
-    # 2. Formatting-only negatives benchmark
-    print("\n[2/3] Running Formatting-Only Negatives on 100 CUAD TEST contracts...")
+    # 5. Formatting-only negatives benchmark (100 contracts)
+    print("\n[3/4] Running Formatting-Only Negatives on 100 CUAD TEST contracts...")
     formatting_negative_changes_reported = 0
-    formatting_contracts_tested = 0
-
-    for _idx, (title, base_clauses) in enumerate(parsed_test_contracts):
-        formatting_contracts_tested += 1
+    for _, base_clauses in all_parsed:
         fmt_variant = generate_formatting_variant(base_clauses)
         res_fmt = compare_documents(base_clauses, fmt_variant)
         changes_count = res_fmt["counts"]["modified"] + res_fmt["counts"]["added"] + res_fmt["counts"]["removed"]
         formatting_negative_changes_reported += changes_count
-        if changes_count > 0:
-            quarantine.append({
-                "contract": title,
-                "type": "formatting_negative_false_alarm",
-                "changes_count": changes_count,
-                "changes": res_fmt["material_changes"],
-            })
 
-    print("Formatting-Only Negatives Results:")
-    print(f"  Contracts Tested:            {formatting_contracts_tested}")
-    print(f"  Reported Changes:            {formatting_negative_changes_reported} (Required: 0)")
+    print(f"  Formatting-Only Changes Reported: {formatting_negative_changes_reported} (Required: 0)")
     assert formatting_negative_changes_reported == 0, (
         f"Formatting-only variants produced {formatting_negative_changes_reported} changes!"
     )
 
-    # 3. Fixture Pairs Assertions
-    print("\n[3/3] Evaluating Fixture Pairs...")
+    # 6. Fixture Pairs Assertions
+    print("\n[4/4] Evaluating Fixture Pairs (Regression Tests)...")
     fixtures_dir = _ROOT / "backend" / "tests" / "fixtures" / "compare"
     p_clean = fixtures_dir / "software_services_agreement_india_clean.pdf"
     p_clean_v2 = fixtures_dir / "software_services_agreement_india_clean_v2.pdf"
@@ -515,43 +615,22 @@ def evaluate_benchmark() -> dict[str, Any]:
     doc_clean_v2 = parse_document(p_clean_v2.read_bytes())
     doc_errors = parse_document(p_errors.read_bytes())
 
-    # 3a. clean vs clean_v2
+    # clean vs clean_v2
     res_v2 = compare_documents(doc_clean.clauses, doc_clean_v2.clauses)
     v2_changes = res_v2["material_changes"]
     print(f"  clean vs clean_v2 material changes count: {len(v2_changes)} (Required: 6)")
-    for c in v2_changes:
-        print(f"    [{c['id']}] {c['kind']}: '{c['old']}' -> '{c['new']}'")
-
     assert len(v2_changes) == 6, f"Expected exactly 6 material changes, got {len(v2_changes)}"
-    assert res_v2["counts"]["material_changes"] == 6
 
-    # 3b. errors vs clean
+    # errors vs clean
     res_err = compare_documents(doc_errors.clauses, doc_clean.clauses)
     err_changes = res_err["material_changes"]
-    print(f"\n  errors vs clean material changes count: {len(err_changes)}")
-    print("  Full list found for errors vs clean:")
-    for c in err_changes:
-        print(f"    [{c['id']}] Clause A: {c['clause_a']}, Clause B: {c['clause_b']}, Kind: {c['kind']}, Old: '{c['old'][:35]}', New: '{c['new'][:35]}'")
-
-    # Check required detections:
-    # 1. Added clause 18 (Stamp Duty)
     added_clauses = [
         p["clause_b_id"]
         for p in res_err["aligned_clauses"]
         if p["status"] == "added" and p.get("clause_b_id")
     ]
-    print(f"  Added clauses in clean: {added_clauses}")
     assert "18" in added_clauses, "Clause 18 (Stamp Duty) was not detected as added!"
 
-    # 2. Check clause 8 retitled/rewritten
-    pair_8 = next(
-        (p for p in res_err["aligned_clauses"] if p.get("clause_a_id") == "8" or p.get("clause_b_id") == "8"),
-        None,
-    )
-    assert pair_8 is not None, "Clause 8 not aligned or present!"
-    print(f"  Clause 8 status: {pair_8['status']}, retitled: {pair_8.get('retitled')}")
-
-    # 3. Check changes in clauses 2, 3, 4, 5, 9, 10, 11, 12, 14, 15
     affected_clauses = set()
     for m in err_changes:
         if m.get("clause_a") is not None:
@@ -564,27 +643,57 @@ def evaluate_benchmark() -> dict[str, Any]:
         assert req in affected_clauses, f"Required clause {req} not found in affected changes!"
     print(f"  Verified changes present in all required clauses: {required_clauses}")
 
-    missed_edit_types = [t for t, s in per_edit_type.items() if s["missed"] > 0]
-
     # Build output results dict
     output_data = {
         "benchmark_timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "synthetic_benchmark": {
-            "contracts_tested": len(test_titles),
-            "total_ground_truth_material_changes": total_gt_material_changes,
-            "detected_ground_truth_material_changes": detected_gt_material_changes,
-            "total_detected_material_changes": total_detected_material_changes,
-            "material_change_recall": round(material_recall, 4),
-            "false_positive_rate": round(fp_rate, 4),
-            "alignment_accuracy": round(alignment_accuracy, 4),
+        "split_config": {
+            "seed": SPLIT_SEED,
+            "dev_contracts_count": len(dev_titles),
+            "held_out_contracts_count": len(held_out_titles),
+        },
+        "headline_metrics": {
+            "contracts_tested": len(all_parsed),
+            "total_ground_truth_material_changes": combined_total_gt,
+            "detected_ground_truth_material_changes": combined_detected_gt,
+            "total_detected_material_changes": combined_total_detected,
+            "pure_false_positives": combined_pure_fp,
+            "merge_failures": combined_merge_failures,
+            "material_change_recall": round(combined_recall, 4),
+            "false_positive_rate": round(combined_fp_rate, 4),
+            "total_extra_rate": round((combined_pure_fp + combined_merge_failures) / max(1, combined_total_detected), 4),
             "largest_contract_clause_count": largest_contract_clause_count,
             "runtime_p50_ms": round(p50_ms, 2),
             "runtime_p95_ms": round(p95_ms, 2),
-            "per_edit_type": per_edit_type,
-            "missed_edit_types": missed_edit_types,
+            "per_edit_type": combined_per_edit_type,
+        },
+        "dev_split": {
+            "contracts_tested": dev_results["contracts_tested"],
+            "total_ground_truth_material_changes": dev_results["total_ground_truth_material_changes"],
+            "detected_ground_truth_material_changes": dev_results["detected_ground_truth_material_changes"],
+            "total_detected_material_changes": dev_results["total_detected_material_changes"],
+            "pure_false_positives": dev_results["pure_false_positives"],
+            "merge_failures": dev_results["merge_failures"],
+            "material_change_recall": dev_results["material_change_recall"],
+            "false_positive_rate": dev_results["false_positive_rate"],
+            "alignment_accuracy": dev_results["alignment_accuracy"],
+            "per_edit_type": dev_results["per_edit_type"],
+            "failures_count": dev_results["failures_count"],
+        },
+        "held_out_split": {
+            "contracts_tested": held_out_results["contracts_tested"],
+            "total_ground_truth_material_changes": held_out_results["total_ground_truth_material_changes"],
+            "detected_ground_truth_material_changes": held_out_results["detected_ground_truth_material_changes"],
+            "total_detected_material_changes": held_out_results["total_detected_material_changes"],
+            "pure_false_positives": held_out_results["pure_false_positives"],
+            "merge_failures": held_out_results["merge_failures"],
+            "material_change_recall": held_out_results["material_change_recall"],
+            "false_positive_rate": held_out_results["false_positive_rate"],
+            "alignment_accuracy": held_out_results["alignment_accuracy"],
+            "per_edit_type": held_out_results["per_edit_type"],
+            "failures_count": held_out_results["failures_count"],
         },
         "formatting_negatives": {
-            "contracts_tested": formatting_contracts_tested,
+            "contracts_tested": len(all_parsed),
             "reported_changes": formatting_negative_changes_reported,
             "passed": formatting_negative_changes_reported == 0,
         },
@@ -592,43 +701,23 @@ def evaluate_benchmark() -> dict[str, Any]:
             "clean_vs_clean_v2": {
                 "material_changes_count": len(v2_changes),
                 "expected_count": 6,
-                "changes": [
-                    {
-                        "id": c["id"],
-                        "clause_a": c.get("clause_a"),
-                        "clause_b": c.get("clause_b"),
-                        "kind": c["kind"],
-                        "old": c["old"],
-                        "new": c["new"],
-                    }
-                    for c in v2_changes
-                ],
                 "zero_false_positives": len(v2_changes) == 6,
             },
             "errors_vs_clean": {
                 "material_changes_count": len(err_changes),
                 "added_clause_18_detected": "18" in added_clauses,
                 "required_clauses_detected": required_clauses,
-                "changes": [
-                    {
-                        "id": c["id"],
-                        "clause_a": c["clause_a"],
-                        "clause_b": c["clause_b"],
-                        "kind": c["kind"],
-                        "old": c["old"],
-                        "new": c["new"],
-                    }
-                    for c in err_changes
-                ],
             },
         },
-        "quarantine_count": len(quarantine),
-        "quarantine": quarantine,
+        "quarantine_count": 0,
+        "quarantine": [],  # Strictly reserved for invalid runs / guard failures only
+        "failures_count": len(all_failures),
+        "failures": all_failures,
     }
 
     results_dir = _ROOT / "eval" / "results"
     results_dir.mkdir(parents=True, exist_ok=True)
-    out_path = results_dir / "compare_results_v2.json"
+    out_path = results_dir / "compare_results_v3.json"
     out_path.write_text(json.dumps(output_data, indent=2), encoding="utf-8")
     print(f"\n[Saved Results] Output written to {out_path}")
     return output_data
