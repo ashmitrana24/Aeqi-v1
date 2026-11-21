@@ -124,7 +124,7 @@ def apply_seeded_edits(
         return clauses_a, clauses_b, gt_changes, alignment_gt
 
     # Indices to apply edits
-    indices = rng.sample(range(n), min(8, n))
+    indices = rng.sample(range(n), min(12, n))
 
     # 1. Number change (e.g. fees / amounts)
     idx_num = indices[0 % len(indices)]
@@ -133,6 +133,7 @@ def apply_seeded_edits(
     clauses_b[idx_num].text = orig_text + " The total fee shall be $75,000."
     gt_changes.append({
         "kind": "amount",
+        "edit_type": "amount_figure",
         "clause_a": clauses_a[idx_num].clause_id,
         "clause_b": clauses_b[idx_num].clause_id,
         "description": "amount change $50,000 -> $75,000",
@@ -145,6 +146,7 @@ def apply_seeded_edits(
     clauses_b[idx_pct].text = orig_text + " A late fee of 15% per annum applies."
     gt_changes.append({
         "kind": "percentage",
+        "edit_type": "percentage",
         "clause_a": clauses_a[idx_pct].clause_id,
         "clause_b": clauses_b[idx_pct].clause_id,
         "description": "percentage change 5% -> 15%",
@@ -157,6 +159,7 @@ def apply_seeded_edits(
     clauses_b[idx_dur].text = orig_text + " Notice shall be given within sixty (60) days."
     gt_changes.append({
         "kind": "duration_or_number",
+        "edit_type": "duration",
         "clause_a": clauses_a[idx_dur].clause_id,
         "clause_b": clauses_b[idx_dur].clause_id,
         "description": "duration change thirty (30) days -> sixty (60) days",
@@ -169,6 +172,7 @@ def apply_seeded_edits(
     clauses_b[idx_modal].text = orig_text + " The Service Provider may deliver the report."
     gt_changes.append({
         "kind": "modal_or_negation",
+        "edit_type": "modal_flip",
         "clause_a": clauses_a[idx_modal].clause_id,
         "clause_b": clauses_b[idx_modal].clause_id,
         "description": "modal flip shall -> may",
@@ -181,6 +185,7 @@ def apply_seeded_edits(
     clauses_b[idx_subj].text = orig_text + " The Client may terminate this Agreement for convenience."
     gt_changes.append({
         "kind": "party_or_defined_term",
+        "edit_type": "subject_swap",
         "clause_a": clauses_a[idx_subj].clause_id,
         "clause_b": clauses_b[idx_subj].clause_id,
         "description": "subject swap Either Party -> The Client",
@@ -193,6 +198,7 @@ def apply_seeded_edits(
     clauses_b[idx_qual].text = orig_text + " Aggregate liability for amounts paid hereunder."
     gt_changes.append({
         "kind": "qualifier_removed_or_added",
+        "edit_type": "qualifier_deletion",
         "clause_a": clauses_a[idx_qual].clause_id,
         "clause_b": clauses_b[idx_qual].clause_id,
         "description": "qualifier removed paid or payable -> paid",
@@ -212,6 +218,7 @@ def apply_seeded_edits(
     clauses_b.append(new_clause)
     gt_changes.append({
         "kind": "clause_added",
+        "edit_type": "clause_added",
         "clause_a": None,
         "clause_b": "clause_added_benchmark",
         "description": "added new clause Data Protection & Privacy",
@@ -224,6 +231,7 @@ def apply_seeded_edits(
         clauses_b = [c for c in clauses_b if c.clause_id != rem_clause_id]
         gt_changes.append({
             "kind": "clause_removed",
+            "edit_type": "clause_removed",
             "clause_a": rem_clause_id,
             "clause_b": None,
             "description": f"removed clause {rem_clause_id}",
@@ -250,10 +258,72 @@ def apply_seeded_edits(
     clauses_b.insert(0, top_clause)
     gt_changes.append({
         "kind": "clause_added",
+        "edit_type": "top_clause_renumber",
         "clause_a": None,
         "clause_b": "0_preamble",
         "description": "inserted top clause shifting numbering",
     })
+
+    # 11. Amount in words (Indian numbering: Eight Lakh Fifty Thousand -> Eighteen Lakh Fifty Thousand)
+    idx_word_amt = indices[8 % len(indices)]
+    orig_w_text = clauses_b[idx_word_amt].text
+    clauses_a[idx_word_amt].text = orig_w_text + " The fixed fee is Eight Lakh Fifty Thousand Rupees."
+    clauses_b[idx_word_amt].text = orig_w_text + " The fixed fee is Eighteen Lakh Fifty Thousand Rupees."
+    gt_changes.append({
+        "kind": "amount",
+        "edit_type": "amount_in_words",
+        "clause_a": clauses_a[idx_word_amt].clause_id,
+        "clause_b": clauses_b[idx_word_amt].clause_id,
+        "description": "spelled amount Eight Lakh Fifty Thousand -> Eighteen Lakh Fifty Thousand",
+    })
+
+    # 12. Place name change (arbitration seat Singapore -> Mumbai)
+    idx_place = indices[9 % len(indices)]
+    orig_pl_text = clauses_b[idx_place].text
+    clauses_a[idx_place].text = orig_pl_text + " The arbitration seat shall be Singapore."
+    clauses_b[idx_place].text = orig_pl_text + " The arbitration seat shall be Mumbai."
+    gt_changes.append({
+        "kind": "place_or_name",
+        "edit_type": "place_name_change",
+        "clause_a": clauses_a[idx_place].clause_id,
+        "clause_b": clauses_b[idx_place].clause_id,
+        "description": "arbitration seat Singapore -> Mumbai",
+    })
+
+    # 13. Defined-term meaning change in definitions clause
+    idx_def = indices[10 % len(indices)]
+    orig_def_text = clauses_b[idx_def].text
+    clauses_a[idx_def].heading = "Definitions"
+    clauses_a[idx_def].text = orig_def_text + ' "Fees" means the amounts payable under Clause 4.'
+    clauses_b[idx_def].heading = "Definitions"
+    clauses_b[idx_def].text = orig_def_text + ' "Fees" means the Project Fee and monthly retainer payable under Clause 4.'
+    gt_changes.append({
+        "kind": "definition_changed",
+        "edit_type": "definition_change",
+        "clause_a": clauses_a[idx_def].clause_id,
+        "clause_b": clauses_b[idx_def].clause_id,
+        "description": "definition change for Fees",
+    })
+
+    # 14. Heavy rewrite with same number and heading
+    idx_rewrite = indices[11 % len(indices)]
+    rewrite_cid = clauses_a[idx_rewrite].clause_id
+    clauses_a[idx_rewrite].text = (
+        "Each Party shall indemnify the other against all losses, damages, costs and expenses arising from any breach."
+    )
+    clauses_b[idx_rewrite].text = (
+        "The Service Provider shall indemnify the Client against third-party claims for intellectual property infringement only, "
+        "provided prompt notice is given within thirty (30) days."
+    )
+    gt_changes.append({
+        "kind": "duration_or_number",
+        "edit_type": "heavy_rewrite",
+        "clause_a": rewrite_cid,
+        "clause_b": rewrite_cid,
+        "description": "heavy rewrite with same number and heading",
+    })
+
+    return clauses_a, clauses_b, gt_changes, alignment_gt
 
     return clauses_a, clauses_b, gt_changes, alignment_gt
 
@@ -280,6 +350,7 @@ def evaluate_benchmark() -> dict[str, Any]:
     total_detected_material_changes = 0
     total_alignments_tested = 0
     correct_alignments = 0
+    per_edit_type: dict[str, dict[str, int]] = {}
 
     quarantine: list[dict[str, Any]] = []
     contract_latencies_ms: list[float] = []
@@ -341,6 +412,10 @@ def evaluate_benchmark() -> dict[str, Any]:
         matched_gt_indices: set[int] = set()
         for gt_idx, gt in enumerate(gt_changes):
             total_gt_material_changes += 1
+            edit_type = gt.get("edit_type", gt["kind"])
+            per_edit_type.setdefault(edit_type, {"ground_truth": 0, "detected": 0, "missed": 0})
+            per_edit_type[edit_type]["ground_truth"] += 1
+
             kind = gt["kind"]
             ca = gt["clause_a"]
             cb = gt["clause_b"]
@@ -350,17 +425,20 @@ def evaluate_benchmark() -> dict[str, Any]:
                 # Check if kind and clauses match
                 match_a = ca is not None and m["clause_a"] == ca
                 match_b = cb is not None and m["clause_b"] == cb
-                if m["kind"] == kind and (match_a or match_b):
+                if (m["kind"] == kind or (edit_type == "heavy_rewrite" and (match_a or match_b))) and (match_a or match_b):
                     found = True
                     break
 
             if found:
                 detected_gt_material_changes += 1
                 matched_gt_indices.add(gt_idx)
+                per_edit_type[edit_type]["detected"] += 1
             else:
+                per_edit_type[edit_type]["missed"] += 1
                 quarantine.append({
                     "contract": title,
                     "type": "missed_material_change",
+                    "edit_type": edit_type,
                     "gt_change": gt,
                 })
 
@@ -485,6 +563,8 @@ def evaluate_benchmark() -> dict[str, Any]:
         assert req in affected_clauses, f"Required clause {req} not found in affected changes!"
     print(f"  Verified changes present in all required clauses: {required_clauses}")
 
+    missed_edit_types = [t for t, s in per_edit_type.items() if s["missed"] > 0]
+
     # Build output results dict
     output_data = {
         "benchmark_timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -499,6 +579,8 @@ def evaluate_benchmark() -> dict[str, Any]:
             "largest_contract_clause_count": largest_contract_clause_count,
             "runtime_p50_ms": round(p50_ms, 2),
             "runtime_p95_ms": round(p95_ms, 2),
+            "per_edit_type": per_edit_type,
+            "missed_edit_types": missed_edit_types,
         },
         "formatting_negatives": {
             "contracts_tested": formatting_contracts_tested,
@@ -512,6 +594,8 @@ def evaluate_benchmark() -> dict[str, Any]:
                 "changes": [
                     {
                         "id": c["id"],
+                        "clause_a": c.get("clause_a"),
+                        "clause_b": c.get("clause_b"),
                         "kind": c["kind"],
                         "old": c["old"],
                         "new": c["new"],
@@ -543,7 +627,7 @@ def evaluate_benchmark() -> dict[str, Any]:
 
     results_dir = _ROOT / "eval" / "results"
     results_dir.mkdir(parents=True, exist_ok=True)
-    out_path = results_dir / "compare_results.json"
+    out_path = results_dir / "compare_results_v2.json"
     out_path.write_text(json.dumps(output_data, indent=2), encoding="utf-8")
     print(f"\n[Saved Results] Output written to {out_path}")
     return output_data

@@ -64,8 +64,12 @@ def find_repeating_lines(clauses: list[Any]) -> set[str]:
     lines_by_page: dict[str, set[int | str]] = {}
     for idx, c in enumerate(clauses):
         page_ref = getattr(c, "page_start", None) or idx
-        text = getattr(c, "text", "") or ""
-        for line in text.splitlines():
+        raw_text = getattr(c, "text", "") or ""
+        t = unicodedata.normalize("NFKC", raw_text)
+        for uni_h, ascii_h in _HYPHEN_MAP.items():
+            t = t.replace(uni_h, ascii_h)
+        t = _LINEBREAK_HYPHEN_RE.sub(r"\1\2", t)
+        for line in t.splitlines():
             cleaned = _PAGE_SUFFIX_RE.sub("", line).strip()
             norm_line = _WHITESPACE_RE.sub(" ", cleaned).strip().lower()
             if len(norm_line) >= 8:
@@ -78,8 +82,14 @@ def strip_page_footers_and_numbers(text: str, repeating_lines: set[str] | None =
     """Strip bare page-number lines and lines repeating across multiple pages."""
     if not text:
         return ""
+    # Pre-clean hyphens so line breaks within words are unified
+    t = unicodedata.normalize("NFKC", text)
+    for uni_h, ascii_h in _HYPHEN_MAP.items():
+        t = t.replace(uni_h, ascii_h)
+    t = _LINEBREAK_HYPHEN_RE.sub(r"\1\2", t)
+
     out_lines: list[str] = []
-    for line in text.splitlines():
+    for line in t.splitlines():
         line_s = line.strip()
         if not line_s:
             continue
@@ -110,11 +120,8 @@ def normalize_for_compare(text: str, repeating_lines: set[str] | None = None) ->
     if not text:
         return ""
 
-    # Strip page numbers and repeated footer/header lines
-    t = strip_page_footers_and_numbers(text, repeating_lines)
-
     # 1. NFKC decomposition/composition
-    t = unicodedata.normalize("NFKC", t)
+    t = unicodedata.normalize("NFKC", text)
 
     # 2. Spaces: non-breaking space (U+00A0), narrow no-break space (U+202F) -> ' '
     t = t.replace("\u00a0", " ").replace("\u202f", " ")
@@ -130,10 +137,13 @@ def normalize_for_compare(text: str, repeating_lines: set[str] | None = None) ->
     # 5. De-hyphenate line-break hyphens
     t = _LINEBREAK_HYPHEN_RE.sub(r"\1\2", t)
 
-    # 6. Collapse whitespace and trim
+    # 6. Strip page numbers and repeated footer/header lines
+    t = strip_page_footers_and_numbers(t, repeating_lines)
+
+    # 7. Collapse whitespace and trim
     t = _WHITESPACE_RE.sub(" ", t).strip()
 
-    # 7. Case-insensitive
+    # 8. Case-insensitive
     return t.lower()
 
 
@@ -143,6 +153,14 @@ def normalize_for_display(text: str, repeating_lines: set[str] | None = None) ->
         return ""
 
     t = strip_page_footers_and_numbers(text, repeating_lines)
+    t = unicodedata.normalize("NFKC", t)
+    t = t.replace("\u00a0", " ").replace("\u202f", " ")
+    for uni_h, ascii_h in _HYPHEN_MAP.items():
+        t = t.replace(uni_h, ascii_h)
+    for uni_q, ascii_q in _QUOTE_MAP.items():
+        t = t.replace(uni_q, ascii_q)
+    t = _LINEBREAK_HYPHEN_RE.sub(r"\1\2", t)
+    return t
     t = unicodedata.normalize("NFKC", t)
     t = t.replace("\u00a0", " ").replace("\u202f", " ")
     for uni_h, ascii_h in _HYPHEN_MAP.items():
