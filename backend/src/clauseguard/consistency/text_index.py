@@ -169,6 +169,10 @@ def build_text_index(parsed_doc: ParsedDocument) -> TextIndex:
             elif c.kind == "unsegmented" or clause_id == "U":
                 clause_ref = None
                 kind = "unsegmented"
+            elif c.kind == "signatures" or clause_id == "SIG":
+                clause_ref = "SIG"
+                clause_ids.add("SIG")
+                kind = "signatures"
             else:
                 clause_ref = clause_id
                 clause_ids.add(clause_id)

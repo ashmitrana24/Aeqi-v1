@@ -134,13 +134,30 @@ def align_clauses(
                         rewritten_pairs.add((ia, ib))
                     break
 
+    # Step 1b: Signatures segment match
+    for ia, ca in enumerate(clauses_a):
+        if ia in matched_a:
+            continue
+        if ca.clause_id == "SIG" or getattr(ca, "kind", "") == "signatures":
+            for ib, cb in enumerate(clauses_b):
+                if ib in matched_b:
+                    continue
+                if cb.clause_id == "SIG" or getattr(cb, "kind", "") == "signatures":
+                    matched_a[ia] = ib
+                    matched_b[ib] = ia
+                    sim = calculate_similarity(norm_a[ia], norm_b[ib], norm_h_a[ia], norm_h_b[ib])
+                    match_sims[(ia, ib)] = sim
+                    if sim < 0.5:
+                        rewritten_pairs.add((ia, ib))
+                    break
+
     # Step 2: Same clause number AND same normalised heading (or heading sim >= 0.8)
     # Force-match regardless of text similarity
     for ia, ca in enumerate(clauses_a):
-        if ia in matched_a or ca.clause_id in ("0", "U", ""):
+        if ia in matched_a or ca.clause_id in ("0", "SIG", "U", ""):
             continue
         for ib, cb in enumerate(clauses_b):
-            if ib in matched_b or cb.clause_id in ("0", "U", ""):
+            if ib in matched_b or cb.clause_id in ("0", "SIG", "U", ""):
                 continue
             if ca.clause_id == cb.clause_id:
                 h_sim = calculate_similarity(norm_h_a[ia], norm_h_b[ib])
@@ -156,10 +173,10 @@ def align_clauses(
 
     # Step 3: Same clause number, but heading differs (retitled)
     for ia, ca in enumerate(clauses_a):
-        if ia in matched_a or ca.clause_id in ("0", "U", ""):
+        if ia in matched_a or ca.clause_id in ("0", "SIG", "U", ""):
             continue
         for ib, cb in enumerate(clauses_b):
-            if ib in matched_b or cb.clause_id in ("0", "U", ""):
+            if ib in matched_b or cb.clause_id in ("0", "SIG", "U", ""):
                 continue
             if ca.clause_id == cb.clause_id:
                 h_sim = calculate_similarity(norm_h_a[ia], norm_h_b[ib])

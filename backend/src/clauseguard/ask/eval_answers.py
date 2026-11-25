@@ -46,7 +46,7 @@ RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 # Eval Set Definition: Contracts
 # ---------------------------------------------------------------------------
 
-PARSER_VERSION = "2.1.0_dotted_subsections"
+PARSER_VERSION = "2.2.0_clean_segments"
 
 
 def compute_clauses_hash(clauses: list[tuple[str, str, str]] | list[Any]) -> str:

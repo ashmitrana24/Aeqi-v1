@@ -61,7 +61,7 @@ def detect_clause_numbering(
     top_level_clauses: dict[int, list[Any]] = {}
 
     for clause in doc.clauses:
-        if clause.kind == "preamble":
+        if clause.kind in ("preamble", "signatures") or clause.clause_id in ("0", "SIG", "U"):
             continue
         cid_str = str(clause.clause_id).strip()
         if cid_str.isdigit():

@@ -44,7 +44,7 @@ class ClauseModel(BaseModel):
     parent_clause_id: str | None = None
     page_start: int = Field(description="1-based page number where clause begins")
     page_end: int = Field(description="1-based page number where clause ends")
-    kind: str = Field(description="'preamble', 'clause', or 'unsegmented'")
+    kind: str = Field(description="'preamble', 'clause', 'unsegmented', or 'signatures'")
     char_start: int | None = Field(default=None, description="0-based start character offset in document text")
     char_end: int | None = Field(default=None, description="0-based end character offset in document text")
 

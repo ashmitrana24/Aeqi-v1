@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-14T13:32:19.592060+00:00",
+  "date": "2026-11-25T04:21:25.510361+00:00",
   "provider": "openai_compat",
   "model": "openai/gpt-oss-120b",
   "filter_generic_words": true,

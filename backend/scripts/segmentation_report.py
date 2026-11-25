@@ -1,8 +1,9 @@
-"""Segmentation before/after comparison across CUAD test split, sample PDFs, and 85-question contracts.
+"""Segmentation before/after comparison across CUAD test split, sample PDFs, 85-question contracts,
+5 long-CUAD contracts, and 3 comparison fixture PDFs.
 
 Compares segmentation results between:
-- Parent rule: without the dotted subsection regex added in commit 6e1af49
-- Current rule: with the dotted subsection regex added in commit 6e1af49
+- Parent rule: v2.1.0 (without header/footer line stripping and without signature block segment)
+- Current rule: v2.2.0 (with compare normalizer header/footer stripping and signature block segment)
 
 Writes results to eval/results/segmentation_before_after.csv.
 """
@@ -10,7 +11,6 @@ Writes results to eval/results/segmentation_before_after.csv.
 from __future__ import annotations
 
 import csv
-import re
 from pathlib import Path
 from typing import Any
 
@@ -31,43 +31,14 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 OUTPUT_CSV = REPO_ROOT / "eval" / "results" / "segmentation_before_after.csv"
 
 
-def _split_embedded_headings_parent(text: str) -> list[str]:
-    """Parent commit rule before commit 6e1af49 (omits the dotted subsection regex)."""
-    t = text.replace("\r\n", "\n").replace("\r", "\n")
-    # Break before ARTICLE / Section
-    t = re.sub(
-        r"(\bARTICLE\s+[IVXLCDM\d]+[^\n.;]{0,60}?)\s+(?=(?:Section\s+\d+|\d+\.\d+\s+[A-Z]))",
-        r"\1\n",
-        t,
-        flags=re.IGNORECASE,
-    )
-    # Break before inline Section N.N
-    t = re.sub(
-        r'([.;!?)"\u201d\u2019])\s+(?=Section\s+\d+(?:\.\d+)*\b)',
-        r"\1\n",
-        t,
-        flags=re.IGNORECASE,
-    )
-    # Break after period/paren/quote before standalone numbered section heading
-    t = re.sub(
-        r'([.;!?)"\u201d\u2019])\s+(?=\d{1,3}\.\s+[A-Z])',
-        r"\1\n",
-        t,
-    )
-    return [ln for ln in t.split("\n") if ln.strip()]
-
-
 def segment_with_parent_rule(pages: list[PageModel]) -> list[Any]:
-    orig = clause_mod._split_embedded_headings
-    clause_mod._split_embedded_headings = _split_embedded_headings_parent
-    try:
-        return clause_mod.segment_clauses(pages)
-    finally:
-        clause_mod._split_embedded_headings = orig
+    """Parent v2.1.0 parser rule (legacy_mode=True)."""
+    return clause_mod.segment_clauses(pages, legacy_mode=True)
 
 
 def segment_with_current_rule(pages: list[PageModel]) -> list[Any]:
-    return clause_mod.segment_clauses(pages)
+    """Current v2.2.0 parser rule (legacy_mode=False)."""
+    return clause_mod.segment_clauses(pages, legacy_mode=False)
 
 
 def main() -> None:
@@ -124,12 +95,46 @@ def main() -> None:
             "pages": [p],
         })
 
+    # 4. 5 Long-CUAD contracts
+    long_cuad_titles = [
+        "LIMEENERGYCO_09_09_1999-EX-10-DISTRIBUTOR AGREEMENT",
+        "WHITESMOKE,INC_11_08_2011-EX-10.26-PROMOTION AND DISTRIBUTION AGREEMENT",
+        "CerenceInc_20191002_8-K_EX-10.4_11827494_EX-10.4_Intellectual Property Agreement",
+        "INTRICONCORP_03_10_2009-EX-10.22-Strategic Alliance Agreement",
+        "ZEBRATECHNOLOGIESCORP_04_16_2014-EX-10.1-INTELLECTUAL PROPERTY AGREEMENT",
+    ]
+    for title in long_cuad_titles:
+        c_entry = cuad_by_title.get(title)
+        if c_entry:
+            ctx = c_entry.get("paragraphs", [{}])[0].get("context", "")
+            pages = _chunk_raw_into_pages(ctx)
+            items.append({
+                "name": title,
+                "type": "long_cuad",
+                "pages": pages,
+            })
+
+    # 5. Three fixture PDFs
+    fixture_pdfs = [
+        ("software_services_agreement_india_clean.pdf", REPO_ROOT / "backend" / "tests" / "fixtures" / "compare" / "software_services_agreement_india_clean.pdf"),
+        ("software_services_agreement_india_clean_v2.pdf", REPO_ROOT / "backend" / "tests" / "fixtures" / "compare" / "software_services_agreement_india_clean_v2.pdf"),
+        ("software_services_agreement_india_errors.pdf", REPO_ROOT / "backend" / "tests" / "fixtures" / "compare" / "software_services_agreement_india_errors.pdf"),
+    ]
+    for name, path in fixture_pdfs:
+        doc = pymupdf.open(str(path))
+        pages = extract_pages(doc)
+        items.append({
+            "name": name,
+            "type": "fixture_pdf",
+            "pages": pages,
+        })
+
     # Process all contracts
     rows = []
     total_before = 0
     total_after = 0
     contracts_changed = 0
-    changed_contracts_samples: list[dict[str, Any]] = []
+    changed_contracts: list[tuple[str, int, int]] = []
 
     for item in items:
         name = item["name"]
@@ -151,22 +156,18 @@ def main() -> None:
         sample_text = ""
         if n_after != n_before or new_ids:
             contracts_changed += 1
-            # Find newly split clauses
+            changed_contracts.append((name, n_before, n_after))
             new_clause_objs = [c for c in after_clauses if str(c.clause_id) in new_ids]
             if not new_clause_objs and n_after > n_before:
                 new_clause_objs = after_clauses[n_before:]
-            if new_clause_objs and len(changed_contracts_samples) < 3:
+            if new_clause_objs:
                 chosen = new_clause_objs[0]
                 sample_body = chosen.text.strip() or (chosen.heading or "").strip()
                 sample_text = sample_body.replace("\n", " ")
-                changed_contracts_samples.append({
-                    "contract": name,
-                    "clause_id": chosen.clause_id,
-                    "text": sample_text,
-                })
 
         rows.append({
             "contract": name,
+            "type": item["type"],
             "clauses_before": n_before,
             "clauses_after": n_after,
             "new_clause_ids": ";".join(str(i) for i in new_ids),
@@ -176,16 +177,37 @@ def main() -> None:
     with open(OUTPUT_CSV, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(
             f,
-            fieldnames=["contract", "clauses_before", "clauses_after", "new_clause_ids", "sample_new_clause_text"],
+            fieldnames=["contract", "type", "clauses_before", "clauses_after", "new_clause_ids", "sample_new_clause_text"],
         )
         writer.writeheader()
         writer.writerows(rows)
 
-    # Print only the CSV path and the totals
+    print("=" * 70)
+    print("SEGMENTATION REPORT (v2.1.0 -> v2.2.0)")
+    print("=" * 70)
     print(f"CSV Path: {OUTPUT_CSV.resolve()}")
+    print(f"Total contracts evaluated: {len(items)}")
     print(f"Sum before: {total_before}")
-    print(f"Sum after: {total_after}")
+    print(f"Sum after:  {total_after}")
     print(f"Contracts changed: {contracts_changed}")
+
+    print("\n--- 5 LONG-CUAD CONTRACTS ---")
+    for r in rows:
+        if r["type"] == "long_cuad":
+            diff = r["clauses_after"] - r["clauses_before"]
+            diff_str = f"+{diff}" if diff > 0 else (str(diff) if diff < 0 else "0")
+            print(f"  {r['contract'][:55]:<55} Before: {r['clauses_before']:>3} -> After: {r['clauses_after']:>3}  ({diff_str})")
+
+    print("\n--- 3 COMPARISON FIXTURE PDFS ---")
+    for r in rows:
+        if r["type"] == "fixture_pdf":
+            diff = r["clauses_after"] - r["clauses_before"]
+            diff_str = f"+{diff}" if diff > 0 else (str(diff) if diff < 0 else "0")
+            print(f"  {r['contract']:<50} Before: {r['clauses_before']:>3} -> After: {r['clauses_after']:>3}  ({diff_str})")
+
+    print("\n--- ALL CONTRACTS WHERE CLAUSE COUNT CHANGED ---")
+    for name, nb, na in changed_contracts:
+        print(f"  {name[:60]:<60} {nb:>3} -> {na:>3}")
 
 
 if __name__ == "__main__":

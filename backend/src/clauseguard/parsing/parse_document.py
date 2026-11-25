@@ -86,7 +86,7 @@ def parse_document(pdf_bytes: bytes) -> ParsedDocument:
         )
 
     # Segment clauses
-    clauses = segment_clauses(pages)
+    clauses = segment_clauses(pages, metadata=pdf_metadata)
 
     return ParsedDocument(
         pdf_metadata=pdf_metadata,
