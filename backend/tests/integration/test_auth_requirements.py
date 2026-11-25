@@ -250,6 +250,32 @@ def test_security_headers_and_cors_protection(test_cfg: Settings) -> None:
     assert "access-control-allow-origin" not in preflight_disallowed.headers
 
 
+@pytest.mark.integration
+def test_content_security_policy_docs_vs_api_isolation() -> None:
+    """Verify CSP isolation: relaxed policy on /docs, /redoc, /openapi.json, strict on normal API."""
+    app = create_app()
+    client = TestClient(app, base_url="http://localhost:3000")
+
+    # 1. Normal API endpoints maintain strict policy
+    for api_path in ("/healthz", "/v1/auth/me"):
+        res = client.get(api_path)
+        csp = res.headers["content-security-policy"]
+        assert "default-src 'none'" in csp
+        assert "frame-ancestors 'none'" in csp
+        assert "cdn.jsdelivr.net" not in csp
+        assert "fastapi.tiangolo.com" not in csp
+
+    # 2. Interactive documentation endpoints have relaxed policy allowing CDN assets
+    for doc_path in ("/docs", "/redoc", "/openapi.json"):
+        res = client.get(doc_path)
+        csp = res.headers["content-security-policy"]
+        assert "default-src 'self'" in csp
+        assert "https://cdn.jsdelivr.net" in csp
+        assert "https://fastapi.tiangolo.com" in csp
+        assert "frame-ancestors 'none'" in csp
+        assert "default-src 'none'" not in csp
+
+
 @pytest.mark.unit
 def test_production_startup_security_validation(monkeypatch: pytest.MonkeyPatch) -> None:
     """Requirement 3(g): Production startup check refuses to start on missing/insecure secret key or insecure cookies."""
