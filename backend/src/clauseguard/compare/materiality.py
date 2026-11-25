@@ -221,10 +221,6 @@ def classify_diff_chunk(
     comb_ctx = f"{comb} {context}".strip()
     norm_heading = (heading or "").lower()
 
-    # Ignore PDF test footer / watermark artifacts
-    if "fictional" in comb.lower() or "sample document for software testing" in comb.lower():
-        return "other"
-
     # Specific value materiality detectors (percentage, duration, modal, amount, date)
     # These must take priority and get their own kinds even inside definitions or clause 1.
 

@@ -329,12 +329,15 @@ def _detect_heading(line: str) -> tuple[str, str, bool] | None:
 def _find_repeating_normalized_lines(all_lines: list[_Line]) -> set[str]:
     """Identify line bodies that repeat on 2 or more distinct pages (ignoring page suffixes).
 
-    Ensures that real content that merely repeats once (2 pages without running header/footer indicators)
-    is not removed.
+    Generic rule: any normalized line that appears on 2 or more distinct pages
+    is classified as a repeated header/footer and stripped. Lines appearing on only
+    a single page (even if repeated multiple times on that same page) are retained.
+    Clause headings are preserved.
     """
     lines_by_page: dict[str, set[int]] = {}
-    has_page_suffix: dict[str, bool] = {}
     for ln in all_lines:
+        if _detect_heading(ln.text) is not None:
+            continue
         t = unicodedata.normalize("NFKC", ln.text)
         for uni_h, ascii_h in _HYPHEN_MAP.items():
             t = t.replace(uni_h, ascii_h)
@@ -342,24 +345,8 @@ def _find_repeating_normalized_lines(all_lines: list[_Line]) -> set[str]:
         norm = _WHITESPACE_RE.sub(" ", cleaned).strip().lower()
         if len(norm) >= 8:
             lines_by_page.setdefault(norm, set()).add(ln.page_no)
-            if _PAGE_SUFFIX_RE.search(t):
-                has_page_suffix[norm] = True
 
-    repeating: set[str] = set()
-    for norm, pages in lines_by_page.items():
-        if len(pages) >= 3:
-            repeating.add(norm)
-        elif len(pages) == 2:
-            # Merely repeats once: only strip if it has running header/footer characteristics
-            # (e.g. running footer with page number suffix, or known testing watermark)
-            if (
-                has_page_suffix.get(norm, False)
-                or "sample document for software testing" in norm
-                or "all parties and figures are fictional" in norm
-            ):
-                repeating.add(norm)
-
-    return repeating
+    return {norm for norm, pages in lines_by_page.items() if len(pages) >= 2}
 
 
 def _collect_repeated_lines_v2_1(all_lines: list[_Line], n_pages: int, threshold: float = 0.7) -> set[str]:
@@ -551,6 +538,11 @@ def segment_clauses(
             # 1. Bare page number lines (e.g. "1", "Page 2", "- 14 -", "3 of 10")
             if _PAGE_NUM_ONLY_RE.match(stripped_raw):
                 stripped_count += 1
+                continue
+
+            # Do not strip detected clause headings
+            if _detect_heading(stripped_raw) is not None:
+                filtered_lines.append(ln)
                 continue
 
             # 2. Lines repeating across 2 or more distinct pages

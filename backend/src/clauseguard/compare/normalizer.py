@@ -102,10 +102,7 @@ def strip_page_footers_and_numbers(text: str, repeating_lines: set[str] | None =
         if not cleaned:
             continue
         norm_line = _WHITESPACE_RE.sub(" ", cleaned).strip().lower()
-        # 3. Known boilerplate artifact lines
-        if "sample document for software testing" in norm_line or "all parties and figures are fictional" in norm_line:
-            continue
-        # 4. Check repeating lines set
+        # 3. Check repeating lines set
         if repeating_lines and norm_line in repeating_lines:
             continue
         out_lines.append(line)
