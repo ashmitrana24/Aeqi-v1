@@ -125,13 +125,24 @@ def test_material_change_kinds() -> None:
     assert classify_diff_chunk("Singapore", "Mumbai") == "place_or_name"
     assert classify_diff_chunk("London", "Delhi", "arbitration seat shall be") == "place_or_name"
 
-    # 10. definition_changed
+    # 10. definition_changed (identified by definitions heading AND touches quoted defined term or phrase after means)
     assert classify_diff_chunk(
         "the amounts payable under Clause 4",
         "the Project Fee and monthly retainer",
-        clause_id="1",
+        heading="Definitions",
         context='"Fees" means',
     ) == "definition_changed"
+
+    # Specific kinds inside clause 1 / Definitions clause must get their own kinds, NOT definition_changed:
+    # shall -> may: modal_or_negation
+    assert classify_diff_chunk("shall", "may", clause_id="1", heading="1. Definitions") == "modal_or_negation"
+    # $50,000 -> $75,000: amount
+    assert classify_diff_chunk("$50,000", "$75,000", clause_id="1", heading="1. Definitions") == "amount"
+    # 30 -> 60 days: duration_or_number
+    assert classify_diff_chunk("30 days", "60 days", clause_id="1", heading="1. Definitions") == "duration_or_number"
+    assert classify_diff_chunk("30", "60", clause_id="1", heading="1. Definitions", context="within days of notice") == "duration_or_number"
+    # 15% -> 20%: percentage
+    assert classify_diff_chunk("15%", "20%", clause_id="1", heading="1. Definitions") == "percentage"
 
     # 11. amount in words
     assert classify_diff_chunk("Eight Lakh Fifty Thousand", "Eighteen Lakh Fifty Thousand") == "amount"
@@ -449,3 +460,28 @@ def test_generic_missed_changes() -> None:
     assert any(
         ch["kind"] == "scope_or_jurisdiction" for ch in res_jur["material_changes"]
     )
+
+
+def test_clause_1_materiality_kinds_own_types() -> None:
+    """shall->may, $50,000->$75,000, 30->60 days, 15%->20% inside clause 1 must get their own kinds."""
+    text_a = (
+        "1. Definitions and Payment Terms: The Customer shall pay $50,000 within 30 days "
+        "at 15% interest per annum on overdue balances."
+    )
+    text_b = (
+        "1. Definitions and Payment Terms: The Customer may pay $75,000 within 60 days "
+        "at 20% interest per annum on overdue balances."
+    )
+    clauses_a = [ClauseData(order_idx=0, clause_id="1", heading="1. Definitions and Payment Terms", text=text_a)]
+    clauses_b = [ClauseData(order_idx=0, clause_id="1", heading="1. Definitions and Payment Terms", text=text_b)]
+
+    res = compare_documents(clauses_a, clauses_b)
+    mc = res["material_changes"]
+    kinds = [c["kind"] for c in mc]
+
+    assert "modal_or_negation" in kinds
+    assert "amount" in kinds
+    assert "duration_or_number" in kinds
+    assert "percentage" in kinds
+    assert "definition_changed" not in kinds
+

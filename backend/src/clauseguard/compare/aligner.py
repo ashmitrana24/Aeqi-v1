@@ -53,6 +53,17 @@ class AlignedPair:
 
 def calculate_similarity(norm_a: str, norm_b: str, norm_h_a: str = "", norm_h_b: str = "") -> float:
     """Calculate text similarity with token-set prefilter and difflib ratio on tokens."""
+    # Empty-body clauses: never align two clauses by text similarity when both bodies
+    # are empty or shorter than 20 characters. Match those by number/heading/order only.
+    if len(norm_a.strip()) < 20 and len(norm_b.strip()) < 20:
+        if norm_h_a and norm_h_b:
+            tokens_ha = norm_h_a.split()
+            tokens_hb = norm_h_b.split()
+            if tokens_ha and tokens_hb:
+                h_sim = difflib.SequenceMatcher(None, tokens_ha, tokens_hb).ratio()
+                return h_sim if h_sim >= 0.8 else 0.0
+        return 0.0
+
     if norm_a == norm_b and norm_a:
         return 1.0
     if not norm_a and not norm_b:
@@ -155,8 +166,13 @@ def align_clauses(
                 tokens_ha = set(norm_h_a[ia].split())
                 tokens_hb = set(norm_h_b[ib].split())
                 token_overlap = bool(tokens_ha & tokens_hb)
-                t_sim = calculate_similarity(norm_a[ia], norm_b[ib])
-                if h_sim >= 0.4 or token_overlap or t_sim >= 0.2:
+                if len(norm_a[ia].strip()) < 20 and len(norm_b[ib].strip()) < 20:
+                    can_match = h_sim >= 0.4 or token_overlap
+                    t_sim = 1.0 if norm_a[ia] == norm_b[ib] else 0.0
+                else:
+                    t_sim = calculate_similarity(norm_a[ia], norm_b[ib])
+                    can_match = h_sim >= 0.4 or token_overlap or t_sim >= 0.2
+                if can_match:
                     matched_a[ia] = ib
                     matched_b[ib] = ia
                     match_sims[(ia, ib)] = t_sim

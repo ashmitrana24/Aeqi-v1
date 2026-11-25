@@ -23,6 +23,7 @@ export interface AlignedClause {
   status: "unchanged" | "modified" | "added" | "removed";
   moved: boolean;
   retitled: boolean;
+  rewritten?: boolean;
   similarity: number;
   heading_a: string | null;
   heading_b: string | null;

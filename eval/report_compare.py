@@ -30,9 +30,9 @@ def report(json_path: Path | None = None) -> None:
 
     # Headline comparison against v2
     # v2 baseline (honest numbers read from compare_results_v2.json):
-    # Recall: 0.8079 (1043/1291), FP rate: 0.3728, Alignment: 0.9798
+    # Recall: 0.8079 (1043/1291), Total Extra Rate: 0.3728 (620/1663), Alignment: 0.9798
     v2_recall = 0.8079
-    v2_fp_rate = 0.3728
+    v2_total_extra_rate = 0.3728
     v2_alignment = 0.9798
 
     headline = data["headline_metrics"]
@@ -55,10 +55,10 @@ def report(json_path: Path | None = None) -> None:
     print(f"  Total Detected:         {headline['total_detected_material_changes']}")
     print(f"  Pure False Positives:   {headline['pure_false_positives']}")
     print(f"  Merge Failures:         {headline['merge_failures']}")
-    fp_rate = headline['false_positive_rate']
-    fp_diff = fp_rate - v2_fp_rate
-    print(f"  Pure FP Rate:           {fp_rate:.4f} ({fp_rate*100:.2f}%)  [{'+' if fp_diff>=0 else ''}{fp_diff*100:.2f}% vs v2 {v2_fp_rate:.4f}]")
-    print(f"  Total Extra Rate:       {headline['total_extra_rate']:.4f} (including merge failures)")
+    extra_rate = headline.get('total_extra_rate', headline['false_positive_rate'])
+    extra_diff = extra_rate - v2_total_extra_rate
+    print(f"  Total Extra Rate:       {extra_rate:.4f} ({extra_rate*100:.2f}%)  [{'+' if extra_diff>=0 else ''}{extra_diff*100:.2f}% vs v2 {v2_total_extra_rate:.4f}] (including merge failures)")
+    print(f"  Pure FP Rate:           {headline['false_positive_rate']:.4f} ({headline['false_positive_rate']*100:.2f}%) (pure false positives)")
     print(f"  Alignment Accuracy:     {combined_align:.4f} ({combined_align*100:.2f}%)  [{'+' if align_diff>=0 else ''}{align_diff*100:.2f}% vs v2 {v2_alignment:.4f}]")
     print(f"  Largest Contract Size:  {headline['largest_contract_clause_count']} clauses")
     print(f"  Runtime Latency (p50):  {headline['runtime_p50_ms']} ms")
@@ -74,14 +74,13 @@ def report(json_path: Path | None = None) -> None:
     print(f"  {'Failures Recorded':<25} {dev['failures_count']:<20} {held_out['failures_count']:<20}")
 
     print("\n--- PER-EDIT-TYPE BREAKDOWN (Combined 100 Contracts) ---")
-    print(f"  {'Edit Type':<25} {'GT':<8} {'Detected':<10} {'Recall':<10} {'Precision':<10}")
-    print(f"  {'-'*25} {'-'*8} {'-'*10} {'-'*10} {'-'*10}")
+    print(f"  {'Edit Type':<25} {'GT':<8} {'Detected':<10} {'Recall':<10}")
+    print(f"  {'-'*25} {'-'*8} {'-'*10} {'-'*10}")
     for edit_type, stats in sorted(headline["per_edit_type"].items()):
         gt = stats["ground_truth"]
         det = stats["detected"]
         rec = stats["recall"]
-        prec = stats.get("precision", 0.0)
-        print(f"  {edit_type:<25} {gt:<8} {det:<10} {rec:<10.2f} {prec:<10.2f}")
+        print(f"  {edit_type:<25} {gt:<8} {det:<10} {rec:<10.2f}")
 
     print("\n--- HARNESS & QUARANTINE INTEGRITY ---")
     quarantine_count = data.get("quarantine_count", len(data.get("quarantine", [])))

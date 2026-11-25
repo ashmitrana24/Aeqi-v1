@@ -225,22 +225,20 @@ def classify_diff_chunk(
     if "fictional" in comb.lower() or "sample document for software testing" in comb.lower():
         return "other"
 
-    # 1. Scope or Jurisdiction (check before legal_reference to avoid misclassifying interim relief/arbitral award)
-    if _SCOPE_JURISDICTION_RE.search(comb) or (
-        _SCOPE_JURISDICTION_RE.search(comb_ctx)
-        and any(w in comb.lower() for w in ("interim", "relief", "arbitral", "award", "jurisdiction", "exclusive"))
-    ):
-        return "scope_or_jurisdiction"
+    # Specific value materiality detectors (percentage, duration, modal, amount, date)
+    # These must take priority and get their own kinds even inside definitions or clause 1.
 
-    # 2. Legal reference (statutes, acts, sections, articles, or statute years)
-    if _LEGAL_RE.search(comb):
-        return "legal_reference"
-    if re.search(r"\bAct\b", context, re.I) and re.search(r"\b[0-9]{4}\b", comb):
-        return "legal_reference"
+    # 1. Percentage (check first so percentages are not misclassified as amounts)
+    if _PCT_RE.search(comb):
+        return "percentage"
 
-    # 3. Duration / number (check before amounts so 'thirty (30) days' is not classified as amount)
-    if _DURATION_WORDS.search(comb) and (_SPELLED_OR_DIGIT.search(comb) or _DURATION_WORDS.search(comb)):
+    # 2. Duration / number in diff chunk itself (e.g. "30 days" -> "60 days")
+    if _DURATION_WORDS.search(comb) and not _AMOUNT_RE.search(comb):
         return "duration_or_number"
+
+    # 3. Modal or negation (e.g. shall -> may)
+    if _MODAL_NEGATION_RE.search(comb):
+        return "modal_or_negation"
 
     # 4. Spelled Indian amounts or currency amounts
     val_old = parse_spelled_amount(old_str)
@@ -255,26 +253,16 @@ def classify_diff_chunk(
         return "amount"
     if _SPELLED_OR_DIGIT.search(comb) and any(
         w in comb_ctx.lower() for w in ("lakh", "crore", "rupee", "rupees", "rs.", "rs", "$", "inr", "usd", "euro", "pounds")
-    ) and not any(w in comb.lower() for w in ("day", "days", "month", "months", "year", "years", "week", "weeks", "hour", "hours")):
+    ) and not _DURATION_WORDS.search(comb_ctx):
         return "amount"
 
-    # 5. Place or Proper Name (cities, arbitration seats, venues)
-    if _PLACES_RE.search(comb):
-        return "place_or_name"
-    if any(k in comb_ctx.lower() for k in ("seat", "venue", "arbitration", "courts at", "laws of")) and (
-        _PLACES_RE.search(comb_ctx)
+    # 5. Contextual duration / number (e.g. "30" -> "60" where "days" is in context, without currency symbol)
+    if _DURATION_WORDS.search(comb_ctx) and (
+        _SPELLED_OR_DIGIT.search(comb) or _DURATION_WORDS.search(comb)
     ):
-        return "place_or_name"
+        return "duration_or_number"
 
-    # 6. Percentage
-    if _PCT_RE.search(comb):
-        return "percentage"
-
-    # 7. Qualifier removed or added (e.g. 'paid or payable' -> 'paid', non-compete covenants)
-    if _QUALIFIER_RE.search(comb):
-        return "qualifier_removed_or_added"
-
-    # 8. Date
+    # 5. Date
     for dp in _DATE_PATTERNS:
         if dp.search(comb) or (
             dp.search(comb_ctx)
@@ -286,7 +274,46 @@ def classify_diff_chunk(
         ):
             return "date"
 
-    # 9. Party or defined term
+    # 6. Definition changed in definitions clause:
+    # ONLY when the clause is identified as a definitions clause by its heading text
+    # AND the diff touches a quoted defined term or the phrase after "means".
+    is_def_heading = bool(re.search(r"\bdefinitions?\b", norm_heading, re.IGNORECASE))
+    touches_quoted_term = bool(
+        re.search(r'["\'“”‘’]', comb)
+        or (re.search(r'["\'“”‘’]', context) and any(q in context for q in ('"', "'", '“', '”', '‘', '’')))
+    )
+    touches_means = bool(
+        re.search(r"\b(?:means|shall\s+mean|has\s+the\s+meaning|have\s+the\s+meaning)\b", comb_ctx, re.IGNORECASE)
+    )
+    if is_def_heading and (touches_quoted_term or touches_means):
+        return "definition_changed"
+
+    # 7. Scope or Jurisdiction (check before legal_reference to avoid misclassifying interim relief/arbitral award)
+    if _SCOPE_JURISDICTION_RE.search(comb) or (
+        _SCOPE_JURISDICTION_RE.search(comb_ctx)
+        and any(w in comb.lower() for w in ("interim", "relief", "arbitral", "award", "jurisdiction", "exclusive"))
+    ):
+        return "scope_or_jurisdiction"
+
+    # 8. Legal reference (statutes, acts, sections, articles, or statute years)
+    if _LEGAL_RE.search(comb):
+        return "legal_reference"
+    if re.search(r"\bAct\b", context, re.I) and re.search(r"\b[0-9]{4}\b", comb):
+        return "legal_reference"
+
+    # 9. Place or Proper Name (cities, arbitration seats, venues)
+    if _PLACES_RE.search(comb):
+        return "place_or_name"
+    if any(k in comb_ctx.lower() for k in ("seat", "venue", "arbitration", "courts at", "laws of")) and (
+        _PLACES_RE.search(comb_ctx)
+    ):
+        return "place_or_name"
+
+    # 10. Qualifier removed or added (e.g. 'paid or payable' -> 'paid', non-compete covenants)
+    if _QUALIFIER_RE.search(comb):
+        return "qualifier_removed_or_added"
+
+    # 11. Party or defined term
     if _PARTY_TERMS.search(comb) and any(
         w in comb.lower()
         for w in (
@@ -295,19 +322,11 @@ def classify_diff_chunk(
     ):
         return "party_or_defined_term"
 
-    # 10. Contextual duration / number
+    # 12. Contextual duration / number
     if _DURATION_WORDS.search(comb_ctx) and (
         _SPELLED_OR_DIGIT.search(comb) or _DURATION_WORDS.search(comb)
     ):
         return "duration_or_number"
-
-    # 11. Modal or negation
-    if _MODAL_NEGATION_RE.search(comb):
-        return "modal_or_negation"
-
-    # 12. Definition changed in definitions clause
-    if "definition" in norm_heading:
-        return "definition_changed"
 
     return "other"
 
@@ -335,10 +354,10 @@ def extract_clause_changes(
     for tag, i1, i2, j1, j2 in opcodes:
         if tag == "equal":
             eq_text = " ".join(words_a[i1:i2])
-            # Merge if gap is short (<= 3 words) and does not cross sentence boundary, or contains connector words
+            # Only merge connector words between parts of the same entity (e.g. "per cent", or within spelled amounts/dates)
             if curr and (
-                (i2 - i1 <= 3 and "." not in eq_text)
-                or eq_text.lower() in ("per cent", "percent", "and", "or", "to", "of", "in", "any", "shall be")
+                eq_text.lower() in ("per cent", "percent", "and", "or", "to", "of", "in", "any", "shall be", "-", "/", "–", "—")
+                or any(w in eq_text.lower() for w in ("lakh", "crore", "thousand", "hundred"))
             ):
                 curr.append((tag, i1, i2, j1, j2))
             else:
@@ -381,8 +400,8 @@ def extract_clause_changes(
             if re.match(r"^[a-zA-Z0-9]+\.\s+[A-Z]", old_str):
                 old_str = re.sub(r"^[a-zA-Z0-9]+\.\s+", "", old_str)
 
-            prev_words = " ".join(words_a[max(0, i_start - 3):i_start])
-            next_words = " ".join(words_a[i_end:min(len(words_a), i_end + 3)])
+            prev_words = " ".join(words_a[max(0, i_start - 15):i_start])
+            next_words = " ".join(words_a[i_end:min(len(words_a), i_end + 5)])
             context = f"{prev_words} {next_words}"
 
             # Expand context for spelled amounts if adjacent to currency/scale words
@@ -445,21 +464,28 @@ def extract_rewritten_clause_changes(
     counter = start_id_counter
     norm_ha = (heading_a or "").lower()
     norm_hb = (heading_b or "").lower()
+    is_def_heading = bool(re.search(r"\bdefinitions?\b", norm_ha, re.I) or re.search(r"\bdefinitions?\b", norm_hb, re.I))
 
-    # 0. Definitions clause changes
-    if "definition" in norm_ha or "definition" in norm_hb:
-        changes.append(
-            MaterialChange(
-                id=f"c{counter}",
-                kind="definition_changed",
-                clause_a=clause_a_id,
-                clause_b=clause_b_id,
-                old=text_a.strip(),
-                new=text_b.strip(),
-            )
+    # 0. Definitions clause changes: only when identified by definitions heading
+    # AND diff touches a quoted defined term or phrase after "means".
+    if is_def_heading:
+        has_means = bool(
+            re.search(r"\b(?:means|shall\s+mean|has\s+the\s+meaning)\b", text_a, re.I)
+            or re.search(r"\b(?:means|shall\s+mean|has\s+the\s+meaning)\b", text_b, re.I)
         )
-        counter += 1
-        return changes, counter
+        has_quotes = bool(re.search(r'["\'“”‘’]', text_a) or re.search(r'["\'“”‘’]', text_b))
+        if has_means or has_quotes:
+            changes.append(
+                MaterialChange(
+                    id=f"c{counter}",
+                    kind="definition_changed",
+                    clause_a=clause_a_id,
+                    clause_b=clause_b_id,
+                    old=text_a.strip(),
+                    new=text_b.strip(),
+                )
+            )
+            counter += 1
 
     # 1. Non-compete covenant removal (specifically in non-compete / solicitation clauses)
     has_compete_a = bool(re.search(r"\b(?:competes?|non-compete|business that competes)\b", text_a, re.I))

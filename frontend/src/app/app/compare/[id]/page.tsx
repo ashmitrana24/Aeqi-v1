@@ -405,6 +405,12 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
                       </span>
                     )}
 
+                    {pair.rewritten && (
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 text-[10px] font-medium">
+                        Rewritten
+                      </span>
+                    )}
+
                     {/* Clause Title */}
                     <span className="font-semibold text-[var(--text-primary)]">
                       {pair.heading_b || pair.heading_a || "Uncategorized"}
