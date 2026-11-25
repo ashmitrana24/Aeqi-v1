@@ -1,5 +1,5 @@
 {
-  "benchmark_timestamp": "2026-11-25T04:41:37Z",
+  "benchmark_timestamp": "2026-11-21T10:48:21Z",
   "split_config": {
     "seed": 42,
     "dev_contracts_count": 50,
@@ -8,168 +8,168 @@
   "headline_metrics": {
     "contracts_tested": 100,
     "total_ground_truth_material_changes": 1291,
-    "detected_ground_truth_material_changes": 1150,
-    "total_detected_material_changes": 1827,
-    "pure_false_positives": 213,
-    "merge_failures": 474,
-    "material_change_recall": 0.8908,
-    "false_positive_rate": 0.1166,
-    "total_extra_rate": 0.376,
-    "largest_contract_clause_count": 412,
-    "runtime_p50_ms": 421.83,
-    "runtime_p95_ms": 448.36,
+    "detected_ground_truth_material_changes": 1121,
+    "total_detected_material_changes": 1793,
+    "pure_false_positives": 199,
+    "merge_failures": 485,
+    "material_change_recall": 0.8683,
+    "false_positive_rate": 0.111,
+    "total_extra_rate": 0.3815,
+    "largest_contract_clause_count": 408,
+    "runtime_p50_ms": 446.34,
+    "runtime_p95_ms": 499.17,
     "per_edit_type": {
       "amount_figure": {
         "ground_truth": 100,
-        "detected": 84,
-        "missed": 16,
-        "recall": 0.84,
-        "precision": 0.7
+        "detected": 78,
+        "missed": 22,
+        "recall": 0.78,
+        "precision": 0.6783
       },
       "amount_in_words": {
         "ground_truth": 100,
-        "detected": 91,
-        "missed": 9,
-        "recall": 0.91,
-        "precision": 0.7165
+        "detected": 89,
+        "missed": 11,
+        "recall": 0.89,
+        "precision": 0.7063
       },
       "clause_added": {
         "ground_truth": 100,
-        "detected": 100,
-        "missed": 0,
-        "recall": 1.0,
-        "precision": 0.7353
+        "detected": 99,
+        "missed": 1,
+        "recall": 0.99,
+        "precision": 0.7279
       },
       "clause_removed": {
         "ground_truth": 91,
         "detected": 89,
         "missed": 2,
         "recall": 0.978,
-        "precision": 0.712
+        "precision": 0.7063
       },
       "definition_change": {
+        "ground_truth": 100,
+        "detected": 80,
+        "missed": 20,
+        "recall": 0.8,
+        "precision": 0.6838
+      },
+      "duration": {
         "ground_truth": 100,
         "detected": 81,
         "missed": 19,
         "recall": 0.81,
-        "precision": 0.6923
-      },
-      "duration": {
-        "ground_truth": 100,
-        "detected": 85,
-        "missed": 15,
-        "recall": 0.85,
-        "precision": 0.7025
+        "precision": 0.6864
       },
       "heavy_rewrite": {
         "ground_truth": 100,
         "detected": 100,
         "missed": 0,
         "recall": 1.0,
-        "precision": 0.7353
+        "precision": 0.7299
       },
       "modal_flip": {
         "ground_truth": 100,
-        "detected": 80,
-        "missed": 20,
-        "recall": 0.8,
-        "precision": 0.6897
+        "detected": 79,
+        "missed": 21,
+        "recall": 0.79,
+        "precision": 0.681
       },
       "percentage": {
         "ground_truth": 100,
-        "detected": 82,
-        "missed": 18,
-        "recall": 0.82,
-        "precision": 0.6949
+        "detected": 84,
+        "missed": 16,
+        "recall": 0.84,
+        "precision": 0.6942
       },
       "place_name_change": {
-        "ground_truth": 100,
-        "detected": 90,
-        "missed": 10,
-        "recall": 0.9,
-        "precision": 0.7143
-      },
-      "qualifier_deletion": {
-        "ground_truth": 100,
-        "detected": 83,
-        "missed": 17,
-        "recall": 0.83,
-        "precision": 0.6975
-      },
-      "subject_swap": {
         "ground_truth": 100,
         "detected": 86,
         "missed": 14,
         "recall": 0.86,
-        "precision": 0.7049
+        "precision": 0.6992
+      },
+      "qualifier_deletion": {
+        "ground_truth": 100,
+        "detected": 75,
+        "missed": 25,
+        "recall": 0.75,
+        "precision": 0.6696
+      },
+      "subject_swap": {
+        "ground_truth": 100,
+        "detected": 81,
+        "missed": 19,
+        "recall": 0.81,
+        "precision": 0.6864
       },
       "top_clause_renumber": {
         "ground_truth": 100,
-        "detected": 99,
-        "missed": 1,
-        "recall": 0.99,
-        "precision": 0.7333
+        "detected": 100,
+        "missed": 0,
+        "recall": 1.0,
+        "precision": 0.7299
       }
     }
   },
   "dev_split": {
     "contracts_tested": 50,
     "total_ground_truth_material_changes": 647,
-    "detected_ground_truth_material_changes": 588,
-    "total_detected_material_changes": 928,
-    "pure_false_positives": 114,
-    "merge_failures": 232,
-    "material_change_recall": 0.9088,
-    "false_positive_rate": 0.1228,
-    "alignment_accuracy": 0.9707,
+    "detected_ground_truth_material_changes": 578,
+    "total_detected_material_changes": 901,
+    "pure_false_positives": 88,
+    "merge_failures": 240,
+    "material_change_recall": 0.8934,
+    "false_positive_rate": 0.0977,
+    "alignment_accuracy": 0.9751,
     "per_edit_type": {
       "amount_figure": {
         "ground_truth": 50,
-        "detected": 43,
-        "missed": 7,
-        "reported": 43,
-        "recall": 0.86,
-        "precision": 0.7167
+        "detected": 40,
+        "missed": 10,
+        "reported": 40,
+        "recall": 0.8,
+        "precision": 0.6897
       },
       "percentage": {
         "ground_truth": 50,
-        "detected": 44,
-        "missed": 6,
-        "reported": 44,
-        "recall": 0.88,
-        "precision": 0.7213
+        "detected": 42,
+        "missed": 8,
+        "reported": 42,
+        "recall": 0.84,
+        "precision": 0.7
       },
       "duration": {
         "ground_truth": 50,
-        "detected": 44,
-        "missed": 6,
-        "reported": 44,
-        "recall": 0.88,
-        "precision": 0.7213
+        "detected": 42,
+        "missed": 8,
+        "reported": 42,
+        "recall": 0.84,
+        "precision": 0.7
       },
       "modal_flip": {
         "ground_truth": 50,
-        "detected": 43,
-        "missed": 7,
-        "reported": 43,
-        "recall": 0.86,
-        "precision": 0.7167
+        "detected": 40,
+        "missed": 10,
+        "reported": 40,
+        "recall": 0.8,
+        "precision": 0.6897
       },
       "subject_swap": {
         "ground_truth": 50,
-        "detected": 43,
-        "missed": 7,
-        "reported": 43,
-        "recall": 0.86,
-        "precision": 0.7167
+        "detected": 45,
+        "missed": 5,
+        "reported": 45,
+        "recall": 0.9,
+        "precision": 0.7143
       },
       "qualifier_deletion": {
         "ground_truth": 50,
-        "detected": 43,
-        "missed": 7,
-        "reported": 43,
-        "recall": 0.86,
-        "precision": 0.7167
+        "detected": 39,
+        "missed": 11,
+        "reported": 39,
+        "recall": 0.78,
+        "precision": 0.6842
       },
       "clause_added": {
         "ground_truth": 50,
@@ -177,7 +177,7 @@
         "missed": 0,
         "reported": 50,
         "recall": 1.0,
-        "precision": 0.7463
+        "precision": 0.7353
       },
       "clause_removed": {
         "ground_truth": 47,
@@ -185,23 +185,23 @@
         "missed": 1,
         "reported": 46,
         "recall": 0.9787,
-        "precision": 0.7302
+        "precision": 0.7188
       },
       "top_clause_renumber": {
         "ground_truth": 50,
-        "detected": 49,
-        "missed": 1,
-        "reported": 49,
-        "recall": 0.98,
-        "precision": 0.7424
+        "detected": 50,
+        "missed": 0,
+        "reported": 50,
+        "recall": 1.0,
+        "precision": 0.7353
       },
       "amount_in_words": {
         "ground_truth": 50,
-        "detected": 47,
-        "missed": 3,
-        "reported": 47,
-        "recall": 0.94,
-        "precision": 0.7344
+        "detected": 46,
+        "missed": 4,
+        "reported": 46,
+        "recall": 0.92,
+        "precision": 0.7188
       },
       "place_name_change": {
         "ground_truth": 50,
@@ -209,15 +209,15 @@
         "missed": 4,
         "reported": 46,
         "recall": 0.92,
-        "precision": 0.7302
+        "precision": 0.7188
       },
       "definition_change": {
         "ground_truth": 50,
-        "detected": 40,
-        "missed": 10,
-        "reported": 40,
-        "recall": 0.8,
-        "precision": 0.7018
+        "detected": 42,
+        "missed": 8,
+        "reported": 42,
+        "recall": 0.84,
+        "precision": 0.7
       },
       "heavy_rewrite": {
         "ground_truth": 50,
@@ -225,7 +225,7 @@
         "missed": 0,
         "reported": 50,
         "recall": 1.0,
-        "precision": 0.7463
+        "precision": 0.7353
       }
     },
     "failures_count": 120
@@ -233,23 +233,15 @@
   "held_out_split": {
     "contracts_tested": 50,
     "total_ground_truth_material_changes": 644,
-    "detected_ground_truth_material_changes": 562,
-    "total_detected_material_changes": 899,
-    "pure_false_positives": 99,
-    "merge_failures": 242,
-    "material_change_recall": 0.8727,
-    "false_positive_rate": 0.1101,
-    "alignment_accuracy": 0.969,
+    "detected_ground_truth_material_changes": 543,
+    "total_detected_material_changes": 892,
+    "pure_false_positives": 111,
+    "merge_failures": 245,
+    "material_change_recall": 0.8432,
+    "false_positive_rate": 0.1244,
+    "alignment_accuracy": 0.9712,
     "per_edit_type": {
       "amount_figure": {
-        "ground_truth": 50,
-        "detected": 41,
-        "missed": 9,
-        "reported": 41,
-        "recall": 0.82,
-        "precision": 0.6949
-      },
-      "percentage": {
         "ground_truth": 50,
         "detected": 38,
         "missed": 12,
@@ -257,45 +249,53 @@
         "recall": 0.76,
         "precision": 0.6786
       },
+      "percentage": {
+        "ground_truth": 50,
+        "detected": 42,
+        "missed": 8,
+        "reported": 42,
+        "recall": 0.84,
+        "precision": 0.7
+      },
       "duration": {
         "ground_truth": 50,
-        "detected": 41,
-        "missed": 9,
-        "reported": 41,
-        "recall": 0.82,
-        "precision": 0.6949
+        "detected": 39,
+        "missed": 11,
+        "reported": 39,
+        "recall": 0.78,
+        "precision": 0.6842
       },
       "modal_flip": {
         "ground_truth": 50,
-        "detected": 37,
-        "missed": 13,
-        "reported": 37,
-        "recall": 0.74,
-        "precision": 0.6727
+        "detected": 39,
+        "missed": 11,
+        "reported": 39,
+        "recall": 0.78,
+        "precision": 0.6842
       },
       "subject_swap": {
         "ground_truth": 50,
-        "detected": 43,
-        "missed": 7,
-        "reported": 43,
-        "recall": 0.86,
-        "precision": 0.7049
+        "detected": 36,
+        "missed": 14,
+        "reported": 36,
+        "recall": 0.72,
+        "precision": 0.6667
       },
       "qualifier_deletion": {
         "ground_truth": 50,
-        "detected": 40,
-        "missed": 10,
-        "reported": 40,
-        "recall": 0.8,
-        "precision": 0.6897
+        "detected": 36,
+        "missed": 14,
+        "reported": 36,
+        "recall": 0.72,
+        "precision": 0.6667
       },
       "clause_added": {
         "ground_truth": 50,
-        "detected": 50,
-        "missed": 0,
-        "reported": 50,
-        "recall": 1.0,
-        "precision": 0.7353
+        "detected": 49,
+        "missed": 1,
+        "reported": 49,
+        "recall": 0.98,
+        "precision": 0.7313
       },
       "clause_removed": {
         "ground_truth": 44,
@@ -315,27 +315,27 @@
       },
       "amount_in_words": {
         "ground_truth": 50,
-        "detected": 44,
-        "missed": 6,
-        "reported": 44,
-        "recall": 0.88,
-        "precision": 0.7097
+        "detected": 43,
+        "missed": 7,
+        "reported": 43,
+        "recall": 0.86,
+        "precision": 0.7049
       },
       "place_name_change": {
         "ground_truth": 50,
-        "detected": 44,
-        "missed": 6,
-        "reported": 44,
-        "recall": 0.88,
-        "precision": 0.7097
+        "detected": 40,
+        "missed": 10,
+        "reported": 40,
+        "recall": 0.8,
+        "precision": 0.6897
       },
       "definition_change": {
         "ground_truth": 50,
-        "detected": 41,
-        "missed": 9,
-        "reported": 41,
-        "recall": 0.82,
-        "precision": 0.6949
+        "detected": 38,
+        "missed": 12,
+        "reported": 38,
+        "recall": 0.76,
+        "precision": 0.6786
       },
       "heavy_rewrite": {
         "ground_truth": 50,
@@ -346,7 +346,7 @@
         "precision": 0.7353
       }
     },
-    "failures_count": 138
+    "failures_count": 152
   },
   "formatting_negatives": {
     "contracts_tested": 100,
@@ -360,7 +360,7 @@
       "zero_false_positives": true
     },
     "errors_vs_clean": {
-      "material_changes_count": 37,
+      "material_changes_count": 36,
       "added_clause_18_detected": true,
       "required_clauses_detected": [
         "2",
@@ -378,7 +378,7 @@
   },
   "quarantine_count": 0,
   "quarantine": [],
-  "failures_count": 258,
+  "failures_count": 272,
   "failures": [
     {
       "contract": "SightLife Surgical, Inc. - STRATEGIC SALES _ MARKETING AGREEMENT",
@@ -421,11 +421,51 @@
       "actual_b": null
     },
     {
+      "contract": "ArcGroupInc_20171211_8-K_EX-10.1_10976103_EX-10.1_Sponsorship Agreement",
+      "subset": "dev",
+      "type": "missed_material_change",
+      "edit_type": "modal_flip",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "edit_type": "modal_flip",
+        "clause_a": "4",
+        "clause_b": "4",
+        "description": "modal flip shall -> may"
+      },
+      "detector_reported": [
+        {
+          "kind": "definition_changed",
+          "old": "shall",
+          "new": "may"
+        }
+      ]
+    },
+    {
+      "contract": "ArcGroupInc_20171211_8-K_EX-10.1_10976103_EX-10.1_Sponsorship Agreement",
+      "subset": "dev",
+      "type": "missed_material_change",
+      "edit_type": "qualifier_deletion",
+      "gt_change": {
+        "kind": "qualifier_removed_or_added",
+        "edit_type": "qualifier_deletion",
+        "clause_a": "Exhibit A",
+        "clause_b": "Exhibit A",
+        "description": "qualifier removed paid or payable -> paid"
+      },
+      "detector_reported": [
+        {
+          "kind": "definition_changed",
+          "old": "Aggregate liability for amounts paid or ",
+          "new": "Aggregate liability for amounts paid her"
+        }
+      ]
+    },
+    {
       "contract": "PANDIONTHERAPEUTICSHOLDCOLLC_05_22_2020-EX-10.17-CONSULTING AGREEMENT",
       "subset": "dev",
       "type": "alignment_mismatch",
-      "clause_a": "5",
-      "expected_b": "5",
+      "clause_a": "3.1",
+      "expected_b": "3.1",
       "actual_b": null
     },
     {
@@ -665,29 +705,74 @@
       "contract": "VirtuosoSurgicalInc_20191227_1-A_EX1A-6 MAT CTRCT_11933379_EX1A-6 MAT CTRCT_License Agreement",
       "subset": "dev",
       "type": "missed_material_change",
-      "edit_type": "qualifier_deletion",
+      "edit_type": "amount_figure",
       "gt_change": {
-        "kind": "qualifier_removed_or_added",
-        "edit_type": "qualifier_deletion",
-        "clause_a": "3",
-        "clause_b": "3",
-        "description": "qualifier removed paid or payable -> paid"
+        "kind": "amount",
+        "edit_type": "amount_figure",
+        "clause_a": "8",
+        "clause_b": "8",
+        "description": "amount change $50,000 -> $75,000"
       },
       "detector_reported": [
         {
           "kind": "definition_changed",
-          "old": "Aggregate liability for amounts paid or ",
-          "new": "Aggregate liability for amounts paid her"
+          "old": "amounts",
+          "new": "Project Fee and monthly retainer"
+        }
+      ]
+    },
+    {
+      "contract": "VirtuosoSurgicalInc_20191227_1-A_EX1A-6 MAT CTRCT_11933379_EX1A-6 MAT CTRCT_License Agreement",
+      "subset": "dev",
+      "type": "missed_material_change",
+      "edit_type": "percentage",
+      "gt_change": {
+        "kind": "percentage",
+        "edit_type": "percentage",
+        "clause_a": "2",
+        "clause_b": "2",
+        "description": "percentage change 5% -> 15%"
+      },
+      "detector_reported": [
+        {
+          "kind": "clause_removed",
+          "old": "DEFINITIONS 2.1 \"EFFECTIVE DATE\" of this",
+          "new": ""
         },
         {
-          "kind": "legal_reference",
+          "kind": "clause_removed",
+          "old": "EARNED ROYALTY 2.1 Annual Earned Royalty",
+          "new": ""
+        }
+      ]
+    },
+    {
+      "contract": "VirtuosoSurgicalInc_20191227_1-A_EX1A-6 MAT CTRCT_11933379_EX1A-6 MAT CTRCT_License Agreement",
+      "subset": "dev",
+      "type": "missed_material_change",
+      "edit_type": "modal_flip",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "edit_type": "modal_flip",
+        "clause_a": "4",
+        "clause_b": "4",
+        "description": "modal flip shall -> may"
+      },
+      "detector_reported": [
+        {
+          "kind": "place_or_name",
+          "old": "Singapore.",
+          "new": "Mumbai."
+        },
+        {
+          "kind": "definition_changed",
+          "old": "shall",
+          "new": "may"
+        },
+        {
+          "kind": "amount",
           "old": "",
-          "new": "Clause 4"
-        },
-        {
-          "kind": "party_or_defined_term",
-          "old": "Either Party",
-          "new": "The Client"
+          "new": "The fixed fee is Eighteen Lakh Fifty Tho"
         }
       ]
     },
@@ -695,28 +780,32 @@
       "contract": "OPERALTD_04_30_2020-EX-4.14-SERVICE AGREEMENT",
       "subset": "dev",
       "type": "alignment_mismatch",
-      "clause_a": "2",
-      "expected_b": "2",
+      "clause_a": "2.2",
+      "expected_b": "2.2",
       "actual_b": null
     },
     {
-      "contract": "OPERALTD_04_30_2020-EX-4.14-SERVICE AGREEMENT",
+      "contract": "USASYNTHETICFUELCORP_10_21_2010-EX-10.10-STRATEGIC ALLIANCE AGREEMENT",
       "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "6",
-      "expected_b": "6",
-      "actual_b": null
+      "type": "missed_material_change",
+      "edit_type": "qualifier_deletion",
+      "gt_change": {
+        "kind": "qualifier_removed_or_added",
+        "edit_type": "qualifier_deletion",
+        "clause_a": "9",
+        "clause_b": "9",
+        "description": "qualifier removed paid or payable -> paid"
+      },
+      "detector_reported": [
+        {
+          "kind": "definition_changed",
+          "old": "or payable",
+          "new": ""
+        }
+      ]
     },
     {
-      "contract": "OPERALTD_04_30_2020-EX-4.14-SERVICE AGREEMENT",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "6.5",
-      "expected_b": "6.5",
-      "actual_b": "6"
-    },
-    {
-      "contract": "IntegrityMediaInc_20010329_10-K405_EX-10.17_2373875_EX-10.17_Co-Branding Agreement",
+      "contract": "TRIZETTOGROUPINC_08_18_1999-EX-10.17-TECHNICAL INFRASTRUCTURE MAINTENANCE AGREEMENT",
       "subset": "dev",
       "type": "alignment_mismatch",
       "clause_a": "1",
@@ -724,28 +813,69 @@
       "actual_b": null
     },
     {
-      "contract": "IntegrityMediaInc_20010329_10-K405_EX-10.17_2373875_EX-10.17_Co-Branding Agreement",
+      "contract": "TRIZETTOGROUPINC_08_18_1999-EX-10.17-TECHNICAL INFRASTRUCTURE MAINTENANCE AGREEMENT",
       "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "2",
-      "expected_b": "2",
-      "actual_b": "1"
+      "type": "missed_material_change",
+      "edit_type": "amount_figure",
+      "gt_change": {
+        "kind": "amount",
+        "edit_type": "amount_figure",
+        "clause_a": "1",
+        "clause_b": "1",
+        "description": "amount change $50,000 -> $75,000"
+      },
+      "detector_reported": [
+        {
+          "kind": "clause_removed",
+          "old": "Definitions: 1                          ",
+          "new": ""
+        },
+        {
+          "kind": "clause_added",
+          "old": "",
+          "new": "TECHNICAL INFRASTRUCTURE: (a)      Techn"
+        }
+      ]
+    },
+    {
+      "contract": "TRIZETTOGROUPINC_08_18_1999-EX-10.17-TECHNICAL INFRASTRUCTURE MAINTENANCE AGREEMENT",
+      "subset": "dev",
+      "type": "missed_material_change",
+      "edit_type": "percentage",
+      "gt_change": {
+        "kind": "percentage",
+        "edit_type": "percentage",
+        "clause_a": "0",
+        "clause_b": "0",
+        "description": "percentage change 5% -> 15%"
+      },
+      "detector_reported": [
+        {
+          "kind": "definition_changed",
+          "old": "Each Party shall indemnify the other aga",
+          "new": "1                                       "
+        }
+      ]
     },
     {
       "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_AMENDMENT",
       "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "0",
-      "expected_b": null,
-      "actual_b": "0_preamble"
-    },
-    {
-      "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_AMENDMENT",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "1",
-      "expected_b": "1",
-      "actual_b": null
+      "type": "missed_material_change",
+      "edit_type": "amount_figure",
+      "gt_change": {
+        "kind": "amount",
+        "edit_type": "amount_figure",
+        "clause_a": "1",
+        "clause_b": "1",
+        "description": "amount change $50,000 -> $75,000"
+      },
+      "detector_reported": [
+        {
+          "kind": "clause_removed",
+          "old": "Amendment to Exhibit A to Services Agree",
+          "new": ""
+        }
+      ]
     },
     {
       "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_AMENDMENT",
@@ -755,29 +885,9 @@
       "gt_change": {
         "kind": "percentage",
         "edit_type": "percentage",
-        "clause_a": "SIG",
-        "clause_b": "SIG",
+        "clause_a": "2",
+        "clause_b": "2",
         "description": "percentage change 5% -> 15%"
-      },
-      "detector_reported": [
-        {
-          "kind": "place_or_name",
-          "old": "Singapore.",
-          "new": "Mumbai."
-        }
-      ]
-    },
-    {
-      "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_AMENDMENT",
-      "subset": "dev",
-      "type": "missed_material_change",
-      "edit_type": "duration",
-      "gt_change": {
-        "kind": "duration_or_number",
-        "edit_type": "duration",
-        "clause_a": "0",
-        "clause_b": "0",
-        "description": "duration change thirty (30) days -> sixty (60) days"
       },
       "detector_reported": [
         {
@@ -804,11 +914,6 @@
           "kind": "clause_removed",
           "old": "Amendment to Exhibit A to Services Agree",
           "new": ""
-        },
-        {
-          "kind": "clause_added",
-          "old": "",
-          "new": "General Provisions & Miscellaneous: The "
         }
       ]
     },
@@ -826,9 +931,9 @@
       },
       "detector_reported": [
         {
-          "kind": "amount",
-          "old": "Eight Lakh Fifty Thousand Rupees.",
-          "new": "Eighteen Lakh Fifty Thousand Rupees."
+          "kind": "definition_changed",
+          "old": "amounts",
+          "new": "Project Fee and monthly retainer"
         }
       ]
     },
@@ -840,15 +945,35 @@
       "gt_change": {
         "kind": "qualifier_removed_or_added",
         "edit_type": "qualifier_deletion",
-        "clause_a": "SIG",
-        "clause_b": "SIG",
+        "clause_a": "0",
+        "clause_b": "0",
         "description": "qualifier removed paid or payable -> paid"
       },
       "detector_reported": [
         {
+          "kind": "date",
+          "old": "",
+          "new": "March 30, 2009, January 1, 2004"
+        },
+        {
+          "kind": "duration_or_number",
+          "old": "",
+          "new": "sixty (60) days"
+        },
+        {
           "kind": "place_or_name",
-          "old": "Singapore.",
-          "new": "Mumbai."
+          "old": "",
+          "new": "Delaware, Delaware, Mumbai"
+        },
+        {
+          "kind": "modal_or_negation",
+          "old": "",
+          "new": "not, not, not, may"
+        },
+        {
+          "kind": "party_or_defined_term",
+          "old": "Each Party",
+          "new": "client, parties"
         }
       ]
     },
@@ -856,56 +981,53 @@
       "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_AMENDMENT",
       "subset": "dev",
       "type": "missed_material_change",
-      "edit_type": "clause_removed",
+      "edit_type": "amount_in_words",
       "gt_change": {
-        "kind": "clause_removed",
-        "edit_type": "clause_removed",
+        "kind": "amount",
+        "edit_type": "amount_in_words",
         "clause_a": "0",
-        "clause_b": null,
-        "description": "removed clause 0"
-      },
-      "detector_reported": [
-        {
-          "kind": "definition_changed",
-          "old": "amounts",
-          "new": "Project Fee and monthly retainer"
-        }
-      ]
-    },
-    {
-      "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_AMENDMENT",
-      "subset": "dev",
-      "type": "missed_material_change",
-      "edit_type": "top_clause_renumber",
-      "gt_change": {
-        "kind": "clause_added",
-        "edit_type": "top_clause_renumber",
-        "clause_a": null,
         "clause_b": "0_preamble",
-        "description": "inserted top clause shifting numbering"
+        "description": "spelled amount Eight Lakh Fifty Thousand -> Eighteen Lakh Fifty Thousand"
       },
       "detector_reported": [
         {
-          "kind": "definition_changed",
-          "old": "amounts",
-          "new": "Project Fee and monthly retainer"
+          "kind": "date",
+          "old": "",
+          "new": "March 30, 2009, January 1, 2004"
+        },
+        {
+          "kind": "duration_or_number",
+          "old": "",
+          "new": "sixty (60) days"
+        },
+        {
+          "kind": "place_or_name",
+          "old": "",
+          "new": "Delaware, Delaware, Mumbai"
+        },
+        {
+          "kind": "modal_or_negation",
+          "old": "",
+          "new": "not, not, not, may"
+        },
+        {
+          "kind": "party_or_defined_term",
+          "old": "Each Party",
+          "new": "client, parties"
+        },
+        {
+          "kind": "clause_added",
+          "old": "",
+          "new": "Preamble and Recitals: The Service Provi"
         }
       ]
     },
     {
-      "contract": "DRKOOPCOMINC_04_21_1999-EX-10.28-SPONSORSHIP AGREEMENT",
+      "contract": "Apollo Endosurgery - Manufacturing and Supply Agreement",
       "subset": "dev",
       "type": "alignment_mismatch",
-      "clause_a": "2.3",
-      "expected_b": "2.3",
-      "actual_b": null
-    },
-    {
-      "contract": "ASIANDRAGONGROUPINC_08_11_2005-EX-10.5-Reseller Agreement",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "12",
-      "expected_b": "12",
+      "clause_a": "10.6",
+      "expected_b": "10.6",
       "actual_b": null
     },
     {
@@ -1145,28 +1267,66 @@
       "contract": "NANOPHASETECHNOLOGIESCORP_11_01_2005-EX-99.1-DISTRIBUTOR AGREEMENT",
       "subset": "dev",
       "type": "alignment_mismatch",
-      "clause_a": "21",
-      "expected_b": "21",
+      "clause_a": "22",
+      "expected_b": "22",
       "actual_b": null
     },
     {
       "contract": "NANOPHASETECHNOLOGIESCORP_11_01_2005-EX-99.1-DISTRIBUTOR AGREEMENT",
       "subset": "dev",
       "type": "alignment_mismatch",
-      "clause_a": "22",
-      "expected_b": "22",
-      "actual_b": "21"
+      "clause_a": "23",
+      "expected_b": "23",
+      "actual_b": "22"
+    },
+    {
+      "contract": "NANOPHASETECHNOLOGIESCORP_11_01_2005-EX-99.1-DISTRIBUTOR AGREEMENT",
+      "subset": "dev",
+      "type": "alignment_mismatch",
+      "clause_a": "Schedule B.3",
+      "expected_b": "Schedule B.3",
+      "actual_b": null
+    },
+    {
+      "contract": "NANOPHASETECHNOLOGIESCORP_11_01_2005-EX-99.1-DISTRIBUTOR AGREEMENT",
+      "subset": "dev",
+      "type": "missed_material_change",
+      "edit_type": "qualifier_deletion",
+      "gt_change": {
+        "kind": "qualifier_removed_or_added",
+        "edit_type": "qualifier_deletion",
+        "clause_a": "4",
+        "clause_b": "4",
+        "description": "qualifier removed paid or payable -> paid"
+      },
+      "detector_reported": [
+        {
+          "kind": "duration_or_number",
+          "old": "",
+          "new": "thirty (30) days"
+        },
+        {
+          "kind": "modal_or_negation",
+          "old": "",
+          "new": "shall"
+        },
+        {
+          "kind": "party_or_defined_term",
+          "old": "",
+          "new": "Service Provider, the Client, party"
+        }
+      ]
     },
     {
       "contract": "GpaqAcquisitionHoldingsInc_20200123_S-4A_EX-10.6_11951677_EX-10.6_License Agreement",
       "subset": "dev",
       "type": "alignment_mismatch",
-      "clause_a": "3",
-      "expected_b": "3",
+      "clause_a": "Exhibit A.3",
+      "expected_b": "Exhibit A.3",
       "actual_b": null
     },
     {
-      "contract": "GpaqAcquisitionHoldingsInc_20200123_S-4A_EX-10.6_11951677_EX-10.6_License Agreement",
+      "contract": "OMINTO,INC_03_29_2004-EX-10-RESELLER AGREEMENT",
       "subset": "dev",
       "type": "alignment_mismatch",
       "clause_a": "5.2",
@@ -1176,32 +1336,24 @@
     {
       "contract": "OMINTO,INC_03_29_2004-EX-10-RESELLER AGREEMENT",
       "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "11",
-      "expected_b": "11",
-      "actual_b": null
-    },
-    {
-      "contract": "OMINTO,INC_03_29_2004-EX-10-RESELLER AGREEMENT",
-      "subset": "dev",
       "type": "missed_material_change",
-      "edit_type": "duration",
+      "edit_type": "definition_change",
       "gt_change": {
-        "kind": "duration_or_number",
-        "edit_type": "duration",
-        "clause_a": "4",
-        "clause_b": "4",
-        "description": "duration change thirty (30) days -> sixty (60) days"
+        "kind": "definition_changed",
+        "edit_type": "definition_change",
+        "clause_a": "2",
+        "clause_b": "1",
+        "description": "definition change for Fees"
       },
       "detector_reported": [
         {
-          "kind": "clause_removed",
-          "old": "PUBLICITY AND ADVERTISING: Subject to Se",
-          "new": ""
+          "kind": "legal_reference",
+          "old": "",
+          "new": "\"Fees\" means the Project Fee and monthly"
         },
         {
           "kind": "clause_removed",
-          "old": "The Reseller will then have 5 months to ",
+          "old": "Definitions: Reseller is hereunder licen",
           "new": ""
         }
       ]
@@ -1209,9 +1361,29 @@
     {
       "contract": "Array BioPharma Inc. - LICENSE, DEVELOPMENT AND COMMERCIALIZATION AGREEMENT",
       "subset": "dev",
+      "type": "missed_material_change",
+      "edit_type": "modal_flip",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "edit_type": "modal_flip",
+        "clause_a": "1",
+        "clause_b": "1",
+        "description": "modal flip shall -> may"
+      },
+      "detector_reported": [
+        {
+          "kind": "definition_changed",
+          "old": "shall",
+          "new": "may"
+        }
+      ]
+    },
+    {
+      "contract": "MERCATAINC_03_09_2000-EX-10.21-SPONSORSHIP AGREEMENT",
+      "subset": "dev",
       "type": "alignment_mismatch",
-      "clause_a": "18.5",
-      "expected_b": "18.5",
+      "clause_a": "5.1",
+      "expected_b": "5.1",
       "actual_b": null
     },
     {
@@ -1220,48 +1392,45 @@
       "type": "alignment_mismatch",
       "clause_a": "5.2",
       "expected_b": "5.2",
-      "actual_b": null
+      "actual_b": "5.1"
     },
     {
-      "contract": "MERCATAINC_03_09_2000-EX-10.21-SPONSORSHIP AGREEMENT",
+      "contract": "EbixInc_20010515_10-Q_EX-10.3_4049767_EX-10.3_Co-Branding Agreement",
       "subset": "dev",
       "type": "alignment_mismatch",
-      "clause_a": "12",
-      "expected_b": "12",
+      "clause_a": "15.6",
+      "expected_b": "15.6",
       "actual_b": null
     },
     {
-      "contract": "MERCATAINC_03_09_2000-EX-10.21-SPONSORSHIP AGREEMENT",
+      "contract": "EbixInc_20010515_10-Q_EX-10.3_4049767_EX-10.3_Co-Branding Agreement",
       "subset": "dev",
       "type": "missed_material_change",
       "edit_type": "definition_change",
       "gt_change": {
         "kind": "definition_changed",
         "edit_type": "definition_change",
-        "clause_a": "12",
-        "clause_b": "11",
+        "clause_a": "15.6",
+        "clause_b": "15.7",
         "description": "definition change for Fees"
       },
       "detector_reported": [
         {
-          "kind": "duration_or_number",
-          "old": "thirty (30)",
-          "new": "sixty (60) \"Fees\" means the Project Fee "
+          "kind": "clause_removed",
+          "old": "Definitions: Baum, 1900 E.Golf Road, Sui",
+          "new": ""
         },
         {
-          "kind": "clause_removed",
-          "old": "Definitions: consent of the other party,",
-          "new": ""
+          "kind": "percentage",
+          "old": "5%",
+          "new": "15%"
+        },
+        {
+          "kind": "legal_reference",
+          "old": "",
+          "new": "\"Fees\" means the Project Fee and monthly"
         }
       ]
-    },
-    {
-      "contract": "EbixInc_20010515_10-Q_EX-10.3_4049767_EX-10.3_Co-Branding Agreement",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "14",
-      "expected_b": "14",
-      "actual_b": null
     },
     {
       "contract": "TALCOTTRESOLUTIONLIFEINSURANCECO-SEPARATEACCOUNTTWELVE_04_30_2020-EX-99.8(L)-SERVICE AGREEMENT",
@@ -1270,6 +1439,26 @@
       "clause_a": "15",
       "expected_b": "15",
       "actual_b": null
+    },
+    {
+      "contract": "TALCOTTRESOLUTIONLIFEINSURANCECO-SEPARATEACCOUNTTWELVE_04_30_2020-EX-99.8(L)-SERVICE AGREEMENT",
+      "subset": "dev",
+      "type": "missed_material_change",
+      "edit_type": "amount_figure",
+      "gt_change": {
+        "kind": "amount",
+        "edit_type": "amount_figure",
+        "clause_a": "14",
+        "clause_b": "14",
+        "description": "amount change $50,000 -> $75,000"
+      },
+      "detector_reported": [
+        {
+          "kind": "legal_reference",
+          "old": "$50,000.",
+          "new": "$75,000. \"Fees\" means the Project Fee an"
+        }
+      ]
     },
     {
       "contract": "TALCOTTRESOLUTIONLIFEINSURANCECO-SEPARATEACCOUNTTWELVE_04_30_2020-EX-99.8(L)-SERVICE AGREEMENT",
@@ -1286,8 +1475,8 @@
       "detector_reported": [
         {
           "kind": "legal_reference",
-          "old": "",
-          "new": "\"Fees\" means the Project Fee and monthly"
+          "old": "$50,000.",
+          "new": "$75,000. \"Fees\" means the Project Fee an"
         },
         {
           "kind": "clause_removed",
@@ -1300,8 +1489,8 @@
       "contract": "XLITECHNOLOGIES,INC_12_02_2015-EX-10.02-STRATEGIC ALLIANCE AGREEMENT",
       "subset": "dev",
       "type": "alignment_mismatch",
-      "clause_a": "6",
-      "expected_b": "6",
+      "clause_a": "5",
+      "expected_b": "5",
       "actual_b": null
     },
     {
@@ -1318,6 +1507,31 @@
       },
       "detector_reported": [
         {
+          "kind": "clause_removed",
+          "old": "Definitions:  Notice shall be given with",
+          "new": ""
+        },
+        {
+          "kind": "clause_added",
+          "old": "",
+          "new": "RIGHTS GRANTED: BOSCH hereby grants CLIE"
+        }
+      ]
+    },
+    {
+      "contract": "XLITECHNOLOGIES,INC_12_02_2015-EX-10.02-STRATEGIC ALLIANCE AGREEMENT",
+      "subset": "dev",
+      "type": "missed_material_change",
+      "edit_type": "percentage",
+      "gt_change": {
+        "kind": "percentage",
+        "edit_type": "percentage",
+        "clause_a": "9",
+        "clause_b": "9",
+        "description": "percentage change 5% -> 15%"
+      },
+      "detector_reported": [
+        {
           "kind": "duration_or_number",
           "old": "",
           "new": "thirty (30) days"
@@ -1326,6 +1540,26 @@
           "kind": "party_or_defined_term",
           "old": "Each Party",
           "new": "Service Provider, the Client, party"
+        }
+      ]
+    },
+    {
+      "contract": "XLITECHNOLOGIES,INC_12_02_2015-EX-10.02-STRATEGIC ALLIANCE AGREEMENT",
+      "subset": "dev",
+      "type": "missed_material_change",
+      "edit_type": "duration",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "edit_type": "duration",
+        "clause_a": "4",
+        "clause_b": "4",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      },
+      "detector_reported": [
+        {
+          "kind": "definition_changed",
+          "old": "Notice shall be given within thirty (30)",
+          "new": "Notice shall be given within sixty (60) "
         }
       ]
     },
@@ -1362,6 +1596,14 @@
       "actual_b": null
     },
     {
+      "contract": "CybergyHoldingsInc_20140520_10-Q_EX-10.27_8605784_EX-10.27_Affiliate Agreement",
+      "subset": "dev",
+      "type": "alignment_mismatch",
+      "clause_a": "3.6",
+      "expected_b": "3.6",
+      "actual_b": "2.2"
+    },
+    {
       "contract": "GSVINC_05_15_1998-EX-10-SPONSORSHIP AGREEMENT",
       "subset": "dev",
       "type": "missed_material_change",
@@ -1375,29 +1617,24 @@
       },
       "detector_reported": [
         {
-          "kind": "percentage",
-          "old": "5%",
-          "new": "15%"
+          "kind": "amount",
+          "old": "$50,000.",
+          "new": "$75,000. The arbitration seat shall be M"
         },
         {
-          "kind": "modal_or_negation",
-          "old": "",
-          "new": "The arbitration seat shall be Mumbai."
-        },
-        {
-          "kind": "modal_or_negation",
+          "kind": "party_or_defined_term",
           "old": "Commencing on the Launch Date (as define",
           "new": ""
         },
         {
           "kind": "duration_or_number",
-          "old": "two (2) separate year of the term of the",
-          "new": "one (1) month during the term of the Agr"
+          "old": "Shopping Channel home page \"Such a Deal\"",
+          "new": "Lifestyle Channel home page \"Exciting St"
         },
         {
-          "kind": "percentage",
-          "old": "A late fee of 15% per annum applies. The",
-          "new": ""
+          "kind": "amount",
+          "old": "1 The total fee shall be $75,000. The ar",
+          "new": "2"
         }
       ]
     },
@@ -1418,48 +1655,48 @@
       "actual_b": "17.5"
     },
     {
-      "contract": "WPPPLC_04_30_2020-EX-4.28-SERVICE AGREEMENT",
+      "contract": "SANDRIDGEENERGYINC_08_06_2009-EX-10.6-OPERATIONS AND MAINTENANCE AGREEMENT",
+      "subset": "dev",
+      "type": "alignment_mismatch",
+      "clause_a": "4.1.10",
+      "expected_b": "4.1.10",
+      "actual_b": null
+    },
+    {
+      "contract": "SANDRIDGEENERGYINC_08_06_2009-EX-10.6-OPERATIONS AND MAINTENANCE AGREEMENT",
+      "subset": "dev",
+      "type": "alignment_mismatch",
+      "clause_a": "4.1.11",
+      "expected_b": "4.1.11",
+      "actual_b": "4.1.10"
+    },
+    {
+      "contract": "SANDRIDGEENERGYINC_08_06_2009-EX-10.6-OPERATIONS AND MAINTENANCE AGREEMENT",
+      "subset": "dev",
+      "type": "alignment_mismatch",
+      "clause_a": "8.4.1",
+      "expected_b": "8.4.1",
+      "actual_b": null
+    },
+    {
+      "contract": "NETGEAR,INC_04_21_2003-EX-10.16- AMENDMENT #2 TO THE DISTRIBUTION AGREEMENT",
       "subset": "dev",
       "type": "missed_material_change",
       "edit_type": "amount_figure",
       "gt_change": {
         "kind": "amount",
         "edit_type": "amount_figure",
-        "clause_a": "3",
-        "clause_b": "3",
+        "clause_a": "0",
+        "clause_b": "0",
         "description": "amount change $50,000 -> $75,000"
       },
       "detector_reported": [
         {
-          "kind": "modal_or_negation",
-          "old": "$50,000.",
-          "new": "$75,000. The arbitration seat shall be M"
+          "kind": "clause_removed",
+          "old": "Preamble: This Amendment is entered into",
+          "new": ""
         }
       ]
-    },
-    {
-      "contract": "SANDRIDGEENERGYINC_08_06_2009-EX-10.6-OPERATIONS AND MAINTENANCE AGREEMENT",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "5",
-      "expected_b": "5",
-      "actual_b": null
-    },
-    {
-      "contract": "SANDRIDGEENERGYINC_08_06_2009-EX-10.6-OPERATIONS AND MAINTENANCE AGREEMENT",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "5.1",
-      "expected_b": "5.1",
-      "actual_b": "5"
-    },
-    {
-      "contract": "SANDRIDGEENERGYINC_08_06_2009-EX-10.6-OPERATIONS AND MAINTENANCE AGREEMENT",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "9.6",
-      "expected_b": "9.6",
-      "actual_b": null
     },
     {
       "contract": "NETGEAR,INC_04_21_2003-EX-10.16- AMENDMENT #2 TO THE DISTRIBUTION AGREEMENT",
@@ -1475,9 +1712,9 @@
       },
       "detector_reported": [
         {
-          "kind": "definition_changed",
-          "old": "amounts",
-          "new": "Project Fee and monthly retainer"
+          "kind": "amount",
+          "old": "Eight",
+          "new": "Eighteen"
         }
       ]
     },
@@ -1489,202 +1726,25 @@
       "gt_change": {
         "kind": "modal_or_negation",
         "edit_type": "modal_flip",
-        "clause_a": "SIG",
-        "clause_b": "SIG",
-        "description": "modal flip shall -> may"
-      },
-      "detector_reported": [
-        {
-          "kind": "duration_or_number",
-          "old": "",
-          "new": "thirty (30) days"
-        },
-        {
-          "kind": "party_or_defined_term",
-          "old": "Each Party",
-          "new": "Service Provider, the Client, party"
-        }
-      ]
-    },
-    {
-      "contract": "NETGEAR,INC_04_21_2003-EX-10.16- AMENDMENT #2 TO THE DISTRIBUTION AGREEMENT",
-      "subset": "dev",
-      "type": "missed_material_change",
-      "edit_type": "subject_swap",
-      "gt_change": {
-        "kind": "party_or_defined_term",
-        "edit_type": "subject_swap",
         "clause_a": "2",
         "clause_b": "2",
-        "description": "subject swap Either Party -> The Client"
-      },
-      "detector_reported": [
-        {
-          "kind": "clause_removed",
-          "old": "During the initial one year period begin",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "This Amendment shall remain in effect fo",
-          "new": ""
-        }
-      ]
-    },
-    {
-      "contract": "InmodeLtd_20190729_F-1A_EX-10.9_11743243_EX-10.9_Manufacturing Agreement",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "12.6",
-      "expected_b": "12.6",
-      "actual_b": null
-    },
-    {
-      "contract": "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "3",
-      "expected_b": "3",
-      "actual_b": "11"
-    },
-    {
-      "contract": "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "11",
-      "expected_b": "11",
-      "actual_b": null
-    },
-    {
-      "contract": "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "2.1",
-      "expected_b": "2.1",
-      "actual_b": null
-    },
-    {
-      "contract": "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT",
-      "subset": "dev",
-      "type": "missed_material_change",
-      "edit_type": "modal_flip",
-      "gt_change": {
-        "kind": "modal_or_negation",
-        "edit_type": "modal_flip",
-        "clause_a": "1",
-        "clause_b": "1",
         "description": "modal flip shall -> may"
       },
       "detector_reported": [
         {
-          "kind": "clause_removed",
-          "old": "Appointment  Subject to payment of the A",
-          "new": ""
+          "kind": "place_or_name",
+          "old": "Singapore.",
+          "new": "Mumbai."
         },
         {
-          "kind": "clause_removed",
-          "old": "Customer Orders  (a) Customer Agreements",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Delivery  (a) Subject to Reseller's comp",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Reseller Covenants  (a) Manner of Perfor",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Fees and Billing: (a) Rates. For the Div",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Training and Consulting  (a) Diversinet ",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Support  (a) Services. Diversinet may pr",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "ASP Sales  The Reseller may sell the Pro",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Indemnification  (a) Reseller Indemnity.",
-          "new": ""
+          "kind": "percentage",
+          "old": "5%",
+          "new": "15%"
         }
       ]
     },
     {
-      "contract": "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT",
-      "subset": "dev",
-      "type": "missed_material_change",
-      "edit_type": "subject_swap",
-      "gt_change": {
-        "kind": "party_or_defined_term",
-        "edit_type": "subject_swap",
-        "clause_a": "1",
-        "clause_b": "1",
-        "description": "subject swap Either Party -> The Client"
-      },
-      "detector_reported": [
-        {
-          "kind": "clause_removed",
-          "old": "Appointment  Subject to payment of the A",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Customer Orders  (a) Customer Agreements",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Delivery  (a) Subject to Reseller's comp",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Reseller Covenants  (a) Manner of Perfor",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Fees and Billing: (a) Rates. For the Div",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Training and Consulting  (a) Diversinet ",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Support  (a) Services. Diversinet may pr",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "ASP Sales  The Reseller may sell the Pro",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Indemnification  (a) Reseller Indemnity.",
-          "new": ""
-        }
-      ]
-    },
-    {
-      "contract": "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT",
+      "contract": "NETGEAR,INC_04_21_2003-EX-10.16- AMENDMENT #2 TO THE DISTRIBUTION AGREEMENT",
       "subset": "dev",
       "type": "missed_material_change",
       "edit_type": "qualifier_deletion",
@@ -1697,54 +1757,24 @@
       },
       "detector_reported": [
         {
-          "kind": "clause_removed",
-          "old": "Appointment  Subject to payment of the A",
-          "new": ""
+          "kind": "duration_or_number",
+          "old": "",
+          "new": "thirty (30) days"
         },
         {
-          "kind": "clause_removed",
-          "old": "Customer Orders  (a) Customer Agreements",
-          "new": ""
+          "kind": "party_or_defined_term",
+          "old": "Each Party",
+          "new": "Service Provider, the Client, party"
         },
         {
-          "kind": "clause_removed",
-          "old": "Delivery  (a) Subject to Reseller's comp",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Reseller Covenants  (a) Manner of Perfor",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Fees and Billing: (a) Rates. For the Div",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Training and Consulting  (a) Diversinet ",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Support  (a) Services. Diversinet may pr",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "ASP Sales  The Reseller may sell the Pro",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Indemnification  (a) Reseller Indemnity.",
-          "new": ""
+          "kind": "definition_changed",
+          "old": "amounts",
+          "new": "Project Fee and monthly retainer"
         }
       ]
     },
     {
-      "contract": "WebmdHealthCorp_20050908_S-1A_EX-10.7_1027007_EX-10.7_Content License Agreement",
+      "contract": "InmodeLtd_20190729_F-1A_EX-10.9_11743243_EX-10.9_Manufacturing Agreement",
       "subset": "dev",
       "type": "alignment_mismatch",
       "clause_a": "7",
@@ -1752,107 +1782,80 @@
       "actual_b": null
     },
     {
-      "contract": "CerenceInc_20191002_8-K_EX-10.4_11827494_EX-10.4_Intellectual Property Agreement",
+      "contract": "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT",
       "subset": "dev",
       "type": "alignment_mismatch",
-      "clause_a": "1.01",
-      "expected_b": "1.01",
+      "clause_a": "13",
+      "expected_b": "13",
+      "actual_b": "Schedule 3.1"
+    },
+    {
+      "contract": "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT",
+      "subset": "dev",
+      "type": "alignment_mismatch",
+      "clause_a": "Schedule 3.1",
+      "expected_b": "Schedule 3.1",
       "actual_b": null
     },
     {
-      "contract": "CerenceInc_20191002_8-K_EX-10.4_11827494_EX-10.4_Intellectual Property Agreement",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "10",
-      "expected_b": "10",
-      "actual_b": "10.01"
-    },
-    {
-      "contract": "CerenceInc_20191002_8-K_EX-10.4_11827494_EX-10.4_Intellectual Property Agreement",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "10.01",
-      "expected_b": "10.01",
-      "actual_b": null
-    },
-    {
-      "contract": "CerenceInc_20191002_8-K_EX-10.4_11827494_EX-10.4_Intellectual Property Agreement",
+      "contract": "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT",
       "subset": "dev",
       "type": "missed_material_change",
-      "edit_type": "definition_change",
+      "edit_type": "qualifier_deletion",
       "gt_change": {
-        "kind": "definition_changed",
-        "edit_type": "definition_change",
-        "clause_a": "10.01",
-        "clause_b": "10",
-        "description": "definition change for Fees"
+        "kind": "qualifier_removed_or_added",
+        "edit_type": "qualifier_deletion",
+        "clause_a": "2.3",
+        "clause_b": "2.3",
+        "description": "qualifier removed paid or payable -> paid"
       },
       "detector_reported": [
         {
-          "kind": "clause_removed",
-          "old": "Definitions:  \"Fees\" means the amounts p",
+          "kind": "definition_changed",
+          "old": "or payable",
           "new": ""
-        },
-        {
-          "kind": "clause_added",
-          "old": "",
-          "new": "Definitions:  \"Fees\" means the Project F"
         }
       ]
     },
     {
-      "contract": "ALAMOGORDOFINANCIALCORP_12_16_1999-EX-1-AGENCY AGREEMENT",
+      "contract": "CerenceInc_20191002_8-K_EX-10.4_11827494_EX-10.4_Intellectual Property Agreement",
       "subset": "dev",
       "type": "alignment_mismatch",
-      "clause_a": "3",
-      "expected_b": "3",
+      "clause_a": "Schedule G.6",
+      "expected_b": "Schedule G.6",
       "actual_b": null
     },
     {
-      "contract": "ALAMOGORDOFINANCIALCORP_12_16_1999-EX-1-AGENCY AGREEMENT",
+      "contract": "LejuHoldingsLtd_20140121_DRS (on F-1)_EX-10.26_8473102_EX-10.26_Content License Agreement1",
       "subset": "dev",
-      "type": "missed_material_change",
-      "edit_type": "definition_change",
-      "gt_change": {
-        "kind": "definition_changed",
-        "edit_type": "definition_change",
-        "clause_a": "3",
-        "clause_b": "2",
-        "description": "definition change for Fees"
-      },
-      "detector_reported": [
-        {
-          "kind": "party_or_defined_term",
-          "old": "Either Party",
-          "new": "The Client"
-        },
-        {
-          "kind": "legal_reference",
-          "old": "",
-          "new": "\"Fees\" means the Project Fee and monthly"
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Definitions:                The  Agent  ",
-          "new": ""
-        }
-      ]
+      "type": "alignment_mismatch",
+      "clause_a": "8",
+      "expected_b": "8",
+      "actual_b": null
+    },
+    {
+      "contract": "LejuHoldingsLtd_20140121_DRS (on F-1)_EX-10.26_8473102_EX-10.26_Content License Agreement1",
+      "subset": "dev",
+      "type": "alignment_mismatch",
+      "clause_a": "9",
+      "expected_b": "9",
+      "actual_b": "8"
     },
     {
       "contract": "CytodynInc_20200109_10-Q_EX-10.5_11941634_EX-10.5_License Agreement",
       "subset": "dev",
       "type": "alignment_mismatch",
-      "clause_a": "5.1",
-      "expected_b": "5.1",
+      "clause_a": "14.3",
+      "expected_b": "14.3",
       "actual_b": null
     },
     {
       "contract": "CytodynInc_20200109_10-Q_EX-10.5_11941634_EX-10.5_License Agreement",
       "subset": "dev",
       "type": "alignment_mismatch",
-      "clause_a": "5.2",
-      "expected_b": "5.2",
-      "actual_b": "5.1"
+      "clause_a": "14.4",
+      "expected_b": "14.4",
+      "actual_b": "14.3"
     },
     {
       "contract": "BANGIINC_05_25_2005-EX-10-Premium Managed Hosting Agreement",
@@ -2088,20 +2091,12 @@
       ]
     },
     {
-      "contract": "ALLISONTRANSMISSIONHOLDINGSINC_12_15_2014-EX-99.1-COOPERATION AGREEMENT",
+      "contract": "NETGEAR,INC_04_21_2003-EX-10.16-AMENDMENT TO THE DISTRIBUTOR AGREEMENT BETWEEN INGRAM MICRO AND NETGEAR",
       "subset": "dev",
       "type": "alignment_mismatch",
-      "clause_a": "8",
-      "expected_b": "8",
+      "clause_a": "19",
+      "expected_b": "19",
       "actual_b": null
-    },
-    {
-      "contract": "ALLISONTRANSMISSIONHOLDINGSINC_12_15_2014-EX-99.1-COOPERATION AGREEMENT",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "9",
-      "expected_b": "9",
-      "actual_b": "8"
     },
     {
       "contract": "NETGEAR,INC_04_21_2003-EX-10.16-AMENDMENT TO THE DISTRIBUTOR AGREEMENT BETWEEN INGRAM MICRO AND NETGEAR",
@@ -2117,14 +2112,14 @@
       },
       "detector_reported": [
         {
-          "kind": "place_or_name",
-          "old": "Singapore.",
-          "new": "Mumbai."
+          "kind": "clause_removed",
+          "old": "During the initial one year period begin",
+          "new": ""
         },
         {
-          "kind": "modal_or_negation",
-          "old": "shall",
-          "new": "may"
+          "kind": "clause_removed",
+          "old": "This Amendment shall remain in effect fo",
+          "new": ""
         }
       ]
     },
@@ -2132,6 +2127,133 @@
       "contract": "NETGEAR,INC_04_21_2003-EX-10.16-AMENDMENT TO THE DISTRIBUTOR AGREEMENT BETWEEN INGRAM MICRO AND NETGEAR",
       "subset": "dev",
       "type": "missed_material_change",
+      "edit_type": "duration",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "edit_type": "duration",
+        "clause_a": "1",
+        "clause_b": "1",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      },
+      "detector_reported": [
+        {
+          "kind": "date",
+          "old": "October 1,, March 1,",
+          "new": ""
+        },
+        {
+          "kind": "amount",
+          "old": "Lakh",
+          "new": ""
+        },
+        {
+          "kind": "percentage",
+          "old": "",
+          "new": "15%"
+        },
+        {
+          "kind": "place_or_name",
+          "old": "California",
+          "new": ""
+        },
+        {
+          "kind": "modal_or_negation",
+          "old": "shall, may",
+          "new": ""
+        },
+        {
+          "kind": "party_or_defined_term",
+          "old": "Service Provider",
+          "new": ""
+        },
+        {
+          "kind": "place_or_name",
+          "old": "Singapore.",
+          "new": "Mumbai."
+        }
+      ]
+    },
+    {
+      "contract": "NETGEAR,INC_04_21_2003-EX-10.16-AMENDMENT TO THE DISTRIBUTOR AGREEMENT BETWEEN INGRAM MICRO AND NETGEAR",
+      "subset": "dev",
+      "type": "missed_material_change",
+      "edit_type": "modal_flip",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "edit_type": "modal_flip",
+        "clause_a": "19",
+        "clause_b": "19",
+        "description": "modal flip shall -> may"
+      },
+      "detector_reported": [
+        {
+          "kind": "clause_removed",
+          "old": "Definitions: term under the Agreement wi",
+          "new": ""
+        },
+        {
+          "kind": "clause_added",
+          "old": "",
+          "new": "ENTIRE AGREEMENT, GOVERNING LAW: NETGEAR"
+        }
+      ]
+    },
+    {
+      "contract": "NETGEAR,INC_04_21_2003-EX-10.16-AMENDMENT TO THE DISTRIBUTOR AGREEMENT BETWEEN INGRAM MICRO AND NETGEAR",
+      "subset": "dev",
+      "type": "missed_material_change",
+      "edit_type": "subject_swap",
+      "gt_change": {
+        "kind": "party_or_defined_term",
+        "edit_type": "subject_swap",
+        "clause_a": "0",
+        "clause_b": "0",
+        "description": "subject swap Either Party -> The Client"
+      },
+      "detector_reported": [
+        {
+          "kind": "definition_changed",
+          "old": "Each Party shall indemnify the other aga",
+          "new": "term under the Agreement will not be eff"
+        }
+      ]
+    },
+    {
+      "contract": "MOELIS_CO_03_24_2014-EX-10.19-STRATEGIC ALLIANCE AGREEMENT",
+      "subset": "dev",
+      "type": "alignment_mismatch",
+      "clause_a": "7.1",
+      "expected_b": "7.1",
+      "actual_b": null
+    },
+    {
+      "contract": "MOELIS_CO_03_24_2014-EX-10.19-STRATEGIC ALLIANCE AGREEMENT",
+      "subset": "dev",
+      "type": "alignment_mismatch",
+      "clause_a": "8.1",
+      "expected_b": "8.1",
+      "actual_b": "7.1"
+    },
+    {
+      "contract": "ZONDWINDSYSTEMPARTNERSLTDSERIES85-B_04_03_2006-EX-10-MANAGEMENT AND MAINTENANCE AGREEMENT",
+      "subset": "dev",
+      "type": "alignment_mismatch",
+      "clause_a": "2",
+      "expected_b": "2",
+      "actual_b": null
+    },
+    {
+      "contract": "ZONDWINDSYSTEMPARTNERSLTDSERIES85-B_04_03_2006-EX-10-MANAGEMENT AND MAINTENANCE AGREEMENT",
+      "subset": "dev",
+      "type": "alignment_mismatch",
+      "clause_a": "3",
+      "expected_b": null,
+      "actual_b": "2"
+    },
+    {
+      "contract": "ZONDWINDSYSTEMPARTNERSLTDSERIES85-B_04_03_2006-EX-10-MANAGEMENT AND MAINTENANCE AGREEMENT",
+      "subset": "dev",
+      "type": "missed_material_change",
       "edit_type": "percentage",
       "gt_change": {
         "kind": "percentage",
@@ -2141,60 +2263,55 @@
         "description": "percentage change 5% -> 15%"
       },
       "detector_reported": [
+        {
+          "kind": "date",
+          "old": "December 1, 1990, September 1, 1989",
+          "new": ""
+        },
         {
           "kind": "duration_or_number",
           "old": "",
           "new": "thirty (30) days"
         },
         {
-          "kind": "party_or_defined_term",
-          "old": "Each Party",
-          "new": "Service Provider, the Client, party"
+          "kind": "amount",
+          "old": "$75,000",
+          "new": ""
         },
         {
-          "kind": "definition_changed",
-          "old": "amounts",
-          "new": "Project Fee and monthly retainer"
-        }
-      ]
-    },
-    {
-      "contract": "ZONDWINDSYSTEMPARTNERSLTDSERIES85-B_04_03_2006-EX-10-MANAGEMENT AND MAINTENANCE AGREEMENT",
-      "subset": "dev",
-      "type": "missed_material_change",
-      "edit_type": "amount_figure",
-      "gt_change": {
-        "kind": "amount",
-        "edit_type": "amount_figure",
-        "clause_a": "SIG",
-        "clause_b": "SIG",
-        "description": "amount change $50,000 -> $75,000"
-      },
-      "detector_reported": [
-        {
-          "kind": "definition_changed",
-          "old": "amounts",
-          "new": "Project Fee and monthly retainer"
-        }
-      ]
-    },
-    {
-      "contract": "ZONDWINDSYSTEMPARTNERSLTDSERIES85-B_04_03_2006-EX-10-MANAGEMENT AND MAINTENANCE AGREEMENT",
-      "subset": "dev",
-      "type": "missed_material_change",
-      "edit_type": "percentage",
-      "gt_change": {
-        "kind": "percentage",
-        "edit_type": "percentage",
-        "clause_a": "1",
-        "clause_b": "1",
-        "description": "percentage change 5% -> 15%"
-      },
-      "detector_reported": [
-        {
-          "kind": "clause_removed",
-          "old": "Amendment.           ---------: Each Par",
+          "kind": "place_or_name",
+          "old": "California, California, Singapore",
           "new": ""
+        },
+        {
+          "kind": "modal_or_negation",
+          "old": "may",
+          "new": ""
+        },
+        {
+          "kind": "party_or_defined_term",
+          "old": "parties, The Client",
+          "new": "Service Provider, the Client, party"
+        }
+      ]
+    },
+    {
+      "contract": "ZONDWINDSYSTEMPARTNERSLTDSERIES85-B_04_03_2006-EX-10-MANAGEMENT AND MAINTENANCE AGREEMENT",
+      "subset": "dev",
+      "type": "missed_material_change",
+      "edit_type": "duration",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "edit_type": "duration",
+        "clause_a": "3",
+        "clause_b": "3",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      },
+      "detector_reported": [
+        {
+          "kind": "definition_changed",
+          "old": "amounts",
+          "new": "Project Fee and monthly retainer"
         }
       ]
     },
@@ -2212,9 +2329,14 @@
       },
       "detector_reported": [
         {
-          "kind": "amount",
-          "old": "Eight Lakh Fifty Thousand Rupees.",
-          "new": "Eighteen Lakh Fifty Thousand Rupees."
+          "kind": "clause_removed",
+          "old": "Continuing Validity. Except as expressly",
+          "new": ""
+        },
+        {
+          "kind": "definition_changed",
+          "old": "amounts",
+          "new": "Project Fee and monthly retainer"
         }
       ]
     },
@@ -2226,56 +2348,60 @@
       "gt_change": {
         "kind": "qualifier_removed_or_added",
         "edit_type": "qualifier_deletion",
-        "clause_a": "SIG",
-        "clause_b": "SIG",
+        "clause_a": "1",
+        "clause_b": "1",
         "description": "qualifier removed paid or payable -> paid"
+      },
+      "detector_reported": [
+        {
+          "kind": "date",
+          "old": "December 1, 1990, September 1, 1989",
+          "new": ""
+        },
+        {
+          "kind": "duration_or_number",
+          "old": "",
+          "new": "thirty (30) days"
+        },
+        {
+          "kind": "amount",
+          "old": "$75,000",
+          "new": ""
+        },
+        {
+          "kind": "place_or_name",
+          "old": "California, California, Singapore",
+          "new": ""
+        },
+        {
+          "kind": "modal_or_negation",
+          "old": "may",
+          "new": ""
+        },
+        {
+          "kind": "party_or_defined_term",
+          "old": "parties, The Client",
+          "new": "Service Provider, the Client, party"
+        }
+      ]
+    },
+    {
+      "contract": "ZONDWINDSYSTEMPARTNERSLTDSERIES85-B_04_03_2006-EX-10-MANAGEMENT AND MAINTENANCE AGREEMENT",
+      "subset": "dev",
+      "type": "missed_material_change",
+      "edit_type": "clause_removed",
+      "gt_change": {
+        "kind": "clause_removed",
+        "edit_type": "clause_removed",
+        "clause_a": "3",
+        "clause_b": null,
+        "description": "removed clause 3"
       },
       "detector_reported": [
         {
           "kind": "definition_changed",
           "old": "amounts",
           "new": "Project Fee and monthly retainer"
-        }
-      ]
-    },
-    {
-      "contract": "RandWorldwideInc_20010402_8-KA_EX-10.2_2102464_EX-10.2_Co-Branding Agreement",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "6",
-      "expected_b": "6",
-      "actual_b": null
-    },
-    {
-      "contract": "RandWorldwideInc_20010402_8-KA_EX-10.2_2102464_EX-10.2_Co-Branding Agreement",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "10",
-      "expected_b": "10",
-      "actual_b": null
-    },
-    {
-      "contract": "RandWorldwideInc_20010402_8-KA_EX-10.2_2102464_EX-10.2_Co-Branding Agreement",
-      "subset": "dev",
-      "type": "missed_material_change",
-      "edit_type": "definition_change",
-      "gt_change": {
-        "kind": "definition_changed",
-        "edit_type": "definition_change",
-        "clause_a": "10",
-        "clause_b": "9.4",
-        "description": "definition change for Fees"
-      },
-      "detector_reported": [
-        {
-          "kind": "duration_or_number",
-          "old": "",
-          "new": "\"Fees\" means the Project Fee and monthly"
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Definitions: EXCEPT FOR LIABILITY ARISIN",
-          "new": ""
         }
       ]
     },
@@ -2291,19 +2417,39 @@
       "contract": "BellringBrandsInc_20190920_S-1_EX-10.12_11817081_EX-10.12_Manufacturing Agreement1",
       "subset": "dev",
       "type": "missed_material_change",
-      "edit_type": "subject_swap",
+      "edit_type": "duration",
       "gt_change": {
-        "kind": "party_or_defined_term",
-        "edit_type": "subject_swap",
-        "clause_a": "12",
-        "clause_b": "12",
-        "description": "subject swap Either Party -> The Client"
+        "kind": "duration_or_number",
+        "edit_type": "duration",
+        "clause_a": "13",
+        "clause_b": "13",
+        "description": "duration change thirty (30) days -> sixty (60) days"
       },
       "detector_reported": [
         {
-          "kind": "place_or_name",
-          "old": "Either Party",
-          "new": "The Client"
+          "kind": "party_or_defined_term",
+          "old": "Parties",
+          "new": "Service Provider, the Client, party"
+        }
+      ]
+    },
+    {
+      "contract": "BellringBrandsInc_20190920_S-1_EX-10.12_11817081_EX-10.12_Manufacturing Agreement1",
+      "subset": "dev",
+      "type": "missed_material_change",
+      "edit_type": "qualifier_deletion",
+      "gt_change": {
+        "kind": "qualifier_removed_or_added",
+        "edit_type": "qualifier_deletion",
+        "clause_a": "8",
+        "clause_b": "8",
+        "description": "qualifier removed paid or payable -> paid"
+      },
+      "detector_reported": [
+        {
+          "kind": "legal_reference",
+          "old": "or payable hereunder.",
+          "new": "hereunder. \"Fees\" means the Project Fee "
         }
       ]
     },
@@ -2316,7 +2462,48 @@
         "kind": "definition_changed",
         "edit_type": "definition_change",
         "clause_a": "7",
-        "clause_b": "6",
+        "clause_b": "8",
+        "description": "definition change for Fees"
+      },
+      "detector_reported": [
+        {
+          "kind": "clause_removed",
+          "old": "Definitions: (a) Title to the Products s",
+          "new": ""
+        },
+        {
+          "kind": "legal_reference",
+          "old": "or payable hereunder.",
+          "new": "hereunder. \"Fees\" means the Project Fee "
+        }
+      ]
+    },
+    {
+      "contract": "ElPolloLocoHoldingsInc_20200306_10-K_EX-10.16_12041700_EX-10.16_Development Agreement",
+      "subset": "dev",
+      "type": "alignment_mismatch",
+      "clause_a": "7.5",
+      "expected_b": "7.5",
+      "actual_b": null
+    },
+    {
+      "contract": "ElPolloLocoHoldingsInc_20200306_10-K_EX-10.16_12041700_EX-10.16_Development Agreement",
+      "subset": "dev",
+      "type": "alignment_mismatch",
+      "clause_a": "20",
+      "expected_b": "20",
+      "actual_b": null
+    },
+    {
+      "contract": "ElPolloLocoHoldingsInc_20200306_10-K_EX-10.16_12041700_EX-10.16_Development Agreement",
+      "subset": "dev",
+      "type": "missed_material_change",
+      "edit_type": "definition_change",
+      "gt_change": {
+        "kind": "definition_changed",
+        "edit_type": "definition_change",
+        "clause_a": "7.5",
+        "clause_b": "7.4",
         "description": "definition change for Fees"
       },
       "detector_reported": [
@@ -2327,115 +2514,42 @@
         },
         {
           "kind": "clause_removed",
-          "old": "Definitions: (iv) Heritage shall evaluat",
+          "old": "Definitions: any reason to fully inform ",
           "new": ""
         }
       ]
     },
     {
-      "contract": "DRAGONSYSTEMSINC_01_08_1999-EX-10.17-OUTSOURCING AGREEMENT",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "1",
-      "expected_b": "1",
-      "actual_b": null
-    },
-    {
-      "contract": "DRAGONSYSTEMSINC_01_08_1999-EX-10.17-OUTSOURCING AGREEMENT",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "2",
-      "expected_b": "2",
-      "actual_b": "1"
-    },
-    {
-      "contract": "ElPolloLocoHoldingsInc_20200306_10-K_EX-10.16_12041700_EX-10.16_Development Agreement",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "2.7",
-      "expected_b": "2.7",
-      "actual_b": null
-    },
-    {
-      "contract": "ElPolloLocoHoldingsInc_20200306_10-K_EX-10.16_12041700_EX-10.16_Development Agreement",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "7.2",
-      "expected_b": "7.2",
-      "actual_b": null
-    },
-    {
-      "contract": "ElPolloLocoHoldingsInc_20200306_10-K_EX-10.16_12041700_EX-10.16_Development Agreement",
-      "subset": "dev",
-      "type": "alignment_mismatch",
-      "clause_a": "7.3",
-      "expected_b": "7.3",
-      "actual_b": "7.2"
-    },
-    {
       "contract": "AIRTECHINTERNATIONALGROUPINC_05_08_2000-EX-10.4-FRANCHISE AGREEMENT",
       "subset": "dev",
       "type": "alignment_mismatch",
-      "clause_a": "4",
-      "expected_b": "4",
+      "clause_a": "6.01",
+      "expected_b": "6.01",
       "actual_b": null
     },
     {
       "contract": "AIRTECHINTERNATIONALGROUPINC_05_08_2000-EX-10.4-FRANCHISE AGREEMENT",
       "subset": "dev",
       "type": "alignment_mismatch",
-      "clause_a": "17.02",
-      "expected_b": "17.02",
+      "clause_a": "9.01",
+      "expected_b": "9.01",
       "actual_b": null
     },
     {
       "contract": "AIRTECHINTERNATIONALGROUPINC_05_08_2000-EX-10.4-FRANCHISE AGREEMENT",
       "subset": "dev",
-      "type": "missed_material_change",
-      "edit_type": "definition_change",
-      "gt_change": {
-        "kind": "definition_changed",
-        "edit_type": "definition_change",
-        "clause_a": "4",
-        "clause_b": "3.01",
-        "description": "definition change for Fees"
-      },
-      "detector_reported": [
-        {
-          "kind": "duration_or_number",
-          "old": "",
-          "new": "\"Fees\" means the Project Fee and monthly"
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Definitions: F. Fees payable under Parag",
-          "new": ""
-        }
-      ]
+      "type": "alignment_mismatch",
+      "clause_a": "9.02",
+      "expected_b": "9.02",
+      "actual_b": "9.01"
     },
     {
       "contract": "NakedBrandGroupInc_20150731_POS AM (on S-1)_EX-10.75_9196027_EX-10.75_Endorsement Agreement",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "20",
-      "expected_b": "20",
-      "actual_b": null
-    },
-    {
-      "contract": "PalmerSquareCapitalBdcInc_20200116_10-12GA_EX-10.6_11949289_EX-10.6_Trademark License Agreement",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
       "clause_a": "4",
       "expected_b": "4",
       "actual_b": null
-    },
-    {
-      "contract": "PalmerSquareCapitalBdcInc_20200116_10-12GA_EX-10.6_11949289_EX-10.6_Trademark License Agreement",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "4.2",
-      "expected_b": "4.2",
-      "actual_b": "4"
     },
     {
       "contract": "PalmerSquareCapitalBdcInc_20200116_10-12GA_EX-10.6_11949289_EX-10.6_Trademark License Agreement",
@@ -2445,15 +2559,15 @@
       "gt_change": {
         "kind": "amount",
         "edit_type": "amount_figure",
-        "clause_a": "0",
-        "clause_b": "0",
+        "clause_a": "4.2",
+        "clause_b": "4.2",
         "description": "amount change $50,000 -> $75,000"
       },
       "detector_reported": [
         {
-          "kind": "modal_or_negation",
-          "old": "$50,000.",
-          "new": "$75,000. The arbitration seat shall be M"
+          "kind": "clause_removed",
+          "old": "Upon Termination. Upon expiration or ter",
+          "new": ""
         }
       ]
     },
@@ -2461,20 +2575,15 @@
       "contract": "PalmerSquareCapitalBdcInc_20200116_10-12GA_EX-10.6_11949289_EX-10.6_Trademark License Agreement",
       "subset": "held_out",
       "type": "missed_material_change",
-      "edit_type": "percentage",
+      "edit_type": "subject_swap",
       "gt_change": {
-        "kind": "percentage",
-        "edit_type": "percentage",
-        "clause_a": "4",
-        "clause_b": "4",
-        "description": "percentage change 5% -> 15%"
+        "kind": "party_or_defined_term",
+        "edit_type": "subject_swap",
+        "clause_a": "5",
+        "clause_b": "5",
+        "description": "subject swap Either Party -> The Client"
       },
       "detector_reported": [
-        {
-          "kind": "clause_removed",
-          "old": "TERM AND TERMINATION 4.1. Term. This Agr",
-          "new": ""
-        },
         {
           "kind": "definition_changed",
           "old": "amounts",
@@ -2486,13 +2595,109 @@
       "contract": "PalmerSquareCapitalBdcInc_20200116_10-12GA_EX-10.6_11949289_EX-10.6_Trademark License Agreement",
       "subset": "held_out",
       "type": "missed_material_change",
+      "edit_type": "qualifier_deletion",
+      "gt_change": {
+        "kind": "qualifier_removed_or_added",
+        "edit_type": "qualifier_deletion",
+        "clause_a": "3",
+        "clause_b": "3",
+        "description": "qualifier removed paid or payable -> paid"
+      },
+      "detector_reported": [
+        {
+          "kind": "amount",
+          "old": "",
+          "new": "Lakh"
+        },
+        {
+          "kind": "modal_or_negation",
+          "old": "shall",
+          "new": ""
+        },
+        {
+          "kind": "party_or_defined_term",
+          "old": "Each Party",
+          "new": ""
+        }
+      ]
+    },
+    {
+      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement2",
+      "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "1",
+      "expected_b": "1",
+      "actual_b": null
+    },
+    {
+      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement2",
+      "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "2",
+      "expected_b": "2",
+      "actual_b": "1"
+    },
+    {
+      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement2",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "amount_figure",
+      "gt_change": {
+        "kind": "amount",
+        "edit_type": "amount_figure",
+        "clause_a": "5",
+        "clause_b": "5",
+        "description": "amount change $50,000 -> $75,000"
+      },
+      "detector_reported": [
+        {
+          "kind": "clause_removed",
+          "old": "MUTUTAL RELEASE: With the exception of L",
+          "new": ""
+        }
+      ]
+    },
+    {
+      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement2",
+      "subset": "held_out",
+      "type": "missed_material_change",
       "edit_type": "modal_flip",
       "gt_change": {
         "kind": "modal_or_negation",
         "edit_type": "modal_flip",
-        "clause_a": "4.2",
-        "clause_b": "4.2",
+        "clause_a": "0",
+        "clause_b": "0",
         "description": "modal flip shall -> may"
+      },
+      "detector_reported": [
+        {
+          "kind": "duration_or_number",
+          "old": "",
+          "new": "thirty (30) days"
+        },
+        {
+          "kind": "place_or_name",
+          "old": "Singapore",
+          "new": ""
+        },
+        {
+          "kind": "party_or_defined_term",
+          "old": "parties",
+          "new": "Service Provider, the Client, party"
+        }
+      ]
+    },
+    {
+      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement2",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "subject_swap",
+      "gt_change": {
+        "kind": "party_or_defined_term",
+        "edit_type": "subject_swap",
+        "clause_a": "2",
+        "clause_b": "2",
+        "description": "subject swap Either Party -> The Client"
       },
       "detector_reported": [
         {
@@ -2503,96 +2708,28 @@
         {
           "kind": "clause_added",
           "old": "",
-          "new": "Upon Termination. Upon expiration or ter"
+          "new": "WIRELESS PRODUCTS: (iii) Paragraph 7 of "
         }
       ]
     },
     {
-      "contract": "Columbia Laboratories, (Bermuda) Ltd. - AMEND NO. 2 TO MANUFACTURING AND SUPPLY AGREEMENT",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "10",
-      "expected_b": "10",
-      "actual_b": null
-    },
-    {
-      "contract": "Columbia Laboratories, (Bermuda) Ltd. - AMEND NO. 2 TO MANUFACTURING AND SUPPLY AGREEMENT",
+      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement2",
       "subset": "held_out",
       "type": "missed_material_change",
-      "edit_type": "definition_change",
+      "edit_type": "qualifier_deletion",
       "gt_change": {
-        "kind": "definition_changed",
-        "edit_type": "definition_change",
-        "clause_a": "10",
-        "clause_b": "9",
-        "description": "definition change for Fees"
+        "kind": "qualifier_removed_or_added",
+        "edit_type": "qualifier_deletion",
+        "clause_a": "1",
+        "clause_b": "1",
+        "description": "qualifier removed paid or payable -> paid"
       },
       "detector_reported": [
-        {
-          "kind": "legal_reference",
-          "old": "",
-          "new": "\"Fees\" means the Project Fee and monthly"
-        },
         {
           "kind": "clause_removed",
-          "old": "Definitions: \"3.3 (a) Delivery. All Prod",
+          "old": "PARTIES: Each Party shall indemnify the ",
           "new": ""
-        }
-      ]
-    },
-    {
-      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement2",
-      "subset": "held_out",
-      "type": "missed_material_change",
-      "edit_type": "percentage",
-      "gt_change": {
-        "kind": "percentage",
-        "edit_type": "percentage",
-        "clause_a": "5",
-        "clause_b": "5",
-        "description": "percentage change 5% -> 15%"
-      },
-      "detector_reported": [
-        {
-          "kind": "amount",
-          "old": "Eight Lakh Fifty Thousand Rupees.",
-          "new": "Eighteen Lakh Fifty Thousand Rupees."
-        }
-      ]
-    },
-    {
-      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement2",
-      "subset": "held_out",
-      "type": "missed_material_change",
-      "edit_type": "duration",
-      "gt_change": {
-        "kind": "duration_or_number",
-        "edit_type": "duration",
-        "clause_a": "SIG",
-        "clause_b": "SIG",
-        "description": "duration change thirty (30) days -> sixty (60) days"
-      },
-      "detector_reported": [
-        {
-          "kind": "place_or_name",
-          "old": "Singapore.",
-          "new": "Mumbai."
-        }
-      ]
-    },
-    {
-      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement2",
-      "subset": "held_out",
-      "type": "missed_material_change",
-      "edit_type": "modal_flip",
-      "gt_change": {
-        "kind": "modal_or_negation",
-        "edit_type": "modal_flip",
-        "clause_a": "3",
-        "clause_b": "3",
-        "description": "modal flip shall -> may"
-      },
-      "detector_reported": [
+        },
         {
           "kind": "definition_changed",
           "old": "amounts",
@@ -2601,43 +2738,46 @@
       ]
     },
     {
+      "contract": "HALITRON,INC_03_01_2005-EX-10.15-SPONSORSHIP AND DEVELOPMENT AGREEMENT",
+      "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "6.1",
+      "expected_b": "6.1",
+      "actual_b": null
+    },
+    {
+      "contract": "HALITRON,INC_03_01_2005-EX-10.15-SPONSORSHIP AND DEVELOPMENT AGREEMENT",
+      "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "8",
+      "expected_b": "8",
+      "actual_b": null
+    },
+    {
+      "contract": "HALITRON,INC_03_01_2005-EX-10.15-SPONSORSHIP AND DEVELOPMENT AGREEMENT",
+      "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "8.1",
+      "expected_b": "8.1",
+      "actual_b": "8"
+    },
+    {
       "contract": "VAXCYTE,INC_05_22_2020-EX-10.19-SUPPLY AGREEMENT",
       "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "5.1.7",
-      "expected_b": "5.1.7",
-      "actual_b": null
-    },
-    {
-      "contract": "WESTERN COPPER - NON-COMPETITION AGREEMENT",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "3.2",
-      "expected_b": "3.2",
-      "actual_b": null
-    },
-    {
-      "contract": "WESTERN COPPER - NON-COMPETITION AGREEMENT",
-      "subset": "held_out",
       "type": "missed_material_change",
-      "edit_type": "modal_flip",
+      "edit_type": "duration",
       "gt_change": {
-        "kind": "modal_or_negation",
-        "edit_type": "modal_flip",
-        "clause_a": "4.5",
-        "clause_b": "4.5",
-        "description": "modal flip shall -> may"
+        "kind": "duration_or_number",
+        "edit_type": "duration",
+        "clause_a": "2.4.1",
+        "clause_b": "2.4.1",
+        "description": "duration change thirty (30) days -> sixty (60) days"
       },
       "detector_reported": [
         {
-          "kind": "duration_or_number",
-          "old": "",
-          "new": "thirty (30) days"
-        },
-        {
           "kind": "party_or_defined_term",
           "old": "",
-          "new": "the Client, party"
+          "new": "Service Provider, the Client, party"
         }
       ]
     },
@@ -2877,95 +3017,126 @@
     {
       "contract": "PREMIERBIOMEDICALINC_05_14_2020-EX-10.2-INTELLECTUAL PROPERTY AGREEMENT",
       "subset": "held_out",
-      "type": "missed_material_change",
-      "edit_type": "percentage",
-      "gt_change": {
-        "kind": "percentage",
-        "edit_type": "percentage",
-        "clause_a": "3",
-        "clause_b": "3",
-        "description": "percentage change 5% -> 15%"
-      },
-      "detector_reported": [
-        {
-          "kind": "clause_removed",
-          "old": "Reports.       a . Within thirty (30) da",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Notice to Licensee. Before payment of an",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Fair Market Value\" means, with respect t",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "JOINT VENTURE   (a)   Premier and THI wi",
-          "new": ""
-        }
-      ]
+      "type": "alignment_mismatch",
+      "clause_a": "1",
+      "expected_b": "1",
+      "actual_b": "6"
+    },
+    {
+      "contract": "PREMIERBIOMEDICALINC_05_14_2020-EX-10.2-INTELLECTUAL PROPERTY AGREEMENT",
+      "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "10",
+      "expected_b": "10",
+      "actual_b": null
     },
     {
       "contract": "PhotronicsInc_20171219_10-QA_EX-10.28_10982650_EX-10.28_Outsourcing Agreement",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "8.3",
-      "expected_b": "8.3",
-      "actual_b": null
-    },
-    {
-      "contract": "OAKTREECAPITALGROUP,LLC_03_02_2020-EX-10.8-Services Agreement",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "1.1",
-      "expected_b": "1.1",
-      "actual_b": null
-    },
-    {
-      "contract": "OAKTREECAPITALGROUP,LLC_03_02_2020-EX-10.8-Services Agreement",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "1.2",
-      "expected_b": "1.2",
-      "actual_b": "1.1"
-    },
-    {
-      "contract": "Sonos, Inc. - Manufacturing Agreement ",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "1.19",
-      "expected_b": "1.19",
+      "clause_a": "Schedule 1.8",
+      "expected_b": "Schedule 1.8",
       "actual_b": null
     },
     {
       "contract": "Sonos, Inc. - Manufacturing Agreement ",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "1.20",
-      "expected_b": "1.20",
-      "actual_b": "1.19"
+      "clause_a": "1.45",
+      "expected_b": "1.45",
+      "actual_b": null
+    },
+    {
+      "contract": "Sonos, Inc. - Manufacturing Agreement ",
+      "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "1.46",
+      "expected_b": "1.46",
+      "actual_b": "1.45"
+    },
+    {
+      "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_SECONDAMENDMENT",
+      "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "5",
+      "expected_b": "5",
+      "actual_b": null
+    },
+    {
+      "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_SECONDAMENDMENT",
+      "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "2",
+      "expected_b": null,
+      "actual_b": "5"
     },
     {
       "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_SECONDAMENDMENT",
       "subset": "held_out",
       "type": "missed_material_change",
-      "edit_type": "percentage",
+      "edit_type": "amount_figure",
       "gt_change": {
-        "kind": "percentage",
-        "edit_type": "percentage",
-        "clause_a": "SIG",
-        "clause_b": "SIG",
-        "description": "percentage change 5% -> 15%"
+        "kind": "amount",
+        "edit_type": "amount_figure",
+        "clause_a": "5",
+        "clause_b": "5",
+        "description": "amount change $50,000 -> $75,000"
       },
       "detector_reported": [
         {
           "kind": "clause_removed",
-          "old": "Signatures: Each Party shall indemnify t",
+          "old": "Quantitative Analysis. Quantitative anal",
           "new": ""
+        },
+        {
+          "kind": "definition_changed",
+          "old": "amounts",
+          "new": "Project Fee and monthly retainer"
+        }
+      ]
+    },
+    {
+      "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_SECONDAMENDMENT",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "duration",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "edit_type": "duration",
+        "clause_a": "2",
+        "clause_b": "2",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      },
+      "detector_reported": [
+        {
+          "kind": "definition_changed",
+          "old": "amounts",
+          "new": "Project Fee and monthly retainer"
+        }
+      ]
+    },
+    {
+      "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_SECONDAMENDMENT",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "subject_swap",
+      "gt_change": {
+        "kind": "party_or_defined_term",
+        "edit_type": "subject_swap",
+        "clause_a": "5",
+        "clause_b": "5",
+        "description": "subject swap Either Party -> The Client"
+      },
+      "detector_reported": [
+        {
+          "kind": "clause_removed",
+          "old": "Quantitative Analysis. Quantitative anal",
+          "new": ""
+        },
+        {
+          "kind": "definition_changed",
+          "old": "amounts",
+          "new": "Project Fee and monthly retainer"
         }
       ]
     },
@@ -2977,136 +3148,159 @@
       "gt_change": {
         "kind": "qualifier_removed_or_added",
         "edit_type": "qualifier_deletion",
-        "clause_a": "0",
-        "clause_b": "0",
+        "clause_a": "4",
+        "clause_b": "4",
+        "description": "qualifier removed paid or payable -> paid"
+      },
+      "detector_reported": [
+        {
+          "kind": "date",
+          "old": "March 1, 2016, January 1, 2004, March 30",
+          "new": ""
+        },
+        {
+          "kind": "amount",
+          "old": "",
+          "new": "Lakh"
+        },
+        {
+          "kind": "percentage",
+          "old": "",
+          "new": "15%"
+        },
+        {
+          "kind": "place_or_name",
+          "old": "Delaware, Delaware, Singapore",
+          "new": ""
+        },
+        {
+          "kind": "modal_or_negation",
+          "old": "not, not, not, may, may, shall, may, sha",
+          "new": ""
+        },
+        {
+          "kind": "party_or_defined_term",
+          "old": "client, parties, Service Provider",
+          "new": ""
+        }
+      ]
+    },
+    {
+      "contract": "FEDERATEDGOVERNMENTINCOMESECURITIESINC_04_28_2020-EX-99.SERV AGREE-SERVICES AGREEMENT_SECONDAMENDMENT",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "clause_removed",
+      "gt_change": {
+        "kind": "clause_removed",
+        "edit_type": "clause_removed",
+        "clause_a": "2",
+        "clause_b": null,
+        "description": "removed clause 2"
+      },
+      "detector_reported": [
+        {
+          "kind": "definition_changed",
+          "old": "amounts",
+          "new": "Project Fee and monthly retainer"
+        }
+      ]
+    },
+    {
+      "contract": "MPLXLP_06_17_2015-EX-10.1-TRANSPORTATION SERVICES AGREEMENT",
+      "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "3.3",
+      "expected_b": "3.3",
+      "actual_b": null
+    },
+    {
+      "contract": "HEMISPHERX - Sales, Marketing, Distribution, and Supply Agreement",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "amount_figure",
+      "gt_change": {
+        "kind": "amount",
+        "edit_type": "amount_figure",
+        "clause_a": "2",
+        "clause_b": "2",
+        "description": "amount change $50,000 -> $75,000"
+      },
+      "detector_reported": [
+        {
+          "kind": "clause_removed",
+          "old": "All the appropriate information about Pr",
+          "new": ""
+        },
+        {
+          "kind": "clause_removed",
+          "old": "Assist in determining reimbursable End U",
+          "new": ""
+        },
+        {
+          "kind": "clause_removed",
+          "old": "In accordance with this forecast, SCIEN ",
+          "new": ""
+        },
+        {
+          "kind": "clause_removed",
+          "old": "Failure of SCIEN achieving less than 50%",
+          "new": ""
+        },
+        {
+          "kind": "clause_removed",
+          "old": "SCIEN agrees that it will not during the",
+          "new": ""
+        },
+        {
+          "kind": "clause_removed",
+          "old": "Purpose   The purpose of this Quality Ag",
+          "new": ""
+        }
+      ]
+    },
+    {
+      "contract": "HEMISPHERX - Sales, Marketing, Distribution, and Supply Agreement",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "qualifier_deletion",
+      "gt_change": {
+        "kind": "qualifier_removed_or_added",
+        "edit_type": "qualifier_deletion",
+        "clause_a": "11",
+        "clause_b": "11",
         "description": "qualifier removed paid or payable -> paid"
       },
       "detector_reported": [
         {
           "kind": "definition_changed",
-          "old": "This Agreement is entered into by and be",
-          "new": "SECOND AMENDMENT TO SERVICES AGREEMENT T"
-        },
-        {
-          "kind": "date",
-          "old": "",
-          "new": "March 1, 2016, January 1, 2004, March 30"
-        },
-        {
-          "kind": "amount",
-          "old": "",
-          "new": "$75,000"
-        },
-        {
-          "kind": "legal_reference",
-          "old": "Clause 4",
-          "new": ""
-        },
-        {
-          "kind": "place_or_name",
-          "old": "",
-          "new": "Delaware, Delaware"
-        },
-        {
-          "kind": "modal_or_negation",
-          "old": "",
-          "new": "not, not, not, may, may, shall, shall"
-        },
-        {
-          "kind": "party_or_defined_term",
-          "old": "",
-          "new": "client"
+          "old": "Aggregate liability for amounts paid or ",
+          "new": "Aggregate liability for amounts paid her"
         }
       ]
     },
     {
-      "contract": "MPLXLP_06_17_2015-EX-10.1-TRANSPORTATION SERVICES AGREEMENT",
+      "contract": "JINGWEIINTERNATIONALLTD_10_04_2007-EX-10.7-INTELLECTUAL PROPERTY AGREEMENT",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "3.9",
-      "expected_b": "3.9",
-      "actual_b": null
-    },
-    {
-      "contract": "MPLXLP_06_17_2015-EX-10.1-TRANSPORTATION SERVICES AGREEMENT",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "5.3",
-      "expected_b": "5.3",
-      "actual_b": null
-    },
-    {
-      "contract": "MPLXLP_06_17_2015-EX-10.1-TRANSPORTATION SERVICES AGREEMENT",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "6",
-      "expected_b": "6",
-      "actual_b": "5.3"
-    },
-    {
-      "contract": "BLUEHILLSBANCORP,INC_05_20_2014-EX-1.1-AGENCY AGREEMENT",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "2",
-      "expected_b": "2",
-      "actual_b": null
-    },
-    {
-      "contract": "BLUEHILLSBANCORP,INC_05_20_2014-EX-1.1-AGENCY AGREEMENT",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "3",
-      "expected_b": "3",
-      "actual_b": "2"
-    },
-    {
-      "contract": "BLUEHILLSBANCORP,INC_05_20_2014-EX-1.1-AGENCY AGREEMENT",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "16",
-      "expected_b": "16",
+      "clause_a": "1.1.1",
+      "expected_b": "1.1.1",
       "actual_b": null
     },
     {
       "contract": "JINGWEIINTERNATIONALLTD_10_04_2007-EX-10.7-INTELLECTUAL PROPERTY AGREEMENT",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "6.1",
-      "expected_b": "6.1",
-      "actual_b": null
+      "clause_a": "1.1.2",
+      "expected_b": "1.1.2",
+      "actual_b": "1.1.1"
     },
     {
       "contract": "JINGWEIINTERNATIONALLTD_10_04_2007-EX-10.7-INTELLECTUAL PROPERTY AGREEMENT",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "8",
-      "expected_b": "8",
+      "clause_a": "5.2.2",
+      "expected_b": "5.2.2",
       "actual_b": null
-    },
-    {
-      "contract": "JINGWEIINTERNATIONALLTD_10_04_2007-EX-10.7-INTELLECTUAL PROPERTY AGREEMENT",
-      "subset": "held_out",
-      "type": "missed_material_change",
-      "edit_type": "definition_change",
-      "gt_change": {
-        "kind": "definition_changed",
-        "edit_type": "definition_change",
-        "clause_a": "8",
-        "clause_b": "7.2",
-        "description": "definition change for Fees"
-      },
-      "detector_reported": [
-        {
-          "kind": "legal_reference",
-          "old": "",
-          "new": "\"Fees\" means the Project Fee and monthly"
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Definitions: Upon and after the expirati",
-          "new": ""
-        }
-      ]
     },
     {
       "contract": "RMRGROUPINC_01_22_2020-EX-99.1-JOINT FILING AGREEMENT",
@@ -3345,67 +3539,134 @@
       "contract": "ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC.",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "3",
-      "expected_b": "3",
+      "clause_a": "10",
+      "expected_b": "10",
       "actual_b": null
     },
     {
       "contract": "ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC.",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "6",
-      "expected_b": "6",
-      "actual_b": null
+      "clause_a": "31",
+      "expected_b": "31",
+      "actual_b": "clause_added_benchmark"
     },
     {
       "contract": "ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC.",
       "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "7",
-      "expected_b": "7",
-      "actual_b": "6"
+      "type": "missed_material_change",
+      "edit_type": "subject_swap",
+      "gt_change": {
+        "kind": "party_or_defined_term",
+        "edit_type": "subject_swap",
+        "clause_a": "2",
+        "clause_b": "2",
+        "description": "subject swap Either Party -> The Client"
+      },
+      "detector_reported": [
+        {
+          "kind": "clause_removed",
+          "old": "TERM.  Except as otherwise provided here",
+          "new": ""
+        },
+        {
+          "kind": "clause_removed",
+          "old": "ASHWORTH APPAREL AND PRODUCTS.  Subject ",
+          "new": ""
+        }
+      ]
+    },
+    {
+      "contract": "ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC.",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "clause_added",
+      "gt_change": {
+        "kind": "clause_added",
+        "edit_type": "clause_added",
+        "clause_a": null,
+        "clause_b": "clause_added_benchmark",
+        "description": "added new clause Data Protection & Privacy"
+      },
+      "detector_reported": [
+        {
+          "kind": "definition_changed",
+          "old": "amounts",
+          "new": "Project Fee and monthly retainer"
+        }
+      ]
     },
     {
       "contract": "SUNTRONCORP_05_17_2006-EX-10.22-MAINTENANCE AGREEMENT",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "3",
-      "expected_b": "3",
+      "clause_a": "11",
+      "expected_b": "11",
       "actual_b": null
     },
     {
       "contract": "SUNTRONCORP_05_17_2006-EX-10.22-MAINTENANCE AGREEMENT",
       "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "4",
-      "expected_b": "4",
-      "actual_b": "3"
+      "type": "missed_material_change",
+      "edit_type": "definition_change",
+      "gt_change": {
+        "kind": "definition_changed",
+        "edit_type": "definition_change",
+        "clause_a": "11",
+        "clause_b": "10",
+        "description": "definition change for Fees"
+      },
+      "detector_reported": [
+        {
+          "kind": "percentage",
+          "old": "5%",
+          "new": "15%"
+        },
+        {
+          "kind": "legal_reference",
+          "old": "",
+          "new": "\"Fees\" means the Project Fee and monthly"
+        },
+        {
+          "kind": "clause_removed",
+          "old": "Definitions: available at law or in equi",
+          "new": ""
+        }
+      ]
     },
     {
       "contract": "NUVEEN - REMARKETING AGREEMENT",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "Exhibit A.2",
-      "expected_b": "Exhibit A.2",
+      "clause_a": "13",
+      "expected_b": "13",
       "actual_b": null
+    },
+    {
+      "contract": "NUVEEN - REMARKETING AGREEMENT",
+      "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "14",
+      "expected_b": "14",
+      "actual_b": "13"
     },
     {
       "contract": "GWG HOLDINGS, INC. - ORDERLY MARKETING AGREEMENT",
       "subset": "held_out",
       "type": "missed_material_change",
-      "edit_type": "percentage",
+      "edit_type": "amount_figure",
       "gt_change": {
-        "kind": "percentage",
-        "edit_type": "percentage",
-        "clause_a": "Exhibit A",
-        "clause_b": "Exhibit A",
-        "description": "percentage change 5% -> 15%"
+        "kind": "amount",
+        "edit_type": "amount_figure",
+        "clause_a": "0",
+        "clause_b": "0",
+        "description": "amount change $50,000 -> $75,000"
       },
       "detector_reported": [
         {
-          "kind": "amount",
-          "old": "Eight Lakh Fifty Thousand Rupees.",
-          "new": "Eighteen Lakh Fifty Thousand Rupees."
+          "kind": "clause_removed",
+          "old": "Preamble: Exhibit 10.3 Execution Version",
+          "new": ""
         }
       ]
     },
@@ -3417,9 +3678,29 @@
       "gt_change": {
         "kind": "duration_or_number",
         "edit_type": "duration",
-        "clause_a": "Schedule A",
-        "clause_b": "Schedule A",
+        "clause_a": "4.4",
+        "clause_b": "4.4",
         "description": "duration change thirty (30) days -> sixty (60) days"
+      },
+      "detector_reported": [
+        {
+          "kind": "amount",
+          "old": "Eight",
+          "new": "Eighteen"
+        }
+      ]
+    },
+    {
+      "contract": "GWG HOLDINGS, INC. - ORDERLY MARKETING AGREEMENT",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "modal_flip",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "edit_type": "modal_flip",
+        "clause_a": "Exhibit A",
+        "clause_b": "Exhibit A",
+        "description": "modal flip shall -> may"
       },
       "detector_reported": [
         {
@@ -3433,13 +3714,13 @@
       "contract": "GWG HOLDINGS, INC. - ORDERLY MARKETING AGREEMENT",
       "subset": "held_out",
       "type": "missed_material_change",
-      "edit_type": "modal_flip",
+      "edit_type": "subject_swap",
       "gt_change": {
-        "kind": "modal_or_negation",
-        "edit_type": "modal_flip",
-        "clause_a": "SIG",
-        "clause_b": "SIG",
-        "description": "modal flip shall -> may"
+        "kind": "party_or_defined_term",
+        "edit_type": "subject_swap",
+        "clause_a": "1.6",
+        "clause_b": "1.6",
+        "description": "subject swap Either Party -> The Client"
       },
       "detector_reported": [
         {
@@ -3450,77 +3731,16 @@
       ]
     },
     {
-      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement4",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "1",
-      "expected_b": "1",
-      "actual_b": null
-    },
-    {
-      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement4",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "2",
-      "expected_b": null,
-      "actual_b": "1"
-    },
-    {
-      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement4",
+      "contract": "GWG HOLDINGS, INC. - ORDERLY MARKETING AGREEMENT",
       "subset": "held_out",
       "type": "missed_material_change",
-      "edit_type": "amount_figure",
+      "edit_type": "qualifier_deletion",
       "gt_change": {
-        "kind": "amount",
-        "edit_type": "amount_figure",
-        "clause_a": "1",
-        "clause_b": "1",
-        "description": "amount change $50,000 -> $75,000"
-      },
-      "detector_reported": [
-        {
-          "kind": "clause_removed",
-          "old": "EXTENSION OF TERM: The first paragraph o",
-          "new": ""
-        },
-        {
-          "kind": "definition_changed",
-          "old": "amounts",
-          "new": "Project Fee and monthly retainer"
-        }
-      ]
-    },
-    {
-      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement4",
-      "subset": "held_out",
-      "type": "missed_material_change",
-      "edit_type": "duration",
-      "gt_change": {
-        "kind": "duration_or_number",
-        "edit_type": "duration",
-        "clause_a": "2",
-        "clause_b": "2",
-        "description": "duration change thirty (30) days -> sixty (60) days"
-      },
-      "detector_reported": [
-        {
-          "kind": "definition_changed",
-          "old": "amounts",
-          "new": "Project Fee and monthly retainer"
-        }
-      ]
-    },
-    {
-      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement4",
-      "subset": "held_out",
-      "type": "missed_material_change",
-      "edit_type": "modal_flip",
-      "gt_change": {
-        "kind": "modal_or_negation",
-        "edit_type": "modal_flip",
-        "clause_a": "SIG",
-        "clause_b": "SIG",
-        "description": "modal flip shall -> may"
+        "kind": "qualifier_removed_or_added",
+        "edit_type": "qualifier_deletion",
+        "clause_a": "Schedule A",
+        "clause_b": "Schedule A",
+        "description": "qualifier removed paid or payable -> paid"
       },
       "detector_reported": [
         {
@@ -3539,24 +3759,79 @@
       "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement4",
       "subset": "held_out",
       "type": "missed_material_change",
-      "edit_type": "subject_swap",
+      "edit_type": "amount_figure",
       "gt_change": {
-        "kind": "party_or_defined_term",
-        "edit_type": "subject_swap",
+        "kind": "amount",
+        "edit_type": "amount_figure",
         "clause_a": "1",
         "clause_b": "1",
-        "description": "subject swap Either Party -> The Client"
+        "description": "amount change $50,000 -> $75,000"
       },
       "detector_reported": [
         {
           "kind": "clause_removed",
           "old": "EXTENSION OF TERM: The first paragraph o",
           "new": ""
-        },
+        }
+      ]
+    },
+    {
+      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement4",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "percentage",
+      "gt_change": {
+        "kind": "percentage",
+        "edit_type": "percentage",
+        "clause_a": "0",
+        "clause_b": "0",
+        "description": "percentage change 5% -> 15%"
+      },
+      "detector_reported": [
         {
           "kind": "definition_changed",
-          "old": "amounts",
-          "new": "Project Fee and monthly retainer"
+          "old": "This Agreement is entered into by and be",
+          "new": "AMENDMENT NO. 3\nDated as of February 19,"
+        }
+      ]
+    },
+    {
+      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement4",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "modal_flip",
+      "gt_change": {
+        "kind": "modal_or_negation",
+        "edit_type": "modal_flip",
+        "clause_a": "1",
+        "clause_b": "1",
+        "description": "modal flip shall -> may"
+      },
+      "detector_reported": [
+        {
+          "kind": "clause_removed",
+          "old": "EXTENSION OF TERM: The first paragraph o",
+          "new": ""
+        }
+      ]
+    },
+    {
+      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement4",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "subject_swap",
+      "gt_change": {
+        "kind": "party_or_defined_term",
+        "edit_type": "subject_swap",
+        "clause_a": "0",
+        "clause_b": "0",
+        "description": "subject swap Either Party -> The Client"
+      },
+      "detector_reported": [
+        {
+          "kind": "definition_changed",
+          "old": "This Agreement is entered into by and be",
+          "new": "AMENDMENT NO. 3\nDated as of February 19,"
         }
       ]
     },
@@ -3568,40 +3843,20 @@
       "gt_change": {
         "kind": "qualifier_removed_or_added",
         "edit_type": "qualifier_deletion",
-        "clause_a": "0",
-        "clause_b": "0",
+        "clause_a": "2",
+        "clause_b": "2",
         "description": "qualifier removed paid or payable -> paid"
       },
       "detector_reported": [
         {
-          "kind": "date",
+          "kind": "duration_or_number",
           "old": "",
-          "new": "February 19, 2007, December 16, 2004, No"
-        },
-        {
-          "kind": "amount",
-          "old": "",
-          "new": "Lakh"
-        },
-        {
-          "kind": "percentage",
-          "old": "",
-          "new": "15%"
-        },
-        {
-          "kind": "place_or_name",
-          "old": "Singapore",
-          "new": ""
-        },
-        {
-          "kind": "modal_or_negation",
-          "old": "shall",
-          "new": ""
+          "new": "thirty (30) days"
         },
         {
           "kind": "party_or_defined_term",
-          "old": "",
-          "new": "Licensee"
+          "old": "Each Party",
+          "new": "Service Provider, the Client, party"
         }
       ]
     },
@@ -3609,19 +3864,49 @@
       "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement4",
       "subset": "held_out",
       "type": "missed_material_change",
-      "edit_type": "clause_removed",
+      "edit_type": "amount_in_words",
       "gt_change": {
-        "kind": "clause_removed",
-        "edit_type": "clause_removed",
+        "kind": "amount",
+        "edit_type": "amount_in_words",
         "clause_a": "2",
-        "clause_b": null,
-        "description": "removed clause 2"
+        "clause_b": "2",
+        "description": "spelled amount Eight Lakh Fifty Thousand -> Eighteen Lakh Fifty Thousand"
+      },
+      "detector_reported": [
+        {
+          "kind": "duration_or_number",
+          "old": "",
+          "new": "thirty (30) days"
+        },
+        {
+          "kind": "party_or_defined_term",
+          "old": "Each Party",
+          "new": "Service Provider, the Client, party"
+        }
+      ]
+    },
+    {
+      "contract": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement4",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "place_name_change",
+      "gt_change": {
+        "kind": "place_or_name",
+        "edit_type": "place_name_change",
+        "clause_a": "1",
+        "clause_b": "0",
+        "description": "arbitration seat Singapore -> Mumbai"
       },
       "detector_reported": [
         {
           "kind": "definition_changed",
-          "old": "amounts",
-          "new": "Project Fee and monthly retainer"
+          "old": "This Agreement is entered into by and be",
+          "new": "AMENDMENT NO. 3\nDated as of February 19,"
+        },
+        {
+          "kind": "clause_removed",
+          "old": "EXTENSION OF TERM: The first paragraph o",
+          "new": ""
         }
       ]
     },
@@ -3629,28 +3914,53 @@
       "contract": "BELLICUMPHARMACEUTICALS,INC_05_07_2019-EX-10.1-Supply Agreement",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "8",
-      "expected_b": "8",
+      "clause_a": "7",
+      "expected_b": "7",
       "actual_b": null
     },
     {
-      "contract": "HERTZGLOBALHOLDINGS,INC_07_07_2016-EX-10.4-INTELLECTUAL PROPERTY AGREEMENT",
+      "contract": "BELLICUMPHARMACEUTICALS,INC_05_07_2019-EX-10.1-Supply Agreement",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "2",
-      "expected_b": "2",
+      "clause_a": "10.2",
+      "expected_b": "10.2",
       "actual_b": null
     },
     {
-      "contract": "HERTZGLOBALHOLDINGS,INC_07_07_2016-EX-10.4-INTELLECTUAL PROPERTY AGREEMENT",
+      "contract": "BELLICUMPHARMACEUTICALS,INC_05_07_2019-EX-10.1-Supply Agreement",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "place_name_change",
+      "gt_change": {
+        "kind": "place_or_name",
+        "edit_type": "place_name_change",
+        "clause_a": "1.1",
+        "clause_b": "1",
+        "description": "arbitration seat Singapore -> Mumbai"
+      },
+      "detector_reported": [
+        {
+          "kind": "definition_changed",
+          "old": "",
+          "new": "The arbitration seat shall be Mumbai."
+        },
+        {
+          "kind": "definition_changed",
+          "old": "The arbitration seat shall be Singapore.",
+          "new": "\"Additional Countries\" shall have the me"
+        }
+      ]
+    },
+    {
+      "contract": "BELLICUMPHARMACEUTICALS,INC_05_07_2019-EX-10.1-Supply Agreement",
       "subset": "held_out",
       "type": "missed_material_change",
       "edit_type": "definition_change",
       "gt_change": {
         "kind": "definition_changed",
         "edit_type": "definition_change",
-        "clause_a": "2",
-        "clause_b": "0",
+        "clause_a": "7",
+        "clause_b": "6.8",
         "description": "definition change for Fees"
       },
       "detector_reported": [
@@ -3661,37 +3971,13 @@
         },
         {
           "kind": "clause_removed",
-          "old": "Definitions: th\n  WHEREAS, as a result o",
+          "old": "Definitions: (6) Unless Miltenyi is in m",
           "new": ""
         }
       ]
     },
     {
-      "contract": "WOMENSGOLFUNLIMITEDINC_03_29_2000-EX-10.13-ENDORSEMENT AGREEMENT",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "2.7",
-      "expected_b": "2.7",
-      "actual_b": null
-    },
-    {
-      "contract": "WOMENSGOLFUNLIMITEDINC_03_29_2000-EX-10.13-ENDORSEMENT AGREEMENT",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "2.8",
-      "expected_b": "2.8",
-      "actual_b": "2.7"
-    },
-    {
-      "contract": "WOMENSGOLFUNLIMITEDINC_03_29_2000-EX-10.13-ENDORSEMENT AGREEMENT",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "7.2",
-      "expected_b": "7.2",
-      "actual_b": null
-    },
-    {
-      "contract": "GRIDIRONBIONUTRIENTS,INC_02_05_2020-EX-10.3-SUPPLY AGREEMENT",
+      "contract": "HERTZGLOBALHOLDINGS,INC_07_07_2016-EX-10.4-INTELLECTUAL PROPERTY AGREEMENT",
       "subset": "held_out",
       "type": "alignment_mismatch",
       "clause_a": "2",
@@ -3699,29 +3985,36 @@
       "actual_b": null
     },
     {
-      "contract": "GRIDIRONBIONUTRIENTS,INC_02_05_2020-EX-10.3-SUPPLY AGREEMENT",
+      "contract": "HERTZGLOBALHOLDINGS,INC_07_07_2016-EX-10.4-INTELLECTUAL PROPERTY AGREEMENT",
       "subset": "held_out",
-      "type": "missed_material_change",
-      "edit_type": "amount_figure",
-      "gt_change": {
-        "kind": "amount",
-        "edit_type": "amount_figure",
-        "clause_a": "2",
-        "clause_b": "2",
-        "description": "amount change $50,000 -> $75,000"
-      },
-      "detector_reported": [
-        {
-          "kind": "clause_removed",
-          "old": "Definitions: EXHIBIT 10.3 SUPPLY AGREEME",
-          "new": ""
-        },
-        {
-          "kind": "clause_added",
-          "old": "",
-          "new": "Term and Termination. A. Termination. Ei"
-        }
-      ]
+      "type": "alignment_mismatch",
+      "clause_a": "3",
+      "expected_b": "3",
+      "actual_b": "2"
+    },
+    {
+      "contract": "HERTZGLOBALHOLDINGS,INC_07_07_2016-EX-10.4-INTELLECTUAL PROPERTY AGREEMENT",
+      "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "10",
+      "expected_b": "10",
+      "actual_b": null
+    },
+    {
+      "contract": "WOMENSGOLFUNLIMITEDINC_03_29_2000-EX-10.13-ENDORSEMENT AGREEMENT",
+      "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "7",
+      "expected_b": "7",
+      "actual_b": null
+    },
+    {
+      "contract": "WOMENSGOLFUNLIMITEDINC_03_29_2000-EX-10.13-ENDORSEMENT AGREEMENT",
+      "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "7.1",
+      "expected_b": "7.1",
+      "actual_b": "7"
     },
     {
       "contract": "GRIDIRONBIONUTRIENTS,INC_02_05_2020-EX-10.3-SUPPLY AGREEMENT",
@@ -3731,14 +4024,34 @@
       "gt_change": {
         "kind": "percentage",
         "edit_type": "percentage",
-        "clause_a": "4",
-        "clause_b": "4",
+        "clause_a": "3",
+        "clause_b": "3",
         "description": "percentage change 5% -> 15%"
       },
       "detector_reported": [
         {
+          "kind": "place_or_name",
+          "old": "Singapore.",
+          "new": "Mumbai."
+        }
+      ]
+    },
+    {
+      "contract": "GRIDIRONBIONUTRIENTS,INC_02_05_2020-EX-10.3-SUPPLY AGREEMENT",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "duration",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "edit_type": "duration",
+        "clause_a": "2",
+        "clause_b": "2",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      },
+      "detector_reported": [
+        {
           "kind": "clause_removed",
-          "old": "Notices. All notices required or permitt",
+          "old": "Definitions: EXHIBIT 10.3 SUPPLY AGREEME",
           "new": ""
         }
       ]
@@ -3751,30 +4064,68 @@
       "gt_change": {
         "kind": "modal_or_negation",
         "edit_type": "modal_flip",
-        "clause_a": "3",
-        "clause_b": "3",
+        "clause_a": "0",
+        "clause_b": "0",
         "description": "modal flip shall -> may"
       },
       "detector_reported": [
         {
-          "kind": "duration_or_number",
-          "old": "",
-          "new": "thirty (30) days"
-        },
-        {
-          "kind": "amount",
-          "old": "$75,000, Lakh",
-          "new": ""
-        },
-        {
-          "kind": "party_or_defined_term",
-          "old": "",
-          "new": "Service Provider, the Client, party"
+          "kind": "definition_changed",
+          "old": "Each Party shall indemnify the other aga",
+          "new": "EXHIBIT 10.3 SUPPLY AGREEMENT This Agree"
         }
       ]
     },
     {
       "contract": "GRIDIRONBIONUTRIENTS,INC_02_05_2020-EX-10.3-SUPPLY AGREEMENT",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "subject_swap",
+      "gt_change": {
+        "kind": "party_or_defined_term",
+        "edit_type": "subject_swap",
+        "clause_a": "4",
+        "clause_b": "4",
+        "description": "subject swap Either Party -> The Client"
+      },
+      "detector_reported": [
+        {
+          "kind": "amount",
+          "old": "Eight",
+          "new": "Eighteen"
+        }
+      ]
+    },
+    {
+      "contract": "GRIDIRONBIONUTRIENTS,INC_02_05_2020-EX-10.3-SUPPLY AGREEMENT",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "qualifier_deletion",
+      "gt_change": {
+        "kind": "qualifier_removed_or_added",
+        "edit_type": "qualifier_deletion",
+        "clause_a": "3",
+        "clause_b": "3",
+        "description": "qualifier removed paid or payable -> paid"
+      },
+      "detector_reported": [
+        {
+          "kind": "place_or_name",
+          "old": "Singapore.",
+          "new": "Mumbai."
+        }
+      ]
+    },
+    {
+      "contract": "CANOPETROLEUM,INC_12_13_2007-EX-10.1-Sponsorship Agreement",
+      "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "5",
+      "expected_b": "5",
+      "actual_b": null
+    },
+    {
+      "contract": "CANOPETROLEUM,INC_12_13_2007-EX-10.1-Sponsorship Agreement",
       "subset": "held_out",
       "type": "missed_material_change",
       "edit_type": "qualifier_deletion",
@@ -3787,67 +4138,73 @@
       },
       "detector_reported": [
         {
-          "kind": "clause_removed",
-          "old": "Definitions: EXHIBIT 10.3 SUPPLY AGREEME",
-          "new": ""
+          "kind": "duration_or_number",
+          "old": "",
+          "new": "thirty (30) days"
         },
         {
-          "kind": "clause_added",
+          "kind": "modal_or_negation",
           "old": "",
-          "new": "Term and Termination. A. Termination. Ei"
+          "new": "shall"
+        },
+        {
+          "kind": "party_or_defined_term",
+          "old": "",
+          "new": "Service Provider, the Client, party"
         }
       ]
-    },
-    {
-      "contract": "VITAMINSHOPPECOMINC_09_13_1999-EX-10.26-SPONSORSHIP AGREEMENT",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "Exhibit C",
-      "expected_b": "Exhibit C",
-      "actual_b": null
     },
     {
       "contract": "PharmagenInc_20120803_8-KA_EX-10.1_7693204_EX-10.1_Endorsement Agreement",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "12",
-      "expected_b": "12",
+      "clause_a": "2",
+      "expected_b": "2",
       "actual_b": null
     },
     {
       "contract": "CCAINDUSTRIESINC_04_14_2014-EX-10.1-OUTSOURCING AGREEMENT",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "9.01",
-      "expected_b": "9.01",
+      "clause_a": "4",
+      "expected_b": "4",
       "actual_b": null
     },
     {
-      "contract": "SUMMAFOURINC_06_19_1998-EX-10.3-SOFTWARE LICENSE AND MAINTENANCE AGREEMENT",
+      "contract": "CCAINDUSTRIESINC_04_14_2014-EX-10.1-OUTSOURCING AGREEMENT",
       "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "8",
-      "expected_b": "8",
-      "actual_b": null
-    },
-    {
-      "contract": "SUMMAFOURINC_06_19_1998-EX-10.3-SOFTWARE LICENSE AND MAINTENANCE AGREEMENT",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "8.1",
-      "expected_b": "8.1",
-      "actual_b": "8"
+      "type": "missed_material_change",
+      "edit_type": "definition_change",
+      "gt_change": {
+        "kind": "definition_changed",
+        "edit_type": "definition_change",
+        "clause_a": "4",
+        "clause_b": "3.04",
+        "description": "definition change for Fees"
+      },
+      "detector_reported": [
+        {
+          "kind": "legal_reference",
+          "old": "",
+          "new": "\"Fees\" means the Project Fee and monthly"
+        },
+        {
+          "kind": "clause_removed",
+          "old": "Definitions: Receivable collected from C",
+          "new": ""
+        }
+      ]
     },
     {
       "contract": "ACCURAYINC_09_01_2010-EX-10.31-DISTRIBUTOR AGREEMENT",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "2.3",
-      "expected_b": "2.3",
+      "clause_a": "9",
+      "expected_b": "9",
       "actual_b": null
     },
     {
-      "contract": "SYKESHEALTHPLANSERVICESINC_04_24_1998-EX-10.14-OUTSOURCING AGREEMENT",
+      "contract": "ACCURAYINC_09_01_2010-EX-10.31-DISTRIBUTOR AGREEMENT",
       "subset": "held_out",
       "type": "alignment_mismatch",
       "clause_a": "2.2",
@@ -3855,36 +4212,122 @@
       "actual_b": null
     },
     {
+      "contract": "ACCURAYINC_09_01_2010-EX-10.31-DISTRIBUTOR AGREEMENT",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "definition_change",
+      "gt_change": {
+        "kind": "definition_changed",
+        "edit_type": "definition_change",
+        "clause_a": "9",
+        "clause_b": "8",
+        "description": "definition change for Fees"
+      },
+      "detector_reported": [
+        {
+          "kind": "legal_reference",
+          "old": "",
+          "new": "\"Fees\" means the Project Fee and monthly"
+        },
+        {
+          "kind": "clause_removed",
+          "old": "Definitions: be subject to and the parti",
+          "new": ""
+        }
+      ]
+    },
+    {
+      "contract": "SYKESHEALTHPLANSERVICESINC_04_24_1998-EX-10.14-OUTSOURCING AGREEMENT",
+      "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "1.2",
+      "expected_b": "1.2",
+      "actual_b": null
+    },
+    {
+      "contract": "EmeraldHealthBioceuticalsInc_20200218_1-A_EX1A-6 MAT CTRCT_11987205_EX1A-6 MAT CTRCT_Development Agreement",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "duration",
+      "gt_change": {
+        "kind": "duration_or_number",
+        "edit_type": "duration",
+        "clause_a": "2.1",
+        "clause_b": "2.1",
+        "description": "duration change thirty (30) days -> sixty (60) days"
+      },
+      "detector_reported": [
+        {
+          "kind": "party_or_defined_term",
+          "old": "",
+          "new": "Service Provider, the Client, party"
+        }
+      ]
+    },
+    {
       "contract": "INKTOMICORP_06_08_1998-EX-10.14-SOFTWARE HOSTING AGREEMENT",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "2.6.2",
-      "expected_b": "2.6.2",
+      "clause_a": "2.3.1",
+      "expected_b": "2.3.1",
       "actual_b": null
     },
     {
       "contract": "INKTOMICORP_06_08_1998-EX-10.14-SOFTWARE HOSTING AGREEMENT",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "10.1",
-      "expected_b": "10.1",
+      "clause_a": "4",
+      "expected_b": "4",
       "actual_b": null
     },
     {
       "contract": "INKTOMICORP_06_08_1998-EX-10.14-SOFTWARE HOSTING AGREEMENT",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "10.2",
-      "expected_b": "10.2",
-      "actual_b": "10.1"
+      "clause_a": "4.1",
+      "expected_b": "4.1",
+      "actual_b": "4"
     },
     {
       "contract": "PhoenixNewMediaLtd_20110421_F-1_EX-10.17_6958322_EX-10.17_Content License Agreement",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "6.3",
-      "expected_b": "6.3",
+      "clause_a": "2.3",
+      "expected_b": "2.3",
       "actual_b": null
+    },
+    {
+      "contract": "PhoenixNewMediaLtd_20110421_F-1_EX-10.17_6958322_EX-10.17_Content License Agreement",
+      "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "6.2",
+      "expected_b": "6.2",
+      "actual_b": null
+    },
+    {
+      "contract": "PhoenixNewMediaLtd_20110421_F-1_EX-10.17_6958322_EX-10.17_Content License Agreement",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "definition_change",
+      "gt_change": {
+        "kind": "definition_changed",
+        "edit_type": "definition_change",
+        "clause_a": "6.2",
+        "clause_b": "5.4",
+        "description": "definition change for Fees"
+      },
+      "detector_reported": [
+        {
+          "kind": "legal_reference",
+          "old": "",
+          "new": "\"Fees\" means the Project Fee and monthly"
+        },
+        {
+          "kind": "clause_removed",
+          "old": "Definitions: Websites, or the time at wh",
+          "new": ""
+        }
+      ]
     },
     {
       "contract": "PAXMEDICA,INC_07_02_2020-EX-10.12-Master Service Agreement",
@@ -4356,41 +4799,80 @@
       "contract": "MetLife, Inc. - Remarketing Agreement",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "15",
-      "expected_b": "15",
+      "clause_a": "16",
+      "expected_b": "16",
       "actual_b": null
     },
     {
       "contract": "NOVOINTEGRATEDSCIENCES,INC_12_23_2019-EX-10.1-JOINT VENTURE AGREEMENT",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "9.1",
-      "expected_b": "9.1",
+      "clause_a": "1",
+      "expected_b": "1",
       "actual_b": null
     },
     {
-      "contract": "NOVOINTEGRATEDSCIENCES,INC_12_23_2019-EX-10.1-JOINT VENTURE AGREEMENT",
+      "contract": "DYNTEKINC_07_30_1999-EX-10-ONLINE HOSTING AGREEMENT",
       "subset": "held_out",
       "type": "alignment_mismatch",
-      "clause_a": "10",
-      "expected_b": "10",
-      "actual_b": "9.1"
+      "clause_a": "1",
+      "expected_b": "1",
+      "actual_b": null
     },
     {
-      "contract": "NOVOINTEGRATEDSCIENCES,INC_12_23_2019-EX-10.1-JOINT VENTURE AGREEMENT",
+      "contract": "DYNTEKINC_07_30_1999-EX-10-ONLINE HOSTING AGREEMENT",
       "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "11",
-      "expected_b": "11",
-      "actual_b": null
+      "type": "missed_material_change",
+      "edit_type": "definition_change",
+      "gt_change": {
+        "kind": "definition_changed",
+        "edit_type": "definition_change",
+        "clause_a": "1",
+        "clause_b": "0",
+        "description": "definition change for Fees"
+      },
+      "detector_reported": [
+        {
+          "kind": "percentage",
+          "old": "5%",
+          "new": "15%"
+        },
+        {
+          "kind": "legal_reference",
+          "old": "",
+          "new": "\"Fees\" means the Project Fee and monthly"
+        },
+        {
+          "kind": "clause_removed",
+          "old": "Definitions: [FORM]\nONLINE HOSTING AGREE",
+          "new": ""
+        }
+      ]
     },
     {
       "contract": "ALLIANCEBANCORPINCOFPENNSYLVANIA_10_18_2006-EX-1.2-AGENCY AGREEMENT",
       "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "8",
-      "expected_b": "8",
-      "actual_b": null
+      "type": "missed_material_change",
+      "edit_type": "place_name_change",
+      "gt_change": {
+        "kind": "place_or_name",
+        "edit_type": "place_name_change",
+        "clause_a": "4",
+        "clause_b": "3",
+        "description": "arbitration seat Singapore -> Mumbai"
+      },
+      "detector_reported": [
+        {
+          "kind": "definition_changed",
+          "old": "",
+          "new": "The arbitration seat shall be Mumbai."
+        },
+        {
+          "kind": "clause_removed",
+          "old": "\"Issuer-Represented General Free Writing",
+          "new": ""
+        }
+      ]
     },
     {
       "contract": "INTELLIGENTHIGHWAYSOLUTIONS,INC_01_18_2018-EX-10.1-Strategic Alliance Agreement",
@@ -4628,49 +5110,100 @@
     {
       "contract": "AzulSa_20170303_F-1A_EX-10.3_9943903_EX-10.3_Maintenance Agreement1",
       "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "5.2.1",
+      "expected_b": "5.2.1",
+      "actual_b": null
+    },
+    {
+      "contract": "AzulSa_20170303_F-1A_EX-10.3_9943903_EX-10.3_Maintenance Agreement1",
+      "subset": "held_out",
+      "type": "missed_material_change",
+      "edit_type": "subject_swap",
+      "gt_change": {
+        "kind": "party_or_defined_term",
+        "edit_type": "subject_swap",
+        "clause_a": "1",
+        "clause_b": "1",
+        "description": "subject swap Either Party -> The Client"
+      },
+      "detector_reported": [
+        {
+          "kind": "clause_removed",
+          "old": "SUBJECT-MATTER OF THE AGREEMENT: This Ag",
+          "new": ""
+        },
+        {
+          "kind": "clause_removed",
+          "old": "List A: The following list of LRUs conta",
+          "new": ""
+        },
+        {
+          "kind": "clause_removed",
+          "old": "Lease of the Stock: The Repairer agrees ",
+          "new": ""
+        },
+        {
+          "kind": "clause_removed",
+          "old": "Pool content: The Pool is a set of servi",
+          "new": ""
+        },
+        {
+          "kind": "clause_removed",
+          "old": "Field of application:  Either Party may ",
+          "new": ""
+        },
+        {
+          "kind": "clause_removed",
+          "old": "Prices: The price payable for the Servic",
+          "new": ""
+        },
+        {
+          "kind": "clause_removed",
+          "old": "Advanced Pool Stock Availability: With t",
+          "new": ""
+        }
+      ]
+    },
+    {
+      "contract": "ParatekPharmaceuticalsInc_20170505_10-KA_EX-10.29_10323872_EX-10.29_Outsourcing Agreement",
+      "subset": "held_out",
+      "type": "alignment_mismatch",
+      "clause_a": "1.2",
+      "expected_b": "1.2",
+      "actual_b": null
+    },
+    {
+      "contract": "BEYONDCOMCORP_08_03_2000-EX-10.2-CO-HOSTING AGREEMENT",
+      "subset": "held_out",
       "type": "missed_material_change",
       "edit_type": "modal_flip",
       "gt_change": {
         "kind": "modal_or_negation",
         "edit_type": "modal_flip",
-        "clause_a": "4",
-        "clause_b": "4",
+        "clause_a": "3",
+        "clause_b": "3",
         "description": "modal flip shall -> may"
       },
       "detector_reported": [
         {
           "kind": "clause_removed",
-          "old": "EXCUSABLE DELAY:",
+          "old": "PAYMENT AND RECORDS.: (a)  Fees. Subject",
           "new": ""
         },
         {
           "kind": "clause_removed",
-          "old": "Storage Location of the Stock       (i) ",
+          "old": "McAfee Mall shall mean the same thing as",
           "new": ""
         },
         {
           "kind": "clause_removed",
-          "old": "Core Unit return    4.1 Return lead time",
+          "old": "Co-Hosting Fee                          ",
           "new": ""
         },
         {
           "kind": "clause_removed",
-          "old": "Specific services not covered by LRU rep",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Return to the Repairer of the Main Eleme",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Specific conditions:",
-          "new": ""
-        },
-        {
-          "kind": "clause_removed",
-          "old": "Management and Handling Procedures:  The",
+          "old": "MARKETING.: (a)  General. Co-Host will u",
           "new": ""
         }
       ]
@@ -4679,34 +5212,36 @@
       "contract": "BEYONDCOMCORP_08_03_2000-EX-10.2-CO-HOSTING AGREEMENT",
       "subset": "held_out",
       "type": "missed_material_change",
-      "edit_type": "qualifier_deletion",
+      "edit_type": "place_name_change",
       "gt_change": {
-        "kind": "qualifier_removed_or_added",
-        "edit_type": "qualifier_deletion",
-        "clause_a": "7",
-        "clause_b": "7",
-        "description": "qualifier removed paid or payable -> paid"
+        "kind": "place_or_name",
+        "edit_type": "place_name_change",
+        "clause_a": "2",
+        "clause_b": "2",
+        "description": "arbitration seat Singapore -> Mumbai"
       },
       "detector_reported": [
         {
-          "kind": "clause_removed",
-          "old": "CONFIDENTIALITY. Confidential Informatio",
-          "new": ""
+          "kind": "definition_changed",
+          "old": "Singapore.",
+          "new": "Mumbai."
+        },
+        {
+          "kind": "definition_changed",
+          "old": "amounts",
+          "new": "Project Fee and monthly retainer"
         },
         {
           "kind": "clause_removed",
-          "old": "RETURNS.: (a)  Returned Merchandise Auth",
+          "old": "NAI will make available up to 500,000 im",
           "new": ""
+        },
+        {
+          "kind": "clause_added",
+          "old": "",
+          "new": "Microwarehouse CompUSA Insight PC Connec"
         }
       ]
-    },
-    {
-      "contract": "ELECTRAMECCANICA VEHICLES CORP. - Manufacturing Agreement",
-      "subset": "held_out",
-      "type": "alignment_mismatch",
-      "clause_a": "Exhibit B.3",
-      "expected_b": "Exhibit B.3",
-      "actual_b": null
     },
     {
       "contract": "RareElementResourcesLtd_20171019_SC 13D_EX-99.4_10897534_EX-99.4_Intellectual Property Agreement",

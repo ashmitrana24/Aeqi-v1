@@ -717,9 +717,13 @@ def evaluate_benchmark() -> dict[str, Any]:
 
     results_dir = _ROOT / "eval" / "results"
     results_dir.mkdir(parents=True, exist_ok=True)
-    out_path = results_dir / "compare_results_v3.json"
-    out_path.write_text(json.dumps(output_data, indent=2), encoding="utf-8")
-    print(f"\n[Saved Results] Output written to {out_path}")
+    timestamp_str = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
+    out_path = results_dir / f"compare_results_{timestamp_str}.json"
+    latest_path = results_dir / "compare_results_latest.json"
+    serialized = json.dumps(output_data, indent=2)
+    out_path.write_text(serialized, encoding="utf-8")
+    latest_path.write_text(serialized, encoding="utf-8")
+    print(f"\n[Saved Results] Output written to {out_path} and {latest_path}")
     return output_data
 
 

@@ -28,7 +28,7 @@ from clauseguard.parsing.extract import extract_pages
 from clauseguard.schemas.parsed import PageModel
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-OUTPUT_CSV = REPO_ROOT / "eval" / "results" / "segmentation_before_after.csv"
+OUTPUT_CSV = REPO_ROOT / "eval" / "results" / "segmentation_before_after_v2.1.x_to_2.2.0.csv"
 
 
 def segment_with_parent_rule(pages: list[PageModel]) -> list[Any]:
