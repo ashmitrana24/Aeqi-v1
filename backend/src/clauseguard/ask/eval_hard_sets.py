@@ -28,6 +28,11 @@ from pathlib import Path
 from typing import Any
 
 from clauseguard.ask.answer import execute_ask, is_abstention_answer, normalize_for_verification
+from clauseguard.ask.eval_answers import (
+    check_duplicate_results,
+    get_git_commit_hash,
+    get_system_prompt_hash,
+)
 from clauseguard.clauses.training.cuad_data import _chunk_raw_into_pages, load_cuad_raw
 from clauseguard.config import get_settings
 from clauseguard.db.models import Clause, Document, Page, User
@@ -861,9 +866,23 @@ def main() -> None:
 
     hard_guard_failed = long_empty_rate > 0.05
 
+    run_id = str(uuid.uuid4())
+    git_commit = get_git_commit_hash()
+    system_prompt_hash = get_system_prompt_hash()
+    all_results = nm_results + sem_results + long_results
+    total_tokens = sum(int(r.get("tokens") or 0) for r in all_results)
+
     # Summary
     summary = {
         "timestamp": datetime.now(UTC).isoformat(),
+        "date": datetime.now(UTC).isoformat(),
+        "run_id": run_id,
+        "git_commit": git_commit,
+        "parser_version": PARSER_VERSION,
+        "system_prompt_hash": system_prompt_hash,
+        "provider": settings.llm_provider,
+        "model": settings.llm_model,
+        "total_tokens": total_tokens,
         "guard_passed": not hard_guard_failed,
         "near_miss": {
             "total": len(NEAR_MISS_QUESTIONS),
@@ -903,10 +922,28 @@ def main() -> None:
                 for t, s in contract_stats.items()
             },
         },
-        "per_question_results": nm_results + sem_results + long_results,
+        "per_question_results": all_results,
     }
 
     out_file = RESULTS_DIR / f"eval_hard_sets_{datetime.now(UTC).strftime('%Y%m%d_%H%M%S')}.json"
+
+    # Harness guard: refuse to write a result if per-question records match an earlier run
+    is_dup, dup_file = check_duplicate_results(all_results, RESULTS_DIR, out_file.stem)
+    if is_dup:
+        invalid_dir = RESULTS_DIR / "invalid"
+        invalid_dir.mkdir(parents=True, exist_ok=True)
+        dest_file = invalid_dir / out_file.name
+        with open(dest_file, "w", encoding="utf-8") as f:
+            json.dump(summary, f, indent=2)
+        reason = (
+            f"Refused to write result: per-question records, latencies included, are byte-for-byte "
+            f"identical to earlier result file {dup_file}."
+        )
+        with open(invalid_dir / f"{out_file.stem}.reason.txt", "w", encoding="utf-8") as rf:
+            rf.write(reason + "\n")
+        logger.error("Harness guard failure: %s (Quarantined to %s)", reason, dest_file)
+        print(f"\n\033[91m[HARNESS GUARD FAILED] {reason}\nQuarantined to: {dest_file}\033[0m")
+        return
     with open(out_file, "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
 

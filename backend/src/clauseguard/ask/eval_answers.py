@@ -21,6 +21,7 @@ import hashlib
 import json
 import logging
 import re
+import subprocess
 import sys
 import time
 import uuid
@@ -29,6 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from clauseguard.ask.answer import execute_ask, is_abstention_answer, normalize_for_verification
+from clauseguard.ask.privacy import AEQI_SYSTEM_PROMPT
 from clauseguard.ask.retrieval import retrieve_evidence
 from clauseguard.config import get_settings
 from clauseguard.db.models import Clause, Document, Page, User
@@ -40,6 +42,42 @@ logger = logging.getLogger("clauseguard.ask.eval_answers")
 REPO_ROOT = Path(__file__).resolve().parents[4]
 RESULTS_DIR = REPO_ROOT / "eval" / "results"
 RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def get_git_commit_hash() -> str:
+    """Return the current HEAD git commit hash, or 'unknown'."""
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL
+        ).strip()
+    except Exception:
+        return "unknown"
+
+
+def get_system_prompt_hash() -> str:
+    """Return SHA256 hash of the core system prompt."""
+    return hashlib.sha256(AEQI_SYSTEM_PROMPT.encode("utf-8")).hexdigest()
+
+
+def check_duplicate_results(
+    new_results: list[dict[str, Any]], results_dir: Path, current_stem: str
+) -> tuple[bool, str | None]:
+    """Check if new_results records (including latencies) match any earlier result file."""
+    if not new_results:
+        return False, None
+    new_norm = json.dumps(new_results, sort_keys=True)
+    for p in results_dir.glob("eval_answers_*.json"):
+        if "latest" in p.name or "partial" in p.name or p.stem == current_stem:
+            continue
+        try:
+            with open(p, encoding="utf-8") as f:
+                data = json.load(f)
+            prev_results = data.get("per_question_results")
+            if prev_results and json.dumps(prev_results, sort_keys=True) == new_norm:
+                return True, p.name
+        except Exception:
+            continue
+    return False, None
 
 
 # ---------------------------------------------------------------------------
@@ -680,21 +718,19 @@ def run_answer_eval(
         contract_uuid_map = setup_evaluation_contracts(session)
         check_eval_contracts_preflight(session, contract_uuid_map)
 
-    # Resume handling: check partial checkpoint first, then completed latest file
+    # Resume handling: check partial checkpoint ONLY (never resume from completed latest file)
     partial_file = RESULTS_DIR / "eval_answers_partial.json"
-    latest_file = RESULTS_DIR / "eval_answers_latest.json"
-    resume_file = partial_file if partial_file.exists() else latest_file
     results: list[dict[str, Any]] = []
     completed_ids: set[str] = set()
 
-    if resume and resume_file.exists():
+    if resume and partial_file.exists():
         try:
-            with open(resume_file, encoding="utf-8") as f:
+            with open(partial_file, encoding="utf-8") as f:
                 checkpoint = json.load(f)
             if checkpoint.get("model") == model_info.model:
                 results = checkpoint.get("per_question_results", [])
                 completed_ids = {r["question_id"] for r in results}
-                logger.info("Resuming evaluation: %d of %d questions already completed.", len(completed_ids), total_questions)
+                logger.info("Resuming evaluation from partial checkpoint: %d of %d questions already completed.", len(completed_ids), total_questions)
         except Exception as e:
             logger.warning("Could not read resume checkpoint (%s). Starting fresh.", e)
             results = []
@@ -878,7 +914,7 @@ def run_answer_eval(
                     "total_ms": round(latency_ms, 1),
                 },
                 "latency_ms": latency_ms,
-                "tokens": len(ans_text.split()) * 2,
+                "tokens": resp.token_count if (resp and resp.token_count is not None) else (len(ans_text.split()) * 2 if ans_text else 0),
             }
             results.append(rec)
             print(f" OK ({latency_ms:.0f}ms)")
@@ -982,10 +1018,21 @@ def run_answer_eval(
     prefix = "eval_answers_retrieval_only_" if retrieval_only else "eval_answers_"
     final_output_file = RESULTS_DIR / f"{prefix}{timestamp_str}.json"
     latest_output_file = RESULTS_DIR / "eval_answers_latest.json"
+
+    run_id = str(uuid.uuid4())
+    git_commit = get_git_commit_hash()
+    system_prompt_hash = get_system_prompt_hash()
+    total_tokens = sum(int(r.get("tokens") or 0) for r in results)
+
     final_summary = {
         "date": datetime.now(UTC).isoformat(),
+        "run_id": run_id,
+        "git_commit": git_commit,
+        "parser_version": PARSER_VERSION,
+        "system_prompt_hash": system_prompt_hash,
         "provider": model_info.provider,
         "model": model_info.model,
+        "total_tokens": total_tokens,
         "filter_generic_words": filter_generic_words,
         "retrieval_only": retrieval_only,
         "metrics": {
@@ -1025,6 +1072,28 @@ def run_answer_eval(
         },
         "per_question_results": results,
     }
+
+    # Harness guard: refuse to write a result if per-question records are identical to an earlier run
+    is_dup, dup_file = check_duplicate_results(results, RESULTS_DIR, final_output_file.stem)
+    if is_dup:
+        invalid_dir = RESULTS_DIR / "invalid"
+        invalid_dir.mkdir(parents=True, exist_ok=True)
+        dest_file = invalid_dir / final_output_file.name
+        with open(dest_file, "w", encoding="utf-8") as f:
+            json.dump(final_summary, f, indent=2)
+        reason = (
+            f"Refused to write result: per-question records, latencies included, are byte-for-byte "
+            f"identical to earlier result file {dup_file}."
+        )
+        reason_file = invalid_dir / f"{final_output_file.stem}.reason.txt"
+        with open(reason_file, "w", encoding="utf-8") as rf:
+            rf.write(reason + "\n")
+        readme_file = invalid_dir / "README.md"
+        with open(readme_file, "a", encoding="utf-8") as rmf:
+            rmf.write(f"- `{final_output_file.name}`: {reason}\n")
+        logger.error("Harness guard failure: %s (Quarantined to %s)", reason, dest_file)
+        print(f"\n\033[91m[HARNESS GUARD FAILED] {reason}\nQuarantined to: {dest_file}\033[0m")
+        return
 
     with open(final_output_file, "w", encoding="utf-8") as f:
         json.dump(final_summary, f, indent=2)
