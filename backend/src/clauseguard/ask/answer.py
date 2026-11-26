@@ -110,12 +110,45 @@ def has_abstention_phrase(text: str) -> bool:
     return any(p in norm for p in ABSTENTION_PHRASES)
 
 
+def extract_quote_tokens(text: str) -> list[str]:
+    """Extract ordered words and numbers from text, ignoring punctuation and line/paragraph breaks.
+
+    Commas between digits (e.g. 18,50,000) are digit-separators and stripped so numbers match by digits.
+    Decimal points inside numbers (e.g. 1.5) are preserved so numbers don't change value.
+    Words ([a-z]+) and numbers (\\d+(?:\\.\\d+)?) are returned strictly in order.
+    """
+    if not text:
+        return []
+    cleaned = re.sub(r"(?<=\d),(?=\d)", "", text.lower())
+    return re.findall(r"[a-z]+|\d+(?:\.\d+)?", cleaned)
+
+
+def _find_token_sublist(haystack: list[str], needle: list[str], start: int = 0) -> int:
+    """Find starting index of contiguous sublist needle in haystack starting from start. Returns -1 if not found."""
+    if not needle:
+        return start
+    n_len = len(needle)
+    h_len = len(haystack)
+    if start + n_len > h_len:
+        return -1
+    first = needle[0]
+    for i in range(start, h_len - n_len + 1):
+        if haystack[i] == first and haystack[i : i + n_len] == needle:
+            return i
+    return -1
+
+
 def verify_quote_in_context(
     raw_q: str,
     norm_context_lower: str,
     negation_words: set[str] | None = None,
 ) -> tuple[bool, str | None]:
-    """Verify if raw_q exists in norm_context_lower verbatim or via ellipsis matching without omitted negations."""
+    """Verify if raw_q exists in norm_context_lower verbatim or via punctuation-insensitive token matching,
+    supporting ellipsis matching without omitted negations.
+
+    Ignores differences in punctuation and line/paragraph breaks only. Every word and every number must
+    still match, in order.
+    """
     if negation_words is None:
         negation_words = {"not", "no", "never", "without", "neither"}
     q_clean = strip_markdown(normalize_for_verification(raw_q)).strip()
@@ -123,44 +156,46 @@ def verify_quote_in_context(
     if len(norm_q_lower) < 6:
         return True, None
 
-    # Case 1: Exact verbatim substring match
+    # Case 1: Exact verbatim substring match (fast path)
     if norm_q_lower in norm_context_lower:
         return True, None
 
-    # Case 2: Ellipsis-shortened quote
+    # Tokenize context for punctuation/whitespace-insensitive word & number matching
+    context_tokens = extract_quote_tokens(norm_context_lower)
+
+    # Split on ellipsis markers (e.g. ..., …, . . .)
     ellipsis_split = re.split(r"(?:\.\.\.|\u2026|\.\s+\.\s+\.)", q_clean)
     segments = [s.strip() for s in ellipsis_split if s.strip()]
 
-    if len(segments) > 1:
-        all_segs_found = True
-        positions: list[tuple[int, int]] = []
-        search_start = 0
-
-        for seg in segments:
-            seg_lower = seg.lower()
-            pos = norm_context_lower.find(seg_lower, search_start)
-            if pos == -1:
-                all_segs_found = False
-                break
-            positions.append((pos, len(seg_lower)))
-            search_start = pos + len(seg_lower)
-
-        if not all_segs_found:
-            return False, f"Quote segments in \"{raw_q}\" do not appear sequentially in retrieved text."
-
-        # Check omitted gaps in the source text for dropped negation words
-        for i in range(len(positions) - 1):
-            gap_start = positions[i][0] + positions[i][1]
-            gap_end = positions[i + 1][0]
-            gap_text = norm_context_lower[gap_start:gap_end]
-            gap_tokens = set(re.findall(r"\b[a-z]+\b", gap_text))
-            dropped_negations = gap_tokens.intersection(negation_words)
-            if dropped_negations:
-                return False, f"Shortened quote omitted negation word(s) {dropped_negations}, altering meaning: \"{raw_q}\"."
-
+    if not segments:
         return True, None
 
-    return False, f"Quote \"{raw_q}\" does not match retrieved text verbatim."
+    positions: list[tuple[int, int]] = []
+    search_start = 0
+
+    for seg in segments:
+        seg_tokens = extract_quote_tokens(seg)
+        if not seg_tokens:
+            continue
+        pos = _find_token_sublist(context_tokens, seg_tokens, search_start)
+        if pos == -1:
+            if len(segments) > 1:
+                return False, f"Quote segments in \"{raw_q}\" do not appear sequentially in retrieved text."
+            return False, f"Quote \"{raw_q}\" does not match retrieved text verbatim."
+        positions.append((pos, len(seg_tokens)))
+        search_start = pos + len(seg_tokens)
+
+    if not positions:
+        return True, None
+
+    # Check omitted gaps in the source text for dropped negation words
+    for i in range(len(positions) - 1):
+        gap_tokens = context_tokens[positions[i][0] + positions[i][1] : positions[i + 1][0]]
+        dropped_negations = set(gap_tokens).intersection(negation_words)
+        if dropped_negations:
+            return False, f"Shortened quote omitted negation word(s) {dropped_negations}, altering meaning: \"{raw_q}\"."
+
+    return True, None
 
 
 RECOGNIZED_ABSTENTION_HEDGE_STARTS = (

@@ -297,3 +297,106 @@ def test_u202f_narrow_nbsp_quote_in_verifier(quote_whitespace: str, expected_gro
         assert len(res.unverified_quotes) > 0
 
 
+def test_quote_punctuation_and_line_break_colon_case_passes():
+    """Item 1: Colon and line break difference between contract and quote must pass verification."""
+    chunk = RetrievalChunk(
+        chunk_id="4.1",
+        clause_id="4.1",
+        heading="Fees and Payment",
+        text="The total fixed fee for the Deliverables is:\nRs. 18,50,000 (Rupees Eighteen Lakh Fifty Thousand Only).",
+        page_start=1,
+        page_end=1,
+        word_count=18,
+    )
+    answer = 'The contract provides "...Deliverables is Rs. 18,50,000 (Rupees Eighteen Lakh Fifty Thousand Only)" [4.1].'
+    res = verify_grounding(answer, [chunk])
+    assert res.is_grounded is True
+    assert len(res.unverified_quotes) == 0
+
+
+def test_safety_check_one_changed_digit_must_fail():
+    """Item 1 safety test: One changed digit (18,50,000 to 18,05,000) MUST fail verification."""
+    chunk = RetrievalChunk(
+        chunk_id="4.1",
+        clause_id="4.1",
+        heading="Fees and Payment",
+        text="The total fixed fee for the Deliverables is:\nRs. 18,50,000 (Rupees Eighteen Lakh Fifty Thousand Only).",
+        page_start=1,
+        page_end=1,
+        word_count=18,
+    )
+    answer = 'The fee is "...Deliverables is Rs. 18,05,000 (Rupees Eighteen Lakh Fifty Thousand Only)" [4.1].'
+    res = verify_grounding(answer, [chunk])
+    assert res.is_grounded is False
+    assert len(res.unverified_quotes) > 0
+
+
+def test_safety_check_one_changed_word_must_fail():
+    """Item 1 safety test: One changed word MUST fail verification."""
+    chunk = RetrievalChunk(
+        chunk_id="4.1",
+        clause_id="4.1",
+        heading="Fees and Payment",
+        text="The total fixed fee for the Deliverables is:\nRs. 18,50,000 (Rupees Eighteen Lakh Fifty Thousand Only).",
+        page_start=1,
+        page_end=1,
+        word_count=18,
+    )
+    answer = 'The fee is "...Deliverables was Rs. 18,50,000 (Rupees Eighteen Lakh Fifty Thousand Only)" [4.1].'
+    res = verify_grounding(answer, [chunk])
+    assert res.is_grounded is False
+    assert len(res.unverified_quotes) > 0
+
+
+def test_safety_check_dropped_not_must_fail():
+    """Item 1 safety test: A dropped 'not' MUST fail verification."""
+    chunk = RetrievalChunk(
+        chunk_id="14.5",
+        clause_id="14.5",
+        heading="Assignment",
+        text="Partner shall not assign this Agreement without prior written approval.",
+        page_start=1,
+        page_end=1,
+        word_count=11,
+    )
+    answer = 'The agreement states "Partner shall assign this Agreement without prior written approval" [14.5].'
+    res = verify_grounding(answer, [chunk])
+    assert res.is_grounded is False
+    assert len(res.unverified_quotes) > 0
+
+
+def test_safety_check_swapped_party_name_must_fail():
+    """Item 1 safety test: A swapped party name / party variant MUST fail verification."""
+    chunk = RetrievalChunk(
+        chunk_id="Preamble",
+        clause_id="Preamble",
+        heading="Parties",
+        text="Agreement by and between Vertex Ledger Technologies Private Limited and Kalpavriksha Digital Solutions LLP.",
+        page_start=1,
+        page_end=1,
+        word_count=14,
+    )
+    answer = 'The party is "Vertex Ledgers Technologies Private Limited" [Preamble].'
+    res = verify_grounding(answer, [chunk])
+    assert res.is_grounded is False
+    assert len(res.unverified_quotes) > 0
+
+
+def test_safety_check_reordered_pair_of_words_must_fail():
+    """Item 1 safety test: A reordered pair of words MUST fail verification."""
+    chunk = RetrievalChunk(
+        chunk_id="4.1",
+        clause_id="4.1",
+        heading="Fees and Payment",
+        text="The total fixed fee for the Deliverables is Rs. 18,50,000.",
+        page_start=1,
+        page_end=1,
+        word_count=11,
+    )
+    answer = 'The contract specifies the "fixed total fee for the Deliverables" [4.1].'
+    res = verify_grounding(answer, [chunk])
+    assert res.is_grounded is False
+    assert len(res.unverified_quotes) > 0
+
+
+

@@ -176,3 +176,38 @@ def test_unknown_cited_id_is_not_retried(
     assert "99.9" in res.verification.unverified_clause_ids
     # Ensure no second call was made to the provider
     assert len(fake_p._scripted_responses) == 0
+
+
+def test_unverified_quote_triggers_retry_and_succeeds(
+    mock_retrieval: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """When a quote fails verification on the first attempt, the model is given one retry and succeeds."""
+    fake_p = FakeProvider()
+    # 1st attempt: quote has changed word ("completely without" instead of "without prior written approval")
+    fake_p.queue_response(
+        'The agreement states "OEM Partner shall not assign this Agreement completely without approval" [14.5].'
+    )
+    # 2nd attempt: quote matches verbatim
+    fake_p.queue_response(
+        'The agreement states "OEM Partner shall not assign this Agreement without prior written approval" [14.5].'
+    )
+    monkeypatch.setattr("clauseguard.ask.answer.get_provider", lambda _cfg: fake_p)
+
+    cfg = Settings(llm_provider="fake")
+    mock_session = MagicMock()
+    doc_id = uuid.uuid4()
+
+    res = execute_ask(
+        document_id=doc_id,
+        question="Can OEM Partner assign this agreement?",
+        session=mock_session,
+        cfg=cfg,
+    )
+
+    assert res.retried is True
+    assert res.first_pass_citation_valid is False
+    assert res.verification.is_grounded is True
+    assert len(res.verification.unverified_quotes) == 0
+    assert len(fake_p._scripted_responses) == 0
+
