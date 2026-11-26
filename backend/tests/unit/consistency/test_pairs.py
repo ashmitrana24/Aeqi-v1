@@ -130,3 +130,33 @@ def test_space_separated_thousands_pair_no_false_alarm():
     assert len(findings) == 0
     assert stats["pairs_verified"] == 1
     assert stats["pairs_mismatched"] == 0
+
+
+def test_percentage_of_amount_mismatch_flagged():
+    """Clause stating base amount and mismatched percentage calculation is flagged."""
+    doc = _make_doc(
+        'The total fixed fee for the Deliverables is Rs. 18,50,000 (Rupees Eighteen Lakh Fifty Thousand Only), '
+        'exclusive of Goods and Services Tax. GST at 18 per cent, being Rs. 3,63,000, shall be payable in addition.'
+    )
+    index = build_text_index(doc)
+    findings, stats = detect_pairs(index, ConsistencySettings())
+    pct_findings = [f for f in findings if f.type == "percentage_amount_mismatch"]
+    assert len(pct_findings) == 1
+    f = pct_findings[0]
+    assert f.severity == Severity.HIGH
+    assert "18%" in f.explanation
+    assert "Rs. 18,50,000" in f.explanation
+    assert "Rs. 3,63,000" in f.explanation
+    assert "Rs. 333,000" in f.explanation or "333000" in f.explanation
+
+
+def test_percentage_of_amount_matching_no_finding():
+    """Clause stating base amount and matching percentage calculation gives zero findings."""
+    doc = _make_doc(
+        'The total fixed fee for the Deliverables is Rs. 18,50,000 (Rupees Eighteen Lakh Fifty Thousand Only), '
+        'exclusive of Goods and Services Tax. GST at 18 per cent, being Rs. 3,33,000 (Rupees Three Lakh Thirty-Three Thousand Only).'
+    )
+    index = build_text_index(doc)
+    findings, stats = detect_pairs(index, ConsistencySettings())
+    pct_findings = [f for f in findings if f.type == "percentage_amount_mismatch"]
+    assert len(pct_findings) == 0

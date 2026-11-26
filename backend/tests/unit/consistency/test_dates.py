@@ -158,6 +158,40 @@ def test_different_events_with_different_dates_not_flagged():
     assert len(findings) == 0
 
 
+def test_milestone_date_sequence_out_of_order_flagged():
+    """Milestone 2 due earlier than Milestone 1 is flagged as date_order_conflict."""
+    text = (
+        "The project shall be delivered in two milestones. "
+        "Milestone 1 shall be delivered by 30th July, 2025. "
+        "Milestone 2 shall be delivered by 10th June, 2025."
+    )
+    doc = _make_doc(text)
+    index = build_text_index(doc)
+    findings, stats = detect_dates(index, ConsistencySettings())
+    ms_conflicts = [f for f in findings if f.type == "date_order_conflict" and f.details.get("rule_id") == "CONSISTENCY_MILESTONE_DATE_ORDER_CONFLICT"]
+    assert len(ms_conflicts) == 1
+    f = ms_conflicts[0]
+    assert f.severity == Severity.HIGH
+    assert "Milestone 2" in f.explanation
+    assert "Milestone 1" in f.explanation
+    assert "10th June, 2025" in f.explanation
+    assert "30th July, 2025" in f.explanation
+
+
+def test_milestone_date_sequence_in_order_no_finding():
+    """Milestones in chronological order produce zero findings."""
+    text = (
+        "The project shall be delivered in two milestones. "
+        "Milestone 1 shall be delivered by 10th June, 2025. "
+        "Milestone 2 shall be delivered by 30th July, 2025."
+    )
+    doc = _make_doc(text)
+    index = build_text_index(doc)
+    findings, stats = detect_dates(index, ConsistencySettings())
+    ms_conflicts = [f for f in findings if f.type == "date_order_conflict" and f.details.get("rule_id") == "CONSISTENCY_MILESTONE_DATE_ORDER_CONFLICT"]
+    assert len(ms_conflicts) == 0
+
+
 def test_retroactive_effective_date_earlier_than_signing_not_flagged():
     """Regression test: an effective date earlier than signing date is normal (retroactive) and not a conflict."""
     text = (

@@ -1,0 +1,196 @@
+{
+  "timestamp": "20261126_095322",
+  "description": "Evaluation of percentage-of-amount arithmetic and milestone date sequence rules on 20 public CUAD contracts",
+  "total_contracts": 20,
+  "contracts": [
+    {
+      "file": "ABILITYINC_06_15_2020-EX-4.25-SERVICES AGREEMENT.txt",
+      "chars": 26346,
+      "clauses": 12,
+      "findings_before": 1,
+      "findings_after": 1,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "ACCURAYINC_09_01_2010-EX-10.31-DISTRIBUTOR AGREEMENT.txt",
+      "chars": 89484,
+      "clauses": 29,
+      "findings_before": 6,
+      "findings_after": 6,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "ADAMSGOLFINC_03_21_2005-EX-10.17-ENDORSEMENT AGREEMENT.txt",
+      "chars": 24632,
+      "clauses": 40,
+      "findings_before": 4,
+      "findings_after": 4,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "AimmuneTherapeuticsInc_20200205_8-K_EX-10.3_11967170_EX-10.3_Development Agreement.txt",
+      "chars": 167973,
+      "clauses": 182,
+      "findings_before": 3,
+      "findings_after": 3,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "AIRSPANNETWORKSINC_04_11_2000-EX-10.5-Distributor Agreement.txt",
+      "chars": 70444,
+      "clauses": 123,
+      "findings_before": 4,
+      "findings_after": 4,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "AlliedEsportsEntertainmentInc_20190815_8-K_EX-10.19_11788293_EX-10.19_Content License Agreement.txt",
+      "chars": 35504,
+      "clauses": 17,
+      "findings_before": 9,
+      "findings_after": 9,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "AlliedEsportsEntertainmentInc_20190815_8-K_EX-10.34_11788308_EX-10.34_Sponsorship Agreement.txt",
+      "chars": 37796,
+      "clauses": 18,
+      "findings_before": 0,
+      "findings_after": 0,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "AMBASSADOREYEWEARGROUPINC_11_17_1997-EX-10.28-ENDORSEMENT AGREEMENT.txt",
+      "chars": 39727,
+      "clauses": 26,
+      "findings_before": 10,
+      "findings_after": 10,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "AMERICANPHYSICIANSCAPITALINC_03_31_2003-EX-10.26-AGENCY AGREEMENT.txt",
+      "chars": 23999,
+      "clauses": 39,
+      "findings_before": 0,
+      "findings_after": 0,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "AMERICASSHOPPINGMALLINC_12_10_1999-EX-10.2-SITE DEVELOPMENT AND HOSTING AGREEMENT.txt",
+      "chars": 19351,
+      "clauses": 49,
+      "findings_before": 1,
+      "findings_after": 1,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "ANIXABIOSCIENCESINC_06_09_2020-EX-10.1-COLLABORATION AGREEMENT.txt",
+      "chars": 40519,
+      "clauses": 60,
+      "findings_before": 0,
+      "findings_after": 0,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "Antares Pharma, Inc. - Manufacturing Agreement.txt",
+      "chars": 106786,
+      "clauses": 95,
+      "findings_before": 2,
+      "findings_after": 2,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "ArcGroupInc_20171211_8-K_EX-10.1_10976103_EX-10.1_Sponsorship Agreement.txt",
+      "chars": 16773,
+      "clauses": 15,
+      "findings_before": 1,
+      "findings_after": 1,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "ArconicRolledProductsCorp_20191217_10-12B_EX-2.7_11923804_EX-2.7_Trademark License Agreement.txt",
+      "chars": 18069,
+      "clauses": 12,
+      "findings_before": 0,
+      "findings_after": 0,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "ASPIRITYHOLDINGSLLC_05_07_2012-EX-10.6-OUTSOURCING AGREEMENT.txt",
+      "chars": 67111,
+      "clauses": 60,
+      "findings_before": 7,
+      "findings_after": 7,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "ATMOSENERGYCORP_11_22_2002-EX-10.17-TRANSPORTATION SERVICE AGREEMENT.txt",
+      "chars": 24151,
+      "clauses": 31,
+      "findings_before": 7,
+      "findings_after": 7,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "AtnInternationalInc_20191108_10-Q_EX-10.1_11878541_EX-10.1_Maintenance Agreement.txt",
+      "chars": 228943,
+      "clauses": 139,
+      "findings_before": 9,
+      "findings_after": 9,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "AzulSa_20170303_F-1A_EX-10.3_9943903_EX-10.3_Maintenance Agreement1.txt",
+      "chars": 233248,
+      "clauses": 107,
+      "findings_before": 1,
+      "findings_after": 1,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "AzulSa_20170303_F-1A_EX-10.3_9943903_EX-10.3_Maintenance Agreement2.txt",
+      "chars": 16870,
+      "clauses": 25,
+      "findings_before": 1,
+      "findings_after": 1,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    },
+    {
+      "file": "BABCOCK_WILCOXENTERPRISES,INC_08_04_2015-EX-10.17-INTELLECTUAL PROPERTY AGREEMENT between THE BABCOCK _ WILCOX COMPANY and BABCOCK _ WILCOX ENTERPRISES, INC..txt",
+      "chars": 112447,
+      "clauses": 125,
+      "findings_before": 0,
+      "findings_after": 0,
+      "new_percentage_amount_findings": 0,
+      "new_milestone_findings": 0
+    }
+  ],
+  "summary": {
+    "before_new_rules_total_findings": 66,
+    "after_new_rules_total_findings": 66,
+    "new_rule_findings": {
+      "percentage_amount_mismatch": 0,
+      "milestone_date_order_conflict": 0
+    },
+    "noise_created": false
+  }
+}

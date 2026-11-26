@@ -18,6 +18,7 @@ FORENSICS_TYPES = [
 
 CONSISTENCY_TYPES = [
     "figure_words_mismatch",
+    "percentage_amount_mismatch",
     "date_order_conflict",
     "effective_date_conflict",
     "term_length_conflict",

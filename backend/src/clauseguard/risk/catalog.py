@@ -119,6 +119,15 @@ CATALOG: dict[str, FindingTypeInfo] = {
         ),
         what_to_check="Confirm the intended payment or liability amount with the drafting parties.",
     ),
+    "percentage_amount_mismatch": FindingTypeInfo(
+        type="percentage_amount_mismatch",
+        category="inconsistency",
+        title="Percentage of amount calculation mismatch",
+        what_it_means=(
+            "A stated percentage applied to a base amount does not match the stated result amount."
+        ),
+        what_to_check="Verify the percentage arithmetic and ensure correct amounts are specified.",
+    ),
     "date_order_conflict": FindingTypeInfo(
         type="date_order_conflict",
         category="inconsistency",

@@ -572,4 +572,76 @@ def detect_dates(
                     )
                 )
 
+    # ---------------------------------------------------------------------------
+    # Check (d): milestone or delivery date sequence
+    # When milestones are numbered, a later-numbered milestone must not be due
+    # before an earlier one.
+    # ---------------------------------------------------------------------------
+    _MILESTONE_RE = re.compile(
+        r"\b(?:Milestone|Delivery|Phase)\s+([0-9]+|[A-Za-z]+)\b",
+        re.IGNORECASE,
+    )
+    for seg in text_index.segments:
+        sentences = split_sentences(seg.text)
+        milestones: list[tuple[int, datetime.date, str, str]] = []
+        for sent in sentences:
+            m_match = _MILESTONE_RE.search(sent)
+            if not m_match:
+                continue
+            raw_num = m_match.group(1)
+            m_num = None
+            if raw_num.isdigit():
+                m_num = int(raw_num)
+            else:
+                w_dec = words_to_decimal(raw_num)
+                if w_dec:
+                    m_num = int(w_dec.value)
+                elif raw_num.lower() in _ORDINALS:
+                    m_num = _ORDINALS[raw_num.lower()]
+            if m_num is None:
+                continue
+
+            for pat in _DATE_PATTERNS:
+                for dm in pat.finditer(sent):
+                    pd = parse_date(dm.group(0), settings.date_format_order)
+                    if pd:
+                        milestones.append((m_num, pd.date, dm.group(0), sent))
+                        break
+                if milestones and milestones[-1][0] == m_num:
+                    break
+
+        milestones.sort(key=lambda x: x[0])
+        for i in range(len(milestones)):
+            for j in range(i + 1, len(milestones)):
+                m_i, d_i, raw_i, _sent_i = milestones[i]
+                m_j, d_j, raw_j, _sent_j = milestones[j]
+                if m_j > m_i and d_j < d_i:
+                    stats["date_order_conflicts"] += 1
+                    c_info = f" in clause {seg.clause_ref}" if seg.clause_ref else ""
+                    explanation = (
+                        f"Milestone {m_j} due date ({raw_j}) is earlier than "
+                        f"Milestone {m_i} due date ({raw_i}){c_info}."
+                    )
+                    evidence = f"Milestone {m_i} ({raw_i}) ... Milestone {m_j} ({raw_j})"[:MAX_EVIDENCE_CHARS]
+                    findings.append(
+                        Finding(
+                            module=CONSISTENCY_MODULE,
+                            type="date_order_conflict",
+                            severity=Severity.HIGH,
+                            page=seg.page,
+                            clause_ref=seg.clause_ref,
+                            evidence=evidence,
+                            explanation=explanation,
+                            details={
+                                "rule_id": "CONSISTENCY_MILESTONE_DATE_ORDER_CONFLICT",
+                                "earlier_milestone": m_i,
+                                "earlier_date": d_i.isoformat(),
+                                "earlier_raw": raw_i,
+                                "later_milestone": m_j,
+                                "later_date": d_j.isoformat(),
+                                "later_raw": raw_j,
+                            },
+                        )
+                    )
+
     return findings, stats

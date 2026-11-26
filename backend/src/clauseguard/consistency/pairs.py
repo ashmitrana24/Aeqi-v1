@@ -29,6 +29,37 @@ from clauseguard.schemas.parsed import ParsedDocument
 # Safe regex matching parenthetical groups within a sentence
 _PAREN_RE = re.compile(r"\(([^)\n]{1,80})\)")
 
+_PERCENTAGE_BEING_RE = re.compile(
+    r"(?:(\d+(?:\.\d+)?)\s*(?:%|per\s*cent|percent)|([a-z\-]+)\s+per\s*cent)\s*,?\s*being\s+([A-Za-z$€£₹.]*?\s*[\d,]+(?:\.\d+)?)\b",
+    re.IGNORECASE,
+)
+
+_MONEY_PATTERN = re.compile(
+    r"(?:Rs\.?|INR|USD|\$|EUR|€|GBP|£)\s*([\d,]+(?:\.\d+)?)",
+    re.IGNORECASE,
+)
+
+
+def _format_word_boundary_snippet(full_text: str, match_start: int, match_end: int, max_chars: int = 240) -> str:
+    """Format an evidence snippet on clean word boundaries, with '...' if truncated."""
+    pad = max(20, (max_chars - (match_end - match_start)) // 2)
+    raw_start = max(0, match_start - pad)
+    raw_end = min(len(full_text), match_end + pad)
+
+    if raw_start > 0:
+        next_space = full_text.find(" ", raw_start)
+        if next_space != -1 and next_space < match_start:
+            raw_start = next_space + 1
+    if raw_end < len(full_text):
+        prev_space = full_text.rfind(" ", match_end, raw_end)
+        if prev_space != -1:
+            raw_end = prev_space
+
+    snippet = full_text[raw_start:raw_end].strip()
+    prefix = "..." if raw_start > 0 else ""
+    suffix = "..." if raw_end < len(full_text) else ""
+    return f"{prefix}{snippet}{suffix}"[:MAX_EVIDENCE_CHARS]
+
 _NUMBER_WORD_TOKENS = {
     "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
     "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
@@ -320,5 +351,92 @@ def detect_pairs(
                     for tok in ("lakh", "crore", "thousand", "hundred", "million", "only", "rupees")
                 ):
                     stats["pairs_unparseable"] += 1
+
+    # -----------------------------------------------------------------------
+    # Percentage-of-amount arithmetic check:
+    # When a clause states a percentage and an amount "being Rs. X" next to a base amount,
+    # verify X against percentage * base.
+    # -----------------------------------------------------------------------
+    for segment in text_index.segments:
+        seg_text = segment.text
+        for m_pct in _PERCENTAGE_BEING_RE.finditer(seg_text):
+            pct_raw = m_pct.group(1)
+            stated_amount_raw = m_pct.group(3)
+
+            # parse percentage
+            if pct_raw:
+                try:
+                    pct_val = Decimal(pct_raw) / Decimal(100)
+                except Exception:
+                    continue
+            else:
+                w = m_pct.group(2)
+                d = words_to_decimal(w)
+                if d:
+                    pct_val = d.value / Decimal(100)
+                else:
+                    continue
+
+            # parse stated amount
+            stated_stripped = re.sub(r"^(?:Rs\.?|INR|USD|\$|EUR|€|GBP|£)\s*", "", stated_amount_raw, flags=re.I)
+            stated_clean = re.sub(r"[^\d.]", "", stated_stripped.replace(",", "")).strip()
+            if not stated_clean:
+                continue
+            try:
+                stated_val = Decimal(stated_clean)
+            except Exception:
+                continue
+
+            # find base amount in preceding text
+            preceding_text = seg_text[max(0, m_pct.start() - 350) : m_pct.start()]
+            money_matches = list(_MONEY_PATTERN.finditer(preceding_text))
+            if not money_matches:
+                continue
+
+            base_match = money_matches[-1]
+            base_raw = base_match.group(0).strip()
+            base_clean = base_match.group(1).replace(",", "").strip()
+            try:
+                base_val = Decimal(base_clean)
+            except Exception:
+                continue
+
+            stats["pairs_found"] += 1
+            expected_val = round(base_val * pct_val, 2)
+            diff = abs(stated_val - expected_val)
+
+            if diff > Decimal("1.00"):
+                stats["pairs_mismatched"] += 1
+                c_info = f" in clause {segment.clause_ref}" if segment.clause_ref else ""
+                cur_sym = "Rs. " if any(k in base_raw for k in ("Rs", "INR")) else ("$" if any(k in base_raw for k in ("$", "USD")) else "")
+                explanation = (
+                    f"Calculated {pct_val * 100:.0f}% of {base_raw} is {cur_sym}{expected_val:,.2f}, "
+                    f"but stated as {stated_amount_raw.strip()} (discrepancy of {cur_sym}{diff:,.2f}){c_info}."
+                )
+                start_p = max(0, m_pct.start() - 350) + base_match.start()
+                evidence = _format_word_boundary_snippet(seg_text, start_p, m_pct.end())
+                findings.append(
+                    Finding(
+                        module=CONSISTENCY_MODULE,
+                        type="percentage_amount_mismatch",
+                        severity=Severity.HIGH,
+                        page=segment.page,
+                        clause_ref=segment.clause_ref,
+                        evidence=evidence,
+                        explanation=explanation,
+                        details={
+                            "rule_id": "CONSISTENCY_PERCENTAGE_AMOUNT_MISMATCH",
+                            "base_raw": base_raw,
+                            "base_value": str(base_val),
+                            "percentage": str(pct_val * 100),
+                            "stated_amount": stated_amount_raw.strip(),
+                            "stated_value": str(stated_val),
+                            "expected_value": str(expected_val),
+                            "discrepancy": str(diff),
+                        },
+                    )
+                )
+            else:
+                stats["pairs_verified"] += 1
 
     return findings, stats
