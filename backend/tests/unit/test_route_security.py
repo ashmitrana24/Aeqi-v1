@@ -17,6 +17,7 @@ PUBLIC_ALLOWLIST = {
     "/v1/auth/request-password-reset",
     "/v1/auth/reset-password",
     "/v1/auth/verify-email",
+    "/v1/auth/resend-verification",
     "/docs",
     "/docs/oauth2-redirect",
     "/redoc",

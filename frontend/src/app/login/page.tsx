@@ -43,7 +43,7 @@ function AuthForm() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [retryAfterSeconds, setRetryAfterSeconds] = useState<number | null>(null);
   const [signupSuccessEmail, setSignupSuccessEmail] = useState<string | null>(null);
-  const [resendStatus, setResendStatus] = useState<string | null>(null);
+  const [resendStatus, setResendStatus] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [isResending, setIsResending] = useState(false);
 
   // Countdown timer for rate limiting/lockout
@@ -73,12 +73,22 @@ function AuthForm() {
     setResendStatus(null);
     try {
       await api.resendVerification(signupSuccessEmail);
-      setResendStatus("A new verification link has been sent to your email.");
+      setResendStatus({
+        type: "success",
+        message: "A new verification link has been sent to your email.",
+      });
     } catch (err: unknown) {
       if (err instanceof ApiError && err.status === 429) {
-        setResendStatus(`Rate limit reached. Please try again in ${err.retryAfter || 60} seconds.`);
+        setResendStatus({
+          type: "error",
+          message: `Rate limit reached. Please try again in ${err.retryAfter || 60} seconds.`,
+        });
       } else {
-        setResendStatus("Failed to resend verification email. Please try again later.");
+        const msg = err instanceof Error ? err.message : "Failed to resend verification email. Please try again later.";
+        setResendStatus({
+          type: "error",
+          message: msg,
+        });
       }
     } finally {
       setIsResending(false);
@@ -235,8 +245,14 @@ function AuthForm() {
                 </div>
 
                 {resendStatus && (
-                  <p className="mt-3 text-[11.5px] font-mono text-emerald-900 bg-emerald-100/70 p-2 rounded">
-                    {resendStatus}
+                  <p
+                    className={`mt-3 text-[11.5px] font-mono p-2 rounded ${
+                      resendStatus.type === "error"
+                        ? "text-red-700 bg-red-50 border border-red-200"
+                        : "text-emerald-900 bg-emerald-100/70"
+                    }`}
+                  >
+                    {resendStatus.message}
                   </p>
                 )}
               </div>

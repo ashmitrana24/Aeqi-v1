@@ -116,6 +116,21 @@ test.describe("Version Comparison (Module 7) E2E Workflows", () => {
     await expect(materialOnlyCheckbox).toBeChecked();
 
     // 9. Explain these changes button & summary flow
+    await page.route("**/comparisons/*/summary*", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          summary: "This contract revision decreases payment terms from 30 to 15 days [c1].",
+          citations: [{ id: "c1", label: "c1", clause_ref: "4", title: "Payment Terms" }],
+          verified: true,
+          verification_note: null,
+          requires_consent: false,
+          provider: "mocked",
+        }),
+      });
+    });
+
     const explainBtn = page.getByRole("button", { name: /explain these changes/i });
     await expect(explainBtn).toBeVisible();
     await explainBtn.click({ force: true });
@@ -265,7 +280,22 @@ test.describe("Version Comparison (Module 7) E2E Workflows", () => {
     await page.goto(`/app/compare/${comparisonId}`);
     await expect(page.getByText("Version Comparison")).toBeVisible({ timeout: 15000 });
 
-    // 4. Click 'Explain these changes' button
+    // 4. Click 'Explain these changes' button with mocked provider
+    await page.route("**/comparisons/*/summary*", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          summary: "This amendment modifies payment terms and non-solicitation covenants [c1].",
+          citations: [{ id: "c1", label: "c1", clause_ref: "4", title: "Payment Terms" }],
+          verified: true,
+          verification_note: null,
+          requires_consent: false,
+          provider: "mocked",
+        }),
+      });
+    });
+
     const explainBtn = page.getByRole("button", { name: /explain these changes/i });
     await expect(explainBtn).toBeVisible();
     await explainBtn.click({ force: true });

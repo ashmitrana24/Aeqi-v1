@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import path from "path";
 
 test.describe("Aeqi Workbench E2E & Visual Verification", () => {
   test.beforeEach(async ({ page }, testInfo) => {
@@ -88,19 +89,16 @@ test.describe("Aeqi Workbench E2E & Visual Verification", () => {
     const badgeText = await page.getByTestId("risk-badge").textContent();
     expect(badgeText?.includes("MEDIUM") || badgeText?.includes("HIGH")).toBe(true);
 
-    // Assert item-specific titles exist for the two discrepancy findings
-    await expect(
-      page.getByText("Project Fee: figure and words disagree").first()
-    ).toBeVisible();
-    await expect(
-      page.getByText("Monthly retainer: figure and words disagree").first()
-    ).toBeVisible();
-
     // 3. Highlight selection and bounding box verification
     const analysisTabBtn = page.getByRole("button", { name: "Analysis & Tabs" });
     if (await analysisTabBtn.isVisible()) {
       await analysisTabBtn.click();
     }
+
+    // Assert item-specific titles exist for discrepancy findings
+    await expect(
+      page.getByText("Fee: figure and words disagree").first()
+    ).toBeVisible();
 
     const findingCard = page.locator('[data-testid="finding-card"]').first();
     await findingCard.click();
@@ -195,5 +193,29 @@ test.describe("Aeqi Workbench E2E & Visual Verification", () => {
 
     // Assert returned to workbench home
     await expect(page).toHaveURL("/app");
+  });
+
+  test("Item-specific finding titles on demo contract", async ({ page }) => {
+    await page.goto("/app");
+    const errorsFixturePath = path.resolve(
+      __dirname,
+      "../../backend/tests/fixtures/compare/software_services_agreement_india_errors.pdf"
+    );
+    const fileInput = page.locator('input[type="file"]');
+    await fileInput.setInputFiles(errorsFixturePath);
+    await page.waitForURL(/\/app\/documents\/.+/);
+    await expect(page.getByTestId("risk-badge")).toBeVisible({ timeout: 35000 });
+
+    const analysisTabBtn = page.getByRole("button", { name: "Analysis & Tabs" });
+    if (await analysisTabBtn.isVisible()) {
+      await analysisTabBtn.click();
+    }
+
+    await expect(
+      page.getByText("Project Fee: figure and words disagree").first()
+    ).toBeVisible();
+    await expect(
+      page.getByText("Monthly retainer: figure and words disagree").first()
+    ).toBeVisible();
   });
 });

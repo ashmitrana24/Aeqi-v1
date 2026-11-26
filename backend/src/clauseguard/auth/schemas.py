@@ -40,6 +40,10 @@ class VerifyEmailRequest(BaseModel):
     token: str = Field(..., description="Single-use email verification token")
 
 
+class ResendVerificationRequest(BaseModel):
+    email: str | None = Field(default=None, description="Email address to resend verification link to")
+
+
 class RequestPasswordResetRequest(BaseModel):
     email: str = Field(..., description="User email address")
 

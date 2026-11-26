@@ -170,3 +170,99 @@ def test_full_auth_flow_and_lifecycle(auth_client: TestClient, tmp_path: Path) -
     # Account no longer exists
     me_after_del = client.get("/v1/auth/me")
     assert me_after_del.status_code == 401
+
+
+@pytest.mark.integration
+def test_resend_verification_endpoint(auth_client: TestClient) -> None:
+    client = auth_client
+    mail_dir = Path("./storage/mails")
+    origin_header = {"Origin": "http://localhost:3000"}
+
+    # 1. Signup unverified user
+    email = "resend_test_user@example.com"
+    signup_res = client.post(
+        "/v1/auth/signup",
+        json={"email": email, "password": "secure-password-12345", "full_name": "Resend Tester"},
+        headers=origin_header,
+    )
+    assert signup_res.status_code == 200
+
+    # Record mails count
+    initial_mails = list(mail_dir.glob("*.txt"))
+
+    # 2. Unauthenticated resend with valid unverified email
+    # Clear cookies so client has NO session cookie and NO CSRF cookie
+    client.cookies.clear()
+    res = client.post(
+        "/v1/auth/resend-verification",
+        json={"email": email},
+        headers=origin_header,
+    )
+    assert res.status_code == 200
+    assert res.json()["message"] == "Verification email sent if eligible."
+
+    # Verify new mail file was created for this user
+    after_mails = list(mail_dir.glob("*.txt"))
+    assert len(after_mails) == len(initial_mails) + 1
+    newest_mail = sorted(after_mails, key=lambda f: f.stat().st_mtime)[-1]
+    assert email in newest_mail.read_text(encoding="utf-8")
+
+    # 3. Unknown email gets the exact same response and does NOT write a mail file
+    unknown_email = "nonexistent_person_12345@example.com"
+    res_unknown = client.post(
+        "/v1/auth/resend-verification",
+        json={"email": unknown_email},
+        headers=origin_header,
+    )
+    assert res_unknown.status_code == 200
+    assert res_unknown.json()["message"] == "Verification email sent if eligible."
+    assert len(list(mail_dir.glob("*.txt"))) == len(after_mails)
+
+    # 4. Rate limit: 5 requests per hour per email and per IP
+    # We already made 2 requests from this client/IP (1 for email, 1 for unknown_email).
+    # Next 3 requests should succeed (reaching 5 total for this IP).
+    for _ in range(3):
+        r = client.post(
+            "/v1/auth/resend-verification",
+            json={"email": email},
+            headers=origin_header,
+        )
+        assert r.status_code == 200
+
+    # 6th request from this IP must be rate limited with 429
+    r_limited = client.post(
+        "/v1/auth/resend-verification",
+        json={"email": email},
+        headers=origin_header,
+    )
+    assert r_limited.status_code == 429
+    assert "Retry-After" in r_limited.headers
+
+    # 5. Authenticated resend works without JSON body
+    email2 = "resend_auth_user@example.com"
+    pwd2 = "secure-password-12345"
+    client.post(
+        "/v1/auth/signup",
+        json={"email": email2, "password": pwd2, "full_name": "Auth Resender"},
+        headers={"Origin": "http://localhost:3000", "X-Forwarded-For": "10.0.0.2"},
+    )
+    login_res = client.post(
+        "/v1/auth/login",
+        json={"email": email2, "password": pwd2},
+        headers={"Origin": "http://localhost:3000", "X-Forwarded-For": "10.0.0.2"},
+    )
+    assert login_res.status_code == 200
+    assert "cg_session" in client.cookies
+    csrf_token = client.cookies["cg_csrf"]
+
+    auth_res = client.post(
+        "/v1/auth/resend-verification",
+        headers={
+            "Origin": "http://localhost:3000",
+            "X-CSRF-Token": csrf_token,
+            "X-Forwarded-For": "10.0.0.2",
+        },
+    )
+    assert auth_res.status_code == 200
+    assert auth_res.json()["message"] == "Verification email sent if eligible."
+

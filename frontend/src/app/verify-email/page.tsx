@@ -20,7 +20,7 @@ function VerifyEmailContent() {
   // Resend form state
   const [resendEmail, setResendEmail] = useState("");
   const [isResending, setIsResending] = useState(false);
-  const [resendStatus, setResendStatus] = useState<string | null>(null);
+  const [resendStatus, setResendStatus] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   const hasCalledRef = React.useRef(false);
 
@@ -57,13 +57,22 @@ function VerifyEmailContent() {
 
     try {
       await api.resendVerification(resendEmail.trim());
-      setResendStatus("If an unverified account exists for that email, a verification link has been sent.");
+      setResendStatus({
+        type: "success",
+        message: "If an unverified account exists for that email, a verification link has been sent.",
+      });
     } catch (err: unknown) {
       if (err instanceof ApiError && err.status === 429) {
-        setResendStatus(`Rate limited. Please wait ${err.retryAfter || 60} seconds before requesting another email.`);
+        setResendStatus({
+          type: "error",
+          message: `Rate limited. Please wait ${err.retryAfter || 60} seconds before requesting another email.`,
+        });
       } else {
         const msg = err instanceof Error ? err.message : "Failed to send verification link.";
-        setResendStatus(msg);
+        setResendStatus({
+          type: "error",
+          message: msg,
+        });
       }
     } finally {
       setIsResending(false);
@@ -161,8 +170,14 @@ function VerifyEmailContent() {
                 </form>
 
                 {resendStatus && (
-                  <p className="mt-3 text-[11px] font-mono text-stone-700 bg-stone-100 p-2.5 rounded border border-stone-200">
-                    {resendStatus}
+                  <p
+                    className={`mt-3 text-[11px] font-mono p-2.5 rounded border ${
+                      resendStatus.type === "error"
+                        ? "text-red-700 bg-red-50 border-red-200"
+                        : "text-stone-700 bg-stone-100 border-stone-200"
+                    }`}
+                  >
+                    {resendStatus.message}
                   </p>
                 )}
               </div>

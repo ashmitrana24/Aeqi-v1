@@ -31,6 +31,7 @@ from clauseguard.auth.schemas import (
     GenericMessageResponse,
     LoginRequest,
     RequestPasswordResetRequest,
+    ResendVerificationRequest,
     ResetPasswordRequest,
     SignupRequest,
     UserResponse,
@@ -40,6 +41,7 @@ from clauseguard.auth.security import generate_secure_token, hash_token
 from clauseguard.auth.sessions import (
     clear_session_cookie,
     create_session,
+    get_session_and_user_by_token,
     revoke_all_user_sessions,
     revoke_session_by_token,
     rotate_session,
@@ -345,28 +347,60 @@ def verify_email(
 def resend_verification(
     request: Request,
     db: Annotated[DBSession, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
     cfg: Annotated[Settings, Depends(get_cfg)],
+    req: ResendVerificationRequest | None = None,
 ) -> JSONResponse:
-    """Resend email verification token (rate limited: 5 per hour)."""
+    """Resend email verification token (rate limited: 5 per hour).
+
+    Supports both unauthenticated users (via email in JSON body) and
+    authenticated users (via session cookie). Returns the same generic
+    response whether or not the account exists to prevent enumeration.
+    """
+    target_email: str | None = None
+    user: User | None = None
+
+    # 1. Try to get user from session if present
+    token = request.cookies.get(cfg.cookie_name)
+    if token:
+        res = get_session_and_user_by_token(db, token)
+        if res is not None:
+            _sess, user = res
+            target_email = user.email
+
+    # 2. If not from session, extract email from body
+    if not target_email and req and req.email:
+        target_email = req.email.strip().lower()
+
+    if not target_email:
+        return _err("invalid_request", "A valid email address is required.", 400)
+
+    # 3. Rate limiting: 5 per hour per email and per IP
     ip = get_client_ip(request)
     limiter = RateLimiter()
-    retry_after = limiter.check_resend_verification(current_user.email, ip)
+    retry_after = limiter.check_resend_verification(target_email, ip)
     if retry_after is not None:
         return rate_limit_response(retry_after)
 
-    if current_user.email_verified_at is not None:
+    # 4. If user not retrieved from session, look up by target_email
+    if user is None:
+        user = db.execute(
+            select(User).where(User.email == target_email, User.deleted_at.is_(None))
+        ).scalar_one_or_none()
+
+    # 5. Enumeration safety:
+    # If account doesn't exist, or is already verified, return generic success without revealing status
+    if user is None or user.email_verified_at is not None:
         return JSONResponse(
             status_code=200,
-            content=GenericMessageResponse(message="Email is already verified.").model_dump(),
+            content=GenericMessageResponse(message="Verification email sent if eligible.").model_dump(),
         )
 
+    # 6. Account exists and is unverified: invalidate previous tokens and issue a new one
     now = datetime.now(UTC)
-    # Invalidate previous verification tokens
     db.execute(
         update(EmailToken)
         .where(
-            EmailToken.user_id == current_user.id,
+            EmailToken.user_id == user.id,
             EmailToken.purpose == "verify",
             EmailToken.used_at.is_(None),
         )
@@ -376,7 +410,7 @@ def resend_verification(
     raw_token, token_hash = generate_secure_token()
     token_entry = EmailToken(
         id=uuid.uuid4(),
-        user_id=current_user.id,
+        user_id=user.id,
         purpose="verify",
         token_hash=token_hash,
         expires_at=now + timedelta(hours=24),
@@ -386,9 +420,9 @@ def resend_verification(
 
     mailer = get_mailer(cfg)
     try:
-        mailer.send_verification_email(current_user.email, raw_token)
+        mailer.send_verification_email(user.email, raw_token)
     except Exception as exc:
-        logger.error("Failed to send verification email to %s: %s", current_user.email, exc)
+        logger.error("Failed to send verification email to %s: %s", user.email, exc)
 
     return JSONResponse(
         status_code=200,

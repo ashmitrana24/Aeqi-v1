@@ -102,4 +102,31 @@ test.describe("Authentication & User Authorization Flow", () => {
       .analyze();
     expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
   });
+
+  test("6. Signup and resend verification email flow", async ({ page }) => {
+    const testEmail = `pw-resend-${Date.now()}@example.com`;
+    await page.goto("/login?mode=signup");
+    await expect(page.getByRole("heading", { name: "Create an account" })).toBeVisible();
+
+    await page.getByLabel("Email address").fill(testEmail);
+    await page.getByLabel("Password", { exact: true }).fill("SecurePassword123!");
+    await page.getByLabel("Full name").fill("Resend Test User");
+    await page.getByLabel(/I agree to the Terms of Service/i).check();
+
+    await page.getByRole("button", { name: "Create account" }).click();
+
+    // Verify confirmation screen is shown
+    await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+    await expect(page.getByText(testEmail)).toBeVisible();
+
+    // Click "Resend verification email"
+    const resendBtn = page.getByRole("button", { name: "Resend verification email" });
+    await expect(resendBtn).toBeVisible();
+    await resendBtn.click();
+
+    // Confirm success message is shown
+    await expect(
+      page.getByText("A new verification link has been sent to your email.")
+    ).toBeVisible();
+  });
 });

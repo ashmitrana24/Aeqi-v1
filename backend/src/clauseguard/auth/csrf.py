@@ -115,6 +115,11 @@ def validate_csrf(request: Request, cfg: Settings | None = None) -> JSONResponse
     if path in CSRF_EXEMPT_PATHS:
         return None
 
+    # Unauthenticated calls to resend-verification (no session cookie) are exempt from double-submit
+    # (Origin validation has already passed in step 1)
+    if path in ("/v1/auth/resend-verification", "/api/v1/auth/resend-verification") and not request.cookies.get(cfg.cookie_name):
+        return None
+
     # 3. Double-submit token check
     csrf_header = request.headers.get("X-CSRF-Token")
     csrf_cookie = request.cookies.get(cfg.csrf_cookie_name)
