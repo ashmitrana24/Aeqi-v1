@@ -212,7 +212,8 @@ def test_auto_quarantine_moves_guard_failed_run(tmp_path: Path) -> None:
 
 def test_eval_hard_sets_results_file_schema_and_deduplication() -> None:
     """Verify eval_hard_sets writes each question once, with snake_case keys only and no duplicate fields."""
-    results_dir = Path("eval/results")
+    repo_root = Path(__file__).resolve().parents[4]
+    results_dir = repo_root / "eval" / "results"
     latest_file = results_dir / "eval_hard_sets_latest.json"
     assert latest_file.exists(), "eval_hard_sets_latest.json must exist"
 
