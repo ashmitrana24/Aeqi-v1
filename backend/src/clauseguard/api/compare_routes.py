@@ -399,8 +399,8 @@ def explain_comparison_summary(
         consent_granted=req.consent_granted,
     )
 
-    # Persist summary if verified
-    if summary_result.get("verified") and not summary_result.get("requires_consent"):
+    # Persist summary if consent granted or not required (including verified and unverified fallbacks)
+    if not summary_result.get("requires_consent"):
         comp.summary = summary_result
         db.commit()
 

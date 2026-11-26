@@ -14,6 +14,7 @@ import {
   Check,
   AlertCircle,
   Info,
+  RotateCcw,
 } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 
@@ -277,9 +278,57 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
           </div>
         </div>
 
+        {/* Explain Summary Loading State */}
+        {summaryMutation.isPending && (
+          <div
+            data-testid="summary-loading-card"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm space-y-2 animate-pulse"
+          >
+            <div className="flex items-center gap-2">
+              <Loader2 className="h-4 w-4 animate-spin text-[var(--accent)]" />
+              <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                Generating grounded explanation of changes...
+              </span>
+            </div>
+            <p className="text-xs text-[var(--text-muted)]">
+              Analyzing material differences and verifying clause citations against contract text.
+            </p>
+          </div>
+        )}
+
+        {/* Explain Summary Error State with Retry Button */}
+        {summaryMutation.isError && (
+          <div
+            data-testid="summary-error-card"
+            className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 p-4 text-xs flex items-start justify-between gap-3 shadow-sm"
+          >
+            <div className="flex items-start gap-2.5 text-red-800 dark:text-red-300">
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
+              <div>
+                <div className="font-semibold">Failed to explain changes</div>
+                <p className="mt-0.5 text-red-700 dark:text-red-400">
+                  {(summaryMutation.error as Error)?.message ||
+                    "The explanation service is temporarily unavailable or hit a rate limit. Please retry."}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleExplainClick}
+              className="inline-flex items-center gap-1.5 shrink-0 rounded-lg bg-red-100 dark:bg-red-900/60 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>Retry</span>
+            </button>
+          </div>
+        )}
+
         {/* Explain Summary Block */}
-        {summary && (
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm space-y-3">
+        {!summaryMutation.isPending && summary && (
+          <div
+            data-testid="summary-card"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm space-y-3"
+          >
             <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2">
                 <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--accent)]/10 text-[var(--accent)]">
@@ -307,37 +356,43 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
               </div>
             )}
 
-            {/* Summary Text with Citation Chips */}
-            <div className="text-xs leading-relaxed text-[var(--text-primary)] whitespace-pre-line space-y-1">
-              {summary.summary.split("\n").map((line, idx) => {
-                if (!line.trim()) return null;
-                // Render [cX] as clickable citation chips
-                const parts = line.split(/(\[c[0-9]+\])/g);
-                return (
-                  <p key={idx}>
-                    {parts.map((part, pIdx) => {
-                      const match = part.match(/^\[(c[0-9]+)\]$/);
-                      if (match) {
-                        const cid = match[1];
-                        return (
-                          <button
-                            key={pIdx}
-                            type="button"
-                            onClick={() => scrollToChange(cid)}
-                            aria-label={`Jump to change ${cid}`}
-                            className="inline-flex items-center mx-1 px-1.5 py-0.5 rounded bg-[var(--accent)]/10 text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white font-mono text-[11px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                            title={`Jump to change ${cid}`}
-                          >
-                            [{cid}]
-                          </button>
-                        );
-                      }
-                      return <span key={pIdx}>{part}</span>;
-                    })}
-                  </p>
-                );
-              })}
-            </div>
+            {/* Summary Text with Citation Chips or Non-empty Fallback */}
+            {summary.summary && summary.summary.trim() ? (
+              <div className="text-xs leading-relaxed text-[var(--text-primary)] whitespace-pre-line space-y-1">
+                {summary.summary.split("\n").map((line, idx) => {
+                  if (!line.trim()) return null;
+                  // Render [cX] as clickable citation chips
+                  const parts = line.split(/(\[c[0-9]+\])/g);
+                  return (
+                    <p key={idx}>
+                      {parts.map((part, pIdx) => {
+                        const match = part.match(/^\[(c[0-9]+)\]$/);
+                        if (match) {
+                          const cid = match[1];
+                          return (
+                            <button
+                              key={pIdx}
+                              type="button"
+                              onClick={() => scrollToChange(cid)}
+                              aria-label={`Jump to change ${cid}`}
+                              className="inline-flex items-center mx-1 px-1.5 py-0.5 rounded bg-[var(--accent)]/10 text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white font-mono text-[11px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                              title={`Jump to change ${cid}`}
+                            >
+                              [{cid}]
+                            </button>
+                          );
+                        }
+                        return <span key={pIdx}>{part}</span>;
+                      })}
+                    </p>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="text-xs leading-relaxed text-[var(--text-secondary)] italic py-1">
+                No narrative summary could be generated for these changes. Review the detailed clause differences below.
+              </div>
+            )}
           </div>
         )}
 

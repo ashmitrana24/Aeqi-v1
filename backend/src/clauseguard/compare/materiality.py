@@ -217,6 +217,10 @@ def classify_diff_chunk(
     heading: str | None = None,
 ) -> str:
     """Classify a diff change chunk into one of the material kinds or 'other'."""
+    # 0. Ignore punctuation-only changes (for example "is:" to "is")
+    if re.sub(r"[^\w\s]", "", old_str).lower() == re.sub(r"[^\w\s]", "", new_str).lower():
+        return "other"
+
     comb = f"{old_str} {new_str}".strip()
     comb_ctx = f"{comb} {context}".strip()
     norm_heading = (heading or "").lower()

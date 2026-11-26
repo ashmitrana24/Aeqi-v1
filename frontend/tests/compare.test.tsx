@@ -309,6 +309,103 @@ describe("Compare Frontend Components", () => {
       // Citation chip [c1] should appear as clickable button
       expect(screen.getByRole("button", { name: /jump to change c1/i })).toBeInTheDocument();
     });
+
+    it("renders fallback message when summary text is empty so box is never empty", async () => {
+      const compWithEmptySummary = {
+        ...mockCompData,
+        summary: {
+          summary: "   ",
+          citations: [],
+          verified: true,
+          verification_note: null,
+          requires_consent: false,
+          provider: "deterministic",
+        },
+      };
+
+      vi.spyOn(api, "getComparison").mockResolvedValue(compWithEmptySummary);
+
+      const Wrapper = createWrapper();
+      render(
+        <Wrapper>
+          <CompareDetailPage params={{ id: "comp-1" }} />
+        </Wrapper>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText("AI Summary of Changes")).toBeInTheDocument();
+      });
+
+      expect(
+        screen.getByText("No narrative summary could be generated for these changes. Review the detailed clause differences below.")
+      ).toBeInTheDocument();
+    });
+
+    it("renders error banner with retry button on explain failure and triggers retry", async () => {
+      vi.spyOn(api, "getComparison").mockResolvedValue(mockCompData);
+      const explainSpy = vi.spyOn(api, "explainComparisonSummary").mockRejectedValue(
+        new Error("Rate limit exceeded: please wait a minute before requesting another explanation.")
+      );
+
+      const Wrapper = createWrapper();
+      render(
+        <Wrapper>
+          <CompareDetailPage params={{ id: "comp-1" }} />
+        </Wrapper>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText("Explain these changes")).toBeInTheDocument();
+      });
+
+      // Click "Explain these changes"
+      fireEvent.click(screen.getByRole("button", { name: /explain these changes/i }));
+
+      // Wait for error card to appear
+      await waitFor(() => {
+        expect(screen.getByTestId("summary-error-card")).toBeInTheDocument();
+      });
+
+      expect(screen.getByText("Failed to explain changes")).toBeInTheDocument();
+      expect(
+        screen.getByText(/Rate limit exceeded: please wait a minute before requesting another explanation./i)
+      ).toBeInTheDocument();
+
+      // Click Retry button
+      const retryBtn = screen.getByRole("button", { name: /retry/i });
+      expect(retryBtn).toBeInTheDocument();
+      fireEvent.click(retryBtn);
+
+      await waitFor(() => {
+        expect(explainSpy).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    it("renders loading state card while explain summary is pending", async () => {
+      vi.spyOn(api, "getComparison").mockResolvedValue(mockCompData);
+      // Mock explain with a promise that stays pending
+      vi.spyOn(api, "explainComparisonSummary").mockReturnValue(new Promise(() => {}));
+
+      const Wrapper = createWrapper();
+      render(
+        <Wrapper>
+          <CompareDetailPage params={{ id: "comp-1" }} />
+        </Wrapper>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText("Explain these changes")).toBeInTheDocument();
+      });
+
+      // Click "Explain these changes"
+      fireEvent.click(screen.getByRole("button", { name: /explain these changes/i }));
+
+      // Assert loading card is visible
+      await waitFor(() => {
+        expect(screen.getByTestId("summary-loading-card")).toBeInTheDocument();
+      });
+      expect(screen.getByText("Generating grounded explanation of changes...")).toBeInTheDocument();
+    });
   });
 
   describe("CompareListPage", () => {
