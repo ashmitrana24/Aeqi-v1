@@ -399,4 +399,118 @@ def test_safety_check_reordered_pair_of_words_must_fail():
     assert len(res.unverified_quotes) > 0
 
 
+def test_plain_total_in_text_passes_without_label():
+    """Item 2 test: A plain total that is literally in the text passes without any calculation label."""
+    chunk = RetrievalChunk(
+        chunk_id="4.1",
+        clause_id="4.1",
+        heading="Fees and Payment",
+        text="The total fixed fee for the Deliverables is Rs. 18,50,000.",
+        page_start=1,
+        page_end=1,
+        word_count=11,
+    )
+    answer = "The total fixed fee for the Deliverables is Rs. 18,50,000 [4.1]."
+    res = verify_grounding(answer, [chunk])
+    assert res.is_grounded is True
+    assert len(res.unverified_monetary_amounts) == 0
+
+
+def test_calculated_total_labelled_with_inputs_passes():
+    """Item 2 test: A calculated total not in text is valid when labelled as calculated with inputs; unlabelled fails."""
+    chunk = RetrievalChunk(
+        chunk_id="4.1",
+        clause_id="4.1",
+        heading="Fees and Payment",
+        text="The fixed fee is Rs. 18,50,000 and GST is Rs. 3,63,000.",
+        page_start=1,
+        page_end=1,
+        word_count=13,
+    )
+
+    # 1. Labelled calculation with inputs: passes
+    ans_labelled = (
+        "The fee is Rs. 18,50,000 and GST is Rs. 3,63,000 [4.1]. "
+        "Calculated: Rs. 18,50,000 + Rs. 3,63,000 = Rs. 22,13,000 [4.1]."
+    )
+    res_labelled = verify_grounding(ans_labelled, [chunk])
+    assert res_labelled.is_grounded is True
+    assert len(res_labelled.unverified_monetary_amounts) == 0
+
+    # 2. Unlabelled calculation: fails because Rs. 22,13,000 is not in text and not labelled
+    ans_unlabelled = (
+        "The fee is Rs. 18,50,000 and GST is Rs. 3,63,000 [4.1], "
+        "so the overall amount payable is Rs. 22,13,000 [4.1]."
+    )
+    res_unlabelled = verify_grounding(ans_unlabelled, [chunk])
+    assert res_unlabelled.is_grounded is False
+    assert any("22,13,000" in m for m in res_unlabelled.unverified_monetary_amounts)
+
+    # 3. Calculated figure presented as a quote: MUST fail
+    ans_quoted = 'The agreement provides that "overall amount payable is Rs. 22,13,000" [4.1].'
+    res_quoted = verify_grounding(ans_quoted, [chunk])
+    assert res_quoted.is_grounded is False
+
+
+def test_clause_with_open_integrity_finding_includes_note(monkeypatch: pytest.MonkeyPatch):
+    """Item 2 test: If the document has an open integrity finding on the clause, Ask includes a short note."""
+    import uuid
+    from unittest.mock import MagicMock
+    from clauseguard.ask.answer import execute_ask
+    from clauseguard.ask.retrieval import RetrievalResult
+    from clauseguard.config import Settings
+    from clauseguard.llm.fake import FakeProvider
+
+    chunk = RetrievalChunk(
+        chunk_id="4.1",
+        clause_id="4.1",
+        heading="Fees and Payment",
+        text="The total fixed fee for the Deliverables is Rs. 18,50,000.",
+        page_start=1,
+        page_end=1,
+        word_count=11,
+    )
+    ret_res = RetrievalResult(
+        chunks=[chunk],
+        scores=[15.0],
+        is_overview=False,
+        overview_block=None,
+        has_sufficient_evidence=True,
+    )
+    monkeypatch.setattr("clauseguard.ask.answer.retrieve_evidence", lambda *args, **kwargs: ret_res)
+
+    fake_p = FakeProvider()
+    fake_p.queue_response("The total fixed fee for the Deliverables is Rs. 18,50,000 [4.1].")
+    monkeypatch.setattr("clauseguard.ask.answer.get_provider", lambda _cfg: fake_p)
+
+    # Mock finding row in DB
+    mock_finding = MagicMock()
+    mock_finding.clause_ref = "4.1"
+    mock_finding.type = "figure_words_mismatch"
+    mock_finding.details = {"title": "figure and words disagree"}
+    mock_finding.explanation = "Figure Rs. 18,50,000 does not match words Eight Lakh Fifty Thousand"
+    mock_finding.feedback = None
+
+    mock_session = MagicMock()
+    mock_exec = MagicMock()
+    mock_exec.scalars.return_value.all.return_value = [mock_finding]
+    mock_session.execute.return_value = mock_exec
+
+    cfg = Settings(llm_provider="fake")
+    doc_id = uuid.uuid4()
+
+    res = execute_ask(
+        document_id=doc_id,
+        question="What is the total fee?",
+        session=mock_session,
+        cfg=cfg,
+    )
+
+    assert res.verification.is_grounded is True
+    assert "Note:" in res.answer
+    assert "4.1" in res.answer
+    assert "figure and words disagree" in res.answer
+
+
+
 

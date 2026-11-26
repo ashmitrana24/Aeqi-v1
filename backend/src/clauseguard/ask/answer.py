@@ -35,7 +35,10 @@ logger = logging.getLogger(__name__)
 
 CLAUSE_CITE_RE = re.compile(r"\[(?:Clause|Section|Sec\.?|c)?\s*([a-zA-Z0-9_.-]+(?:\s+[a-zA-Z0-9_.-]+)*)\]", re.IGNORECASE)
 QUOTE_RE = re.compile(r'"([^"\n]{6,})"')
-MONEY_RE = re.compile(r"\$[0-9,]+(?:\.[0-9]{2})?")
+MONEY_RE = re.compile(
+    r"(?:Rs\.?|INR|\$|USD|EUR|€|GBP|£)\s*[0-9,]+(?:\.[0-9]{2})?",
+    re.IGNORECASE,
+)
 
 ABSTENTION_PHRASES = (
     "i couldn't find anything about that in this contract",
@@ -470,14 +473,50 @@ def verify_grounding(
             if quote_warning:
                 warnings.append(quote_warning)
 
-    # 3. Check monetary figures with Unicode normalisation
-    money_amounts = MONEY_RE.findall(norm_answer)
+    # 3. Check monetary figures: amounts literally in retrieved context pass without label.
+    # Any monetary figure not literally in retrieved text MUST be labelled as calculated with its inputs,
+    # and must NEVER appear inside quotation marks.
+    money_matches = list(MONEY_RE.finditer(norm_answer))
     unverified_money: list[str] = []
-    for m in money_amounts:
+
+    # Quote spans in norm_answer
+    quote_spans = [mq.span() for mq in re.finditer(r'"[^"\n]+"', norm_answer)]
+    norm_context_digits = re.sub(r"(?<=\d),(?=\d)", "", norm_context_lower)
+
+    for m_match in money_matches:
+        m = m_match.group()
+        m_start, m_end = m_match.span()
         norm_m_lower = normalize_for_verification(m).lower()
-        if norm_m_lower not in norm_context_lower:
+        m_digits = re.sub(r"[^\d.]", "", norm_m_lower)
+
+        # Check if amount is inside quotation marks
+        is_inside_quote = any(qs <= m_start and m_end <= qe for qs, qe in quote_spans)
+
+        # Check if literally in context (verbatim string or digits in context)
+        is_in_context = norm_m_lower in norm_context_lower or (
+            bool(m_digits) and len(m_digits) >= 2 and m_digits in norm_context_digits
+        )
+
+        if is_in_context:
+            continue
+
+        # If not literally in text, it must NEVER look like a quote
+        if is_inside_quote:
             unverified_money.append(m)
-            warnings.append(f"Monetary amount '{m}' not found in contract text.")
+            warnings.append(f"Calculated amount '{m}' appears inside quotation marks and is not verbatim in text.")
+            continue
+
+        # If not in text, it must be labelled as calculated with its inputs
+        # Look for "calculated:" or "calculated" with arithmetic inputs in surrounding context (within ~120 chars)
+        surrounding_text = norm_answer[max(0, m_start - 120) : min(len(norm_answer), m_end + 120)].lower()
+        is_labelled_calculated = bool(
+            re.search(r"\bcalculated\b", surrounding_text)
+            and any(op in surrounding_text for op in ("+", "-", "*", "=", "plus", "and", "sum"))
+        )
+
+        if not is_labelled_calculated:
+            unverified_money.append(m)
+            warnings.append(f"Monetary amount '{m}' not found in contract text and not labelled as calculated.")
 
     # 4. Check sentence-level citations: every factual sentence in an answer must carry a [id] citation
     # to a retrieved clause (or be a recognised abstention, harmless framing sentence, heading, or lead-in)
@@ -574,6 +613,7 @@ def construct_prompt(
     question: str,
     retrieval: RetrievalResult,
     hidden_findings: Sequence[Any] | None = None,
+    integrity_notes: Sequence[dict[str, Any]] | None = None,
 ) -> tuple[str, bool]:
     """Build the complete, delimited user prompt for the LLM and return (prompt, hidden_text_excluded)."""
     chunk_texts = [f"[{c.chunk_id}] {c.heading + ': ' if c.heading else ''}{c.text}" for c in retrieval.chunks]
@@ -584,6 +624,17 @@ def construct_prompt(
         parts.append(f"<contract_overview>\n{retrieval.overview_block}\n</contract_overview>\n")
 
     parts.append(context_block)
+
+    if integrity_notes:
+        parts.append(
+            "\nINTEGRITY FINDINGS ON RETRIEVED CLAUSES:\n"
+            + "\n".join(
+                f"- Clause {f.get('clause_ref')}: {f.get('title') or f.get('explanation')}"
+                for f in integrity_notes
+            )
+            + "\nIf answering about any of these clauses, your answer MUST include a short note stating this finding.\n"
+        )
+
     parts.append(
         f"\nUSER QUESTION: {question}\n\n"
         "Provide a concise, grounded answer based strictly on the excerpts above. "
@@ -592,6 +643,7 @@ def construct_prompt(
         "Quote verbatim terms of >= 6 characters in double quotes. Quotes must be copied exactly with no brackets, ellipses inside quotes or edits; if shortening use separate quotes. "
         "CRITICAL FOR QUOTES: Place quotation marks ONLY around exact words from the excerpts. NEVER include your own framing or introductory phrases (such as 'The contract states that', 'The operative terms limit', 'It states that') inside quotation marks. "
         "Never replace leading determiners or words with 'The' inside quotes (e.g. if the text says 'This Agreement...', quote 'This Agreement...', NEVER 'The Agreement...'; if the text says 'a minimum volume...', quote 'a minimum volume...', NEVER 'The minimum volume...'; if the text says 'Cerner\'s total liability...', quote 'Cerner\'s total liability...', NEVER 'The total liability...'). If you want to use 'The' in your sentence, keep 'The' OUTSIDE the quotes. Never quote excerpt headings or labels (such as 'Security Directive:') as contract text. "
+        "CALCULATED FIGURES: Any figure or total you compute that does not appear verbatim in the excerpts (such as summing fees and GST) MUST be explicitly labelled as calculated with its inputs (for example: 'Calculated: Rs. 18,50,000 + Rs. 3,63,000 = Rs. 22,13,000'). It must NEVER look like a quote or be placed inside quotation marks. "
         "If the question asks for something the contract does not specify but related text exists (for example fees mentioned without a schedule), "
         "state what is missing and cite the related clauses, e.g. 'The contract does not set a fee amount or payment schedule. Clause 6 says IP transfers upon full payment of fees [6]; clause 3 says the consultant is paid for services rendered up to termination [3].' "
         "If the excerpts do not contain the answer or any related information, begin your reply with: "
@@ -727,9 +779,43 @@ def execute_ask(
             sources_searched=citations,
         )
 
-    # 3. LLM generation with prompt sanitization and PII masking
+    # 3. Read stored open integrity findings for retrieved clauses
+    open_integrity_findings: list[dict[str, Any]] = []
+    if document_id and session is not None:
+        try:
+            from sqlalchemy import select
+            from clauseguard.db.models import FindingRow
+            retrieved_cids = {str(c.clause_id).lower() for c in retrieval.chunks if c.clause_id}
+            retrieved_cids |= {re.sub(r"^(?:clause|section|sec\.?|c)\s*", "", cid).strip() for cid in retrieved_cids}
+
+            stmt = select(FindingRow).where(
+                FindingRow.document_id == document_id,
+                FindingRow.module.in_(["consistency", "integrity"]),
+            )
+            rows = session.execute(stmt).scalars().all()
+            for r in rows:
+                if r.feedback and getattr(r.feedback, "verdict", None) == "dismissed":
+                    continue
+                r_ref = str(r.clause_ref or "").lower().strip()
+                r_ref_clean = re.sub(r"^(?:clause|section|sec\.?|c)\s*", "", r_ref).strip()
+                if r_ref in retrieved_cids or r_ref_clean in retrieved_cids:
+                    open_integrity_findings.append({
+                        "clause_ref": r.clause_ref,
+                        "type": r.type,
+                        "title": r.details.get("title") or r.type.replace("_", " "),
+                        "explanation": r.explanation,
+                    })
+        except Exception as exc:
+            logger.debug("Could not read stored findings for document %s: %s", document_id, exc)
+
+    # 4. LLM generation with prompt sanitization and PII masking
     llm = provider or get_provider(cfg)
-    prompt, hidden_excluded = construct_prompt(question, retrieval, hidden_findings=hidden_findings)
+    prompt, hidden_excluded = construct_prompt(
+        question,
+        retrieval,
+        hidden_findings=hidden_findings,
+        integrity_notes=open_integrity_findings,
+    )
     redacted_prompt, pii_mapping = redact_sensitive_pii(prompt)
 
     if cfg.debug_log_prompts:
@@ -837,6 +923,18 @@ def execute_ask(
             logger.warning("Safe retry for uncited factual sentences encountered error: %s", retry_exc)
 
     final_answer = restore_sensitive_pii(raw_answer, pii_mapping)
+
+    # If the document has open integrity findings on retrieved clauses, ensure the answer includes a short note
+    if open_integrity_findings and verification.kind not in ("abstention", "declined_advice", "declined_instruction"):
+        for f in open_integrity_findings:
+            f_ref = str(f.get("clause_ref", "")).strip()
+            has_mention = any(
+                w in final_answer.lower()
+                for w in ("disagree", "mismatch", "conflict", "discrepancy", "finding", "words agree", "words disagree", "figure and words", "open integrity")
+            )
+            if not has_mention:
+                expl = f.get("title") or f.get("explanation") or "figure and words disagree"
+                final_answer += f"\n\nNote: Clause {f_ref} has an open integrity finding: {expl}."
 
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
 
