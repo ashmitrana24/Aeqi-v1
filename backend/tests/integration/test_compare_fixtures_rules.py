@@ -13,7 +13,7 @@ from pathlib import Path
 from clauseguard.consistency.run import analyze
 from clauseguard.parsing.parse_document import parse_document
 
-FIXTURES_DIR = Path("backend/tests/fixtures/compare")
+FIXTURES_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "compare"
 
 
 def test_errors_fixture_flags_gst_and_milestones():
