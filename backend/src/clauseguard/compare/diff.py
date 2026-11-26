@@ -71,7 +71,7 @@ def _diff_words_in_sentence(s_a: str, s_b: str) -> list[DiffSegment]:
                 if len(del_words) == len(ins_words):
                     sub_del: list[str] = []
                     sub_ins: list[str] = []
-                    for wa, wb in zip(del_words, ins_words, strict=False):
+                    for wa, wb in zip(del_words, ins_words):
                         if _clean_word(wa) == _clean_word(wb):
                             if sub_del:
                                 segments.append({"op": "delete", "text": " ".join(sub_del)})
