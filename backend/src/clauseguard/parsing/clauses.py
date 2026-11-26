@@ -148,6 +148,7 @@ class _Line(NamedTuple):
     text: str  # stripped text
     char_start: int = 0
     char_end: int = 0
+    is_band: bool = False
 
 
 @dataclass
@@ -327,15 +328,16 @@ def _detect_heading(line: str) -> tuple[str, str, bool] | None:
 
 
 def _find_repeating_normalized_lines(all_lines: list[_Line]) -> set[str]:
-    """Identify line bodies that repeat on 2 or more distinct pages (ignoring page suffixes).
+    """Identify line bodies in top/bottom bands that repeat on 2 or more distinct pages.
 
-    Generic rule: any normalized line that appears on 2 or more distinct pages
-    is classified as a repeated header/footer and stripped. Lines appearing on only
-    a single page (even if repeated multiple times on that same page) are retained.
-    Clause headings are preserved.
+    Generic rule: any normalized line that appears in the top or bottom band of a page
+    on 2 or more distinct pages is classified as a repeated header/footer and stripped.
+    Lines outside top/bottom bands (middle of page body) and clause headings are preserved.
     """
     lines_by_page: dict[str, set[int]] = {}
     for ln in all_lines:
+        if not ln.is_band:
+            continue
         if _detect_heading(ln.text) is not None:
             continue
         t = unicodedata.normalize("NFKC", ln.text)
@@ -485,10 +487,35 @@ def segment_clauses(
     for page in pages:
         p_text = page.text
         line_cursor = page_base_offset
-        for raw_line in p_text.splitlines(keepends=True):
+        raw_lines = p_text.splitlines(keepends=True)
+
+        # Top/bottom band calculation for this page.
+        # Note on vertical coordinates:
+        # Physical line-level bounding boxes (y-coordinates) are not stored at line granularity
+        # on PageModel (PageModel stores normalized full-page text, and synthetic, CUAD, and test
+        # PageModels have empty spans).
+        # Alternative: We use the line's sequential position in reading order within the page.
+        # Non-empty lines within the top k lines (first ~12-15%) are in the top band;
+        # non-empty lines within the bottom k lines (last ~12-15%) are in the bottom band.
+        non_empty_indices = [idx for idx, r in enumerate(raw_lines) if r.strip()]
+        m_lines = len(non_empty_indices)
+        if m_lines <= 2:
+            band_k = 1
+        else:
+            band_k = max(1, min(3, int(m_lines * 0.12) + 1))
+
+        band_raw_indices: set[int] = set()
+        if m_lines > 0:
+            for pos in range(min(band_k, m_lines)):
+                band_raw_indices.add(non_empty_indices[pos])
+            for pos in range(max(0, m_lines - band_k), m_lines):
+                band_raw_indices.add(non_empty_indices[pos])
+
+        for raw_line_idx, raw_line in enumerate(raw_lines):
             raw_start = line_cursor
             raw_end = raw_start + len(raw_line)
             line_cursor = raw_end
+            in_band = raw_line_idx in band_raw_indices
 
             sub_lines = _split_embedded_headings(raw_line)
             if len(sub_lines) <= 1:
@@ -498,6 +525,7 @@ def segment_clauses(
                         text=raw_line.rstrip("\r\n"),
                         char_start=raw_start,
                         char_end=raw_end,
+                        is_band=in_band,
                     )
                 )
             else:
@@ -517,6 +545,7 @@ def segment_clauses(
                             text=sub,
                             char_start=s_start,
                             char_end=s_end,
+                            is_band=in_band,
                         )
                     )
         page_base_offset += len(p_text)
@@ -525,7 +554,7 @@ def segment_clauses(
         repeated = _collect_repeated_lines_v2_1(all_lines, n_pages)
         filtered_lines = [ln for ln in all_lines if ln.text.strip() not in repeated]
     else:
-        # Filter out bare page-number lines and lines repeating across 2+ pages
+        # Filter out bare page-number lines and lines repeating across 2+ pages in top/bottom bands
         repeating_norms = _find_repeating_normalized_lines(all_lines)
         filtered_lines = []
         stripped_count = 0
@@ -545,15 +574,16 @@ def segment_clauses(
                 filtered_lines.append(ln)
                 continue
 
-            # 2. Lines repeating across 2 or more distinct pages
-            t = unicodedata.normalize("NFKC", ln.text)
-            for uni_h, ascii_h in _HYPHEN_MAP.items():
-                t = t.replace(uni_h, ascii_h)
-            cleaned = _PAGE_SUFFIX_RE.sub("", t).strip()
-            norm = _WHITESPACE_RE.sub(" ", cleaned).strip().lower()
-            if norm in repeating_norms:
-                stripped_count += 1
-                continue
+            # 2. Repeated header/footer lines: restricted to top or bottom band of the page
+            if ln.is_band:
+                t = unicodedata.normalize("NFKC", ln.text)
+                for uni_h, ascii_h in _HYPHEN_MAP.items():
+                    t = t.replace(uni_h, ascii_h)
+                cleaned = _PAGE_SUFFIX_RE.sub("", t).strip()
+                norm = _WHITESPACE_RE.sub(" ", cleaned).strip().lower()
+                if norm in repeating_norms:
+                    stripped_count += 1
+                    continue
 
             filtered_lines.append(ln)
 

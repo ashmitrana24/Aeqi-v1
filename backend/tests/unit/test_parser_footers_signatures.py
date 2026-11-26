@@ -66,6 +66,49 @@ def test_footer_on_every_page_is_stripped() -> None:
 
 
 @pytest.mark.unit
+def test_identical_body_line_on_different_pages_in_middle_is_kept() -> None:
+    """An identical body line on two different pages, in the middle of the page, is KEPT."""
+    shared_body_line = "See Schedule 1 attached hereto for details regarding payment milestones."
+    pages = [
+        make_page(
+            1,
+            (
+                "Acme Master Services Agreement Header\n"
+                "1. Scope of Work\n"
+                "The contractor shall perform software development services.\n"
+                f"{shared_body_line}\n"
+                "All deliverables must comply with specifications.\n"
+                "Acme Corp Confidential - Page 1\n"
+            ),
+        ),
+        make_page(
+            2,
+            (
+                "Acme Master Services Agreement Header\n"
+                "2. Payment Terms\n"
+                "Invoices shall be submitted monthly.\n"
+                f"{shared_body_line}\n"
+                "Interest shall accrue on late payments.\n"
+                "Acme Corp Confidential - Page 2\n"
+            ),
+        ),
+    ]
+
+    clauses = segment_clauses(pages)
+    c1 = next(c for c in clauses if c.clause_id == "1")
+    c2 = next(c for c in clauses if c.clause_id == "2")
+
+    # Running header and footer on every page must be stripped
+    for c in (c1, c2):
+        assert "Acme Master Services Agreement Header" not in c.text
+        assert "Acme Corp Confidential" not in c.text
+
+    # The identical body line in the middle of each page must be KEPT in both clauses
+    assert shared_body_line in c1.text
+    assert shared_body_line in c2.text
+
+
+@pytest.mark.unit
 def test_legitimate_sentence_repeated_twice_on_one_page_is_kept() -> None:
     """A legitimate sentence repeated twice on the same page must NOT be stripped."""
     repeated_sentence = "Time is of the essence for all delivery obligations hereunder."

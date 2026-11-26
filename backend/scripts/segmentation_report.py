@@ -10,6 +10,7 @@ Writes results to eval/results/segmentation_before_after.csv.
 
 from __future__ import annotations
 
+import argparse
 import csv
 from pathlib import Path
 from typing import Any
@@ -28,7 +29,7 @@ from clauseguard.parsing.extract import extract_pages
 from clauseguard.schemas.parsed import PageModel
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-OUTPUT_CSV = REPO_ROOT / "eval" / "results" / "segmentation_before_after_v2.1.x_to_2.2.0.csv"
+OUTPUT_CSV = REPO_ROOT / "eval" / "results" / "segmentation_before_after_v2.2.1.csv"
 
 
 def segment_with_parent_rule(pages: list[PageModel]) -> list[Any]:
@@ -42,7 +43,12 @@ def segment_with_current_rule(pages: list[PageModel]) -> list[Any]:
 
 
 def main() -> None:
-    OUTPUT_CSV.parent.mkdir(parents=True, exist_ok=True)
+    parser = argparse.ArgumentParser(description="Segmentation comparison report")
+    parser.add_argument("--output", "-o", type=Path, default=OUTPUT_CSV, help="Output CSV path")
+    args = parser.parse_args()
+
+    out_csv = args.output
+    out_csv.parent.mkdir(parents=True, exist_ok=True)
 
     items: list[dict[str, Any]] = []
 
@@ -151,7 +157,7 @@ def main() -> None:
 
         before_ids = {c.clause_id for c in before_clauses}
         after_ids = {c.clause_id for c in after_clauses}
-        new_ids = sorted(list(after_ids - before_ids))
+        new_ids = sorted(after_ids - before_ids)
 
         sample_text = ""
         if n_after != n_before or new_ids:
@@ -174,7 +180,7 @@ def main() -> None:
             "sample_new_clause_text": sample_text,
         })
 
-    with open(OUTPUT_CSV, "w", newline="", encoding="utf-8") as f:
+    with open(out_csv, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(
             f,
             fieldnames=["contract", "type", "clauses_before", "clauses_after", "new_clause_ids", "sample_new_clause_text"],
@@ -183,9 +189,9 @@ def main() -> None:
         writer.writerows(rows)
 
     print("=" * 70)
-    print("SEGMENTATION REPORT (v2.1.0 -> v2.2.0)")
+    print("SEGMENTATION REPORT")
     print("=" * 70)
-    print(f"CSV Path: {OUTPUT_CSV.resolve()}")
+    print(f"CSV Path: {out_csv}")
     print(f"Total contracts evaluated: {len(items)}")
     print(f"Sum before: {total_before}")
     print(f"Sum after:  {total_after}")
