@@ -32,6 +32,7 @@ from clauseguard.ask.eval_answers import (
     check_duplicate_results,
     get_git_commit_hash,
     get_system_prompt_hash,
+    is_git_dirty,
 )
 from clauseguard.clauses.training.cuad_data import _chunk_raw_into_pages, load_cuad_raw
 from clauseguard.config import get_settings
@@ -651,7 +652,18 @@ def main() -> None:
     parser.add_argument("--provider", default="openai_compat", help="LLM Provider to use (default: openai_compat)")
     parser.add_argument("--generic-filter", action="store_true", default=True, dest="generic_filter", help="Enable generic legal word filtering")
     parser.add_argument("--no-generic-filter", action="store_false", dest="generic_filter", help="Disable generic legal word filtering")
+    parser.add_argument("--allow-dirty", action="store_true", default=False, help="Allow writing result file even if git working tree has uncommitted changes")
     args = parser.parse_args()
+
+    git_dirty = is_git_dirty()
+    if git_dirty and not args.allow_dirty:
+        msg = (
+            "Refused to run/write evaluation: git working tree is dirty (uncommitted changes detected). "
+            "Commit your changes or pass --allow-dirty to write results."
+        )
+        logger.error(msg)
+        print(f"\n\033[91m[REFUSED TO WRITE RESULT] {msg}\033[0m")
+        return
 
     settings = get_settings()
     if args.provider:
@@ -868,6 +880,7 @@ def main() -> None:
 
     run_id = str(uuid.uuid4())
     git_commit = get_git_commit_hash()
+    git_dirty = is_git_dirty()
     system_prompt_hash = get_system_prompt_hash()
     all_results = nm_results + sem_results + long_results
     total_tokens = sum(int(r.get("tokens") or 0) for r in all_results)
@@ -878,6 +891,8 @@ def main() -> None:
         "date": datetime.now(UTC).isoformat(),
         "run_id": run_id,
         "git_commit": git_commit,
+        "git_dirty": git_dirty,
+        "allow_dirty": args.allow_dirty,
         "parser_version": PARSER_VERSION,
         "system_prompt_hash": system_prompt_hash,
         "provider": settings.llm_provider,
@@ -944,6 +959,18 @@ def main() -> None:
         logger.error("Harness guard failure: %s (Quarantined to %s)", reason, dest_file)
         print(f"\n\033[91m[HARNESS GUARD FAILED] {reason}\nQuarantined to: {dest_file}\033[0m")
         return
+    # Refuse to write result if working tree is dirty unless --allow-dirty is passed
+    git_dirty = is_git_dirty()
+    summary["git_dirty"] = git_dirty
+    if git_dirty and not args.allow_dirty:
+        msg = (
+            "Refused to write result: git working tree is dirty (uncommitted changes detected). "
+            "Commit your changes or pass --allow-dirty to write results."
+        )
+        logger.error(msg)
+        print(f"\n\033[91m[REFUSED TO WRITE RESULT] {msg}\033[0m")
+        return
+
     with open(out_file, "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
 

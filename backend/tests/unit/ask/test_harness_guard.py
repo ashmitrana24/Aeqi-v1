@@ -12,6 +12,7 @@ from clauseguard.ask.eval_answers import (
     check_duplicate_results,
     get_git_commit_hash,
     get_system_prompt_hash,
+    is_git_dirty,
 )
 
 
@@ -93,3 +94,28 @@ def test_harness_guard_quarantines_duplicate_run(tmp_path: Path) -> None:
     is_dup_fresh, dup_fresh_name = check_duplicate_results(fresh_records, results_dir, current_stem="eval_answers_fresh")
     assert is_dup_fresh is False
     assert dup_fresh_name is None
+
+
+@pytest.mark.unit
+def test_git_dirty_metadata_and_refusal(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Working tree dirty check returns bool and refuses to write unless allow_dirty is set."""
+    dirty_val = is_git_dirty()
+    assert isinstance(dirty_val, bool)
+
+    from clauseguard.ask import eval_answers
+
+    # When dirty and allow_dirty is False, run_answer_eval refuses
+    monkeypatch.setattr(eval_answers, "is_git_dirty", lambda: True)
+    res = eval_answers.run_answer_eval(retrieval_only=True, allow_dirty=False)
+    assert res == {}
+
+    # When dirty and allow_dirty is True, run_answer_eval records git_dirty and allow_dirty
+    # (mocking DB pre-flight / question loop to verify metadata structure)
+    monkeypatch.setattr(eval_answers, "setup_evaluation_contracts", lambda s: {})
+    monkeypatch.setattr(eval_answers, "check_eval_contracts_preflight", lambda s, m: None)
+    monkeypatch.setattr(eval_answers, "build_questions_list", lambda: [])
+    monkeypatch.setattr(eval_answers, "check_duplicate_results", lambda r, d, s: (False, None))
+
+    res_allowed = eval_answers.run_answer_eval(retrieval_only=True, allow_dirty=True)
+    assert res_allowed.get("git_dirty") is True
+    assert res_allowed.get("allow_dirty") is True

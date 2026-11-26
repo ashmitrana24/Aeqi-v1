@@ -54,6 +54,17 @@ def get_git_commit_hash() -> str:
         return "unknown"
 
 
+def is_git_dirty() -> bool:
+    """Return True if the working tree has uncommitted changes, False otherwise."""
+    try:
+        out = subprocess.check_output(
+            ["git", "status", "--porcelain"], text=True, stderr=subprocess.DEVNULL
+        ).strip()
+        return bool(out)
+    except Exception:
+        return False
+
+
 def get_system_prompt_hash() -> str:
     """Return SHA256 hash of the core system prompt."""
     return hashlib.sha256(AEQI_SYSTEM_PROMPT.encode("utf-8")).hexdigest()
@@ -670,8 +681,18 @@ def run_answer_eval(
     resume: bool = True,
     filter_generic_words: bool = True,
     retrieval_only: bool = False,
+    allow_dirty: bool = False,
 ) -> dict[str, Any]:
     """Execute full answer quality and grounding evaluation against configured LLM or retrieval-only."""
+    git_dirty = is_git_dirty()
+    if git_dirty and not allow_dirty:
+        msg = (
+            "Refused to write result: git working tree is dirty (uncommitted changes detected). "
+            "Commit your changes or pass --allow-dirty to write results."
+        )
+        logger.error(msg)
+        print(f"\n\033[91m[REFUSED TO WRITE RESULT] {msg}\033[0m")
+        return {}
     cfg = get_settings()
     if provider_override:
         cfg.llm_provider = provider_override
@@ -1021,6 +1042,7 @@ def run_answer_eval(
 
     run_id = str(uuid.uuid4())
     git_commit = get_git_commit_hash()
+    git_dirty = is_git_dirty()
     system_prompt_hash = get_system_prompt_hash()
     total_tokens = sum(int(r.get("tokens") or 0) for r in results)
 
@@ -1028,6 +1050,8 @@ def run_answer_eval(
         "date": datetime.now(UTC).isoformat(),
         "run_id": run_id,
         "git_commit": git_commit,
+        "git_dirty": git_dirty,
+        "allow_dirty": allow_dirty,
         "parser_version": PARSER_VERSION,
         "system_prompt_hash": system_prompt_hash,
         "provider": model_info.provider,
@@ -1094,6 +1118,18 @@ def run_answer_eval(
         logger.error("Harness guard failure: %s (Quarantined to %s)", reason, dest_file)
         print(f"\n\033[91m[HARNESS GUARD FAILED] {reason}\nQuarantined to: {dest_file}\033[0m")
         return
+
+    # Refuse to write result if working tree is dirty unless --allow-dirty is passed
+    git_dirty = is_git_dirty()
+    final_summary["git_dirty"] = git_dirty
+    if git_dirty and not allow_dirty:
+        msg = (
+            "Refused to write result: git working tree is dirty (uncommitted changes detected). "
+            "Commit your changes or pass --allow-dirty to write results."
+        )
+        logger.error(msg)
+        print(f"\n\033[91m[REFUSED TO WRITE RESULT] {msg}\033[0m")
+        return {}
 
     with open(final_output_file, "w", encoding="utf-8") as f:
         json.dump(final_summary, f, indent=2)
@@ -1214,6 +1250,7 @@ def main() -> None:
     parser.add_argument("--generic-filter", action="store_true", default=True, dest="generic_filter", help="Enable generic legal word filtering")
     parser.add_argument("--no-generic-filter", action="store_false", dest="generic_filter", help="Disable generic legal word filtering")
     parser.add_argument("--retrieval-only", action="store_true", help="Run retrieval-only evaluation without LLM")
+    parser.add_argument("--allow-dirty", action="store_true", default=False, help="Allow writing result file even if git working tree has uncommitted changes")
 
     args = parser.parse_args()
     summary = run_answer_eval(
@@ -1223,6 +1260,7 @@ def main() -> None:
         resume=not args.no_resume,
         filter_generic_words=args.generic_filter,
         retrieval_only=args.retrieval_only,
+        allow_dirty=args.allow_dirty,
     )
     if summary and not summary.get("metrics", {}).get("guard_passed", True):
         import sys
