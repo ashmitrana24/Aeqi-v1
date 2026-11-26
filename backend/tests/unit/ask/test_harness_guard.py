@@ -97,12 +97,14 @@ def test_harness_guard_quarantines_duplicate_run(tmp_path: Path) -> None:
 
 
 @pytest.mark.unit
-def test_git_dirty_metadata_and_refusal(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_git_dirty_metadata_and_refusal(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Working tree dirty check returns bool and refuses to write unless allow_dirty is set."""
     dirty_val = is_git_dirty()
     assert isinstance(dirty_val, bool)
 
     from clauseguard.ask import eval_answers
+
+    monkeypatch.setattr(eval_answers, "RESULTS_DIR", tmp_path)
 
     # When dirty and allow_dirty is False, run_answer_eval refuses
     monkeypatch.setattr(eval_answers, "is_git_dirty", lambda: True)
