@@ -233,6 +233,51 @@ describe("Compare Frontend Components", () => {
       expect(screen.getByText("Stamp duty resolved")).toBeInTheDocument();
     });
 
+    it("renders item-specific finding titles in findings delta", async () => {
+      const compWithTitles = {
+        ...mockCompData,
+        result: {
+          ...mockCompData.result,
+          findings_delta: {
+            resolved: [],
+            new: [
+              {
+                type: "figure_words_mismatch",
+                title: "Project Fee: figure and words disagree",
+                severity: "critical",
+                clause_ref: "4.1",
+                explanation: "Fee in figures does not match words",
+              },
+              {
+                type: "figure_words_mismatch",
+                title: "Monthly retainer: figure and words disagree",
+                severity: "high",
+                clause_ref: "4.2",
+                explanation: "Retainer in figures does not match words",
+              },
+            ],
+            unchanged: [],
+          },
+        },
+      };
+
+      vi.spyOn(api, "getComparison").mockResolvedValue(compWithTitles);
+
+      const Wrapper = createWrapper();
+      render(
+        <Wrapper>
+          <CompareDetailPage params={{ id: "comp-1" }} />
+        </Wrapper>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText("New (2)")).toBeInTheDocument();
+      });
+
+      expect(screen.getByText("Project Fee: figure and words disagree")).toBeInTheDocument();
+      expect(screen.getByText("Monthly retainer: figure and words disagree")).toBeInTheDocument();
+    });
+
     it("renders explain summary and amber note on unverified result", async () => {
       const compWithUnverifiedSummary = {
         ...mockCompData,

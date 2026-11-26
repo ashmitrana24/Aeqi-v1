@@ -19,6 +19,41 @@ MAX_FINDINGS_PER_TYPE = 50
 MAX_EVIDENCE_CHARS = 300
 
 
+def format_word_boundary_snippet(text: str, start: int, end: int, window: int = 40, max_chars: int = 250) -> str:
+    """Extract a snippet of text surrounding [start:end] ensuring it starts and ends
+    on clean word boundaries, with '...' prepended/appended if cut from text.
+    """
+    raw_start = max(0, start - window)
+    raw_end = min(len(text), end + window)
+
+    if raw_start > 0:
+        if not text[raw_start - 1].isspace() and not text[raw_start].isspace():
+            next_space = text.find(" ", raw_start, start)
+            if next_space != -1:
+                raw_start = next_space + 1
+            else:
+                prev_space = text.rfind(" ", 0, raw_start)
+                raw_start = prev_space + 1 if prev_space != -1 else 0
+
+    if raw_end < len(text):
+        if not text[raw_end].isspace() and not text[raw_end - 1].isspace():
+            prev_space = text.rfind(" ", end, raw_end)
+            if prev_space != -1:
+                raw_end = prev_space
+            else:
+                next_space = text.find(" ", raw_end)
+                raw_end = next_space if next_space != -1 else len(text)
+
+    snippet = text[raw_start:raw_end].strip()
+    prefix = "..." if raw_start > 0 else ""
+    suffix = "..." if raw_end < len(text) else ""
+
+    res = f"{prefix}{snippet}{suffix}"
+    if len(res) > max_chars:
+        res = res[: max_chars - 3].rstrip() + "..."
+    return res
+
+
 class ConsistencySettings(BaseModel):
     """All configurable thresholds for consistency analysis detectors."""
 

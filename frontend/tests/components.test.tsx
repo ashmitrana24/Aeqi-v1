@@ -146,4 +146,58 @@ describe("FindingsTab", () => {
 
     expect(onFeedback).toHaveBeenCalled();
   });
+
+  it("renders item-specific titles and formatted snippets", () => {
+    const itemSpecificFindings: FindingResponse[] = [
+      {
+        id: "f-pf",
+        document_id: "doc-1",
+        module: "consistency",
+        type: "figure_words_mismatch",
+        category: "inconsistency",
+        title: "Project Fee: figure and words disagree",
+        severity: "critical",
+        page: 1,
+        clause_ref: "4.1",
+        evidence: '...for the Deliverables is Rs. 18,50,000 (Rupees Eight Lakh Fifty Thousand Only) (the "Project Fee")...',
+        explanation: "Numerical figure differs from written sum.",
+        what_it_means: "Numerical figure differs from written sum.",
+        what_to_check: "Verify the intended contract sum.",
+        uncertain: false,
+        feedback: null,
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: "f-mr",
+        document_id: "doc-1",
+        module: "consistency",
+        type: "figure_words_mismatch",
+        category: "inconsistency",
+        title: "Monthly retainer: figure and words disagree",
+        severity: "high",
+        page: 1,
+        clause_ref: "4.2",
+        evidence: "...maintenance support for a monthly retainer of Rs. 25,000 (Rupees Two Lakh Fifty Thousand Only)...",
+        explanation: "Numerical figure differs from written sum.",
+        what_it_means: "Numerical figure differs from written sum.",
+        what_to_check: "Verify the monthly retainer amount.",
+        uncertain: false,
+        feedback: null,
+        created_at: new Date().toISOString(),
+      },
+    ];
+
+    render(
+      <FindingsTab
+        findings={itemSpecificFindings}
+        selectedFindingId="f-pf"
+        onSelectFinding={vi.fn()}
+        onFeedbackChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("Project Fee: figure and words disagree")).toBeInTheDocument();
+    expect(screen.getByText("Monthly retainer: figure and words disagree")).toBeInTheDocument();
+    expect(screen.getByText(/the "Project Fee"/)).toBeInTheDocument();
+  });
 });

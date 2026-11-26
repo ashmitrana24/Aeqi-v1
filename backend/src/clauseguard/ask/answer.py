@@ -784,6 +784,7 @@ def execute_ask(
     if document_id and session is not None:
         try:
             from sqlalchemy import select
+
             from clauseguard.db.models import FindingRow
             retrieved_cids = {str(c.clause_id).lower() for c in retrieval.chunks if c.clause_id}
             retrieved_cids |= {re.sub(r"^(?:clause|section|sec\.?|c)\s*", "", cid).strip() for cid in retrieved_cids}

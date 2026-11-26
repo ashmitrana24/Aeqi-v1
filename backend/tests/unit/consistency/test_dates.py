@@ -167,7 +167,7 @@ def test_milestone_date_sequence_out_of_order_flagged():
     )
     doc = _make_doc(text)
     index = build_text_index(doc)
-    findings, stats = detect_dates(index, ConsistencySettings())
+    findings, _stats = detect_dates(index, ConsistencySettings())
     ms_conflicts = [f for f in findings if f.type == "date_order_conflict" and f.details.get("rule_id") == "CONSISTENCY_MILESTONE_DATE_ORDER_CONFLICT"]
     assert len(ms_conflicts) == 1
     f = ms_conflicts[0]
@@ -187,7 +187,7 @@ def test_milestone_date_sequence_in_order_no_finding():
     )
     doc = _make_doc(text)
     index = build_text_index(doc)
-    findings, stats = detect_dates(index, ConsistencySettings())
+    findings, _stats = detect_dates(index, ConsistencySettings())
     ms_conflicts = [f for f in findings if f.type == "date_order_conflict" and f.details.get("rule_id") == "CONSISTENCY_MILESTONE_DATE_ORDER_CONFLICT"]
     assert len(ms_conflicts) == 0
 

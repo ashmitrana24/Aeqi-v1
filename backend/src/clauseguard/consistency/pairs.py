@@ -60,6 +60,39 @@ def _format_word_boundary_snippet(full_text: str, match_start: int, match_end: i
     suffix = "..." if raw_end < len(full_text) else ""
     return f"{prefix}{snippet}{suffix}"[:MAX_EVIDENCE_CHARS]
 
+
+def _determine_item_title(sentence: str, match_start: int, match_end: int) -> str:
+    """Determine an item-specific title for figure-words mismatch findings.
+    E.g. 'Project Fee: figure and words disagree' or 'Monthly retainer: figure and words disagree'.
+    """
+    # 1. Check for defined term immediately after the mismatch: e.g. (the "Project Fee")
+    after_text = sentence[match_end : match_end + 80]
+    m_def = re.search(r'\(\s*(?:the\s+)?["“\']([^"”\']+)["”\']\s*\)', after_text, re.IGNORECASE)
+    if m_def:
+        term = m_def.group(1).strip()
+        return f"{term}: figure and words disagree"
+
+    # 2. Check for defined term in quotes before
+    before_text = sentence[max(0, match_start - 80) : match_start]
+    m_def_before = re.search(r'["“\']([^"”\']+)["”\']\s*(?:of|is|equals?)?\s*$', before_text)
+    if m_def_before:
+        term = m_def_before.group(1).strip()
+        return f"{term}: figure and words disagree"
+
+    # 3. Check for preceding descriptor phrase: e.g. "monthly retainer of", "project fee of"
+    m_desc = re.search(
+        r'\b((?:monthly|annual|daily|hourly|quarterly|fixed|total|base|one-time|additional|initial|milestone)?\s*'
+        r'(?:retainer|fee|salary|payment|rent|deposit|advance|compensation|bonus|penalty|charge|sum|amount))\s+(?:of|is|equals?)?\s*$',
+        before_text,
+        re.IGNORECASE,
+    )
+    if m_desc:
+        term = m_desc.group(1).strip()
+        term_cap = term[0].upper() + term[1:]
+        return f"{term_cap}: figure and words disagree"
+
+    return "Amount in figures and words disagree"
+
 _NUMBER_WORD_TOKENS = {
     "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
     "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
@@ -147,10 +180,8 @@ def detect_pairs(
                             if d_before.date != d_inside.date:
                                 stats["pairs_mismatched"] += 1
                                 match_span_end = min(len(sentence), m.end() + 20)
-                                snippet = sentence[
-                                    max(0, m.start() - len(d_before_raw) - 10) : match_span_end
-                                ].strip()
-                                evidence = f"{d_before_raw} ({inside_raw}) in snippet: '{snippet}'"[:MAX_EVIDENCE_CHARS]
+                                start_p = max(0, m.start() - len(d_before_raw) - 10)
+                                evidence = _format_word_boundary_snippet(sentence, start_p, match_span_end)
                                 c_info = f" in clause {segment.clause_ref}" if segment.clause_ref else ""
                                 explanation = (
                                     f"The date ({d_before.date.isoformat()}) does not match the parenthetical "
@@ -167,6 +198,7 @@ def detect_pairs(
                                         explanation=explanation,
                                         details={
                                             "rule_id": "CONSISTENCY_DATE_PAIR_MISMATCH",
+                                            "title": "Contract Date: date mismatch",
                                             "date_1": d_before.date.isoformat(),
                                             "date_2": d_inside.date.isoformat(),
                                             "raw_1": d_before_raw,
@@ -241,12 +273,11 @@ def detect_pairs(
                                 sev = Severity.MEDIUM
 
                             match_span_end = min(len(sentence), m.end() + 20)
-                            snippet = sentence[
-                                max(0, m.start() - len(words_candidate_str) - 10) : match_span_end
-                            ].strip()
-                            evidence = (
-                                f"{words_candidate_str} ({inside_raw}) in snippet: '{snippet}'"[:MAX_EVIDENCE_CHARS]
-                            )
+                            words_start = sentence.rfind(words_candidate_str, 0, m.start())
+                            if words_start == -1:
+                                words_start = max(0, m.start() - len(words_candidate_str))
+                            evidence = _format_word_boundary_snippet(sentence, words_start, match_span_end)
+                            item_title = _determine_item_title(sentence, words_start, m.end())
                             c_info = f" in clause {segment.clause_ref}" if segment.clause_ref else ""
                             explanation = (
                                 f"The amount in words ({words_candidate_str} = {words_before.value}) "
@@ -263,6 +294,7 @@ def detect_pairs(
                                     explanation=explanation,
                                     details={
                                         "rule_id": "CONSISTENCY_FIGURE_WORDS_MISMATCH",
+                                        "title": item_title,
                                         "words_raw": words_candidate_str,
                                         "words_value": str(words_before.value),
                                         "figure_raw": inside_raw,
@@ -312,12 +344,11 @@ def detect_pairs(
                                     sev = Severity.MEDIUM
 
                                 match_span_end = min(len(sentence), m.end() + 20)
-                                snippet = sentence[
-                                    max(0, m.start() - len(fig_candidate_str) - 10) : match_span_end
-                                ].strip()
-                                evidence = (
-                                    f"{fig_candidate_str} ({inside_raw}) in snippet: '{snippet}'"[:MAX_EVIDENCE_CHARS]
-                                )
+                                fig_start = sentence.rfind(fig_candidate_str, 0, m.start())
+                                if fig_start == -1:
+                                    fig_start = max(0, m.start() - len(fig_candidate_str))
+                                evidence = _format_word_boundary_snippet(sentence, fig_start, match_span_end)
+                                item_title = _determine_item_title(sentence, fig_start, m.end())
                                 c_info = f" in clause {segment.clause_ref}" if segment.clause_ref else ""
                                 explanation = (
                                     f"The amount in figures ({fig_candidate_str} = {fig_before.value}) "
@@ -334,6 +365,7 @@ def detect_pairs(
                                         explanation=explanation,
                                         details={
                                             "rule_id": "CONSISTENCY_FIGURE_WORDS_MISMATCH",
+                                            "title": item_title,
                                             "figure_raw": fig_candidate_str,
                                             "figure_value": str(fig_before.value),
                                             "words_raw": inside_raw,
@@ -426,6 +458,7 @@ def detect_pairs(
                         explanation=explanation,
                         details={
                             "rule_id": "CONSISTENCY_PERCENTAGE_AMOUNT_MISMATCH",
+                            "title": "GST: percentage calculation mismatch",
                             "base_raw": base_raw,
                             "base_value": str(base_val),
                             "percentage": str(pct_val * 100),

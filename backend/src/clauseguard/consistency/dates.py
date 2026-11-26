@@ -418,6 +418,7 @@ def detect_dates(
                         explanation=explanation,
                         details={
                             "rule_id": "CONSISTENCY_DATE_ORDER_CONFLICT",
+                            "title": "Contract Term: conflicting date sequence",
                             "start_date": sd.parsed.date.isoformat(),
                             "end_date": ed.parsed.date.isoformat(),
                             "start_raw": sd.raw_match,
@@ -471,6 +472,7 @@ def detect_dates(
                 explanation=explanation,
                 details={
                     "rule_id": "CONSISTENCY_EFFECTIVE_DATE_CONFLICT",
+                    "title": "Effective Date: conflicting date sequence",
                     "date_1": first_d.isoformat(),
                     "date_2": second_d.isoformat(),
                     "is_ambiguous": is_ambiguous,
@@ -564,6 +566,7 @@ def detect_dates(
                         explanation=explanation,
                         details={
                             "rule_id": "CONSISTENCY_TERM_LENGTH_CONFLICT",
+                            "title": "Term length: duration mismatch",
                             "stated_days": stated_days,
                             "actual_days": span_days,
                             "difference_days": diff,
@@ -634,6 +637,7 @@ def detect_dates(
                             explanation=explanation,
                             details={
                                 "rule_id": "CONSISTENCY_MILESTONE_DATE_ORDER_CONFLICT",
+                                "title": "Milestone sequence: conflicting date sequence",
                                 "earlier_milestone": m_i,
                                 "earlier_date": d_i.isoformat(),
                                 "earlier_raw": raw_i,

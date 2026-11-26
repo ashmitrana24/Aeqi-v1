@@ -31,8 +31,8 @@ from rapidfuzz.distance import Levenshtein
 
 from clauseguard.consistency.models import (
     CONSISTENCY_MODULE,
-    MAX_EVIDENCE_CHARS,
     ConsistencySettings,
+    format_word_boundary_snippet,
 )
 from clauseguard.schemas.findings import Finding, Severity
 
@@ -619,9 +619,7 @@ def detect_party_inconsistencies(
                     if v_key not in seen_variant_keys:
                         seen_variant_keys.add(v_key)
                         stats["variants_detected"] += 1
-                        snippet = seg_text[max(0, m.start() - 40) : min(len(seg_text), m.end() + 40)]
-                        if len(snippet) > MAX_EVIDENCE_CHARS:
-                            snippet = snippet[:MAX_EVIDENCE_CHARS]
+                        evidence = format_word_boundary_snippet(seg_text, m.start(), m.end())
 
                         findings.append(
                             Finding(
@@ -630,10 +628,11 @@ def detect_party_inconsistencies(
                                 severity=prt1_sev,
                                 page=segment.page,
                                 clause_ref=segment.clause_ref,
-                                evidence=f"Found '{cand_raw}' (expected party '{best_party.raw_name}') in: {snippet}",
+                                evidence=evidence,
                                 explanation=expl,
                                 details={
                                     "rule_id": "PRT001",
+                                    "title": f"{best_party.raw_name}: inconsistent party name",
                                     "party_name": best_party.raw_name,
                                     "variant": cand_raw,
                                     "similarity": round(best_score, 1),
@@ -645,9 +644,7 @@ def detect_party_inconsistencies(
                 if cand_base not in party_bases and unknown_party_count < settings.max_unknown_parties:
                     unknown_party_count += 1
                     stats["unknown_entities_detected"] += 1
-                    snippet = seg_text[max(0, m.start() - 40) : min(len(seg_text), m.end() + 40)]
-                    if len(snippet) > MAX_EVIDENCE_CHARS:
-                        snippet = snippet[:MAX_EVIDENCE_CHARS]
+                    evidence = format_word_boundary_snippet(seg_text, m.start(), m.end())
 
                     findings.append(
                         Finding(
@@ -656,13 +653,14 @@ def detect_party_inconsistencies(
                             severity=Severity.LOW,
                             page=segment.page,
                             clause_ref=segment.clause_ref,
-                            evidence=f"Entity name '{cand_raw}' in: {snippet}",
+                            evidence=evidence,
                             explanation=(
                                 f"Legal entity '{cand_raw}' appears in the text but is not among "
                                 f"the defined contracting parties."
                             ),
                             details={
                                 "rule_id": "PRT002",
+                                "title": f"{cand_raw}: unrecognized party entity",
                                 "entity_name": cand_raw,
                             },
                         )

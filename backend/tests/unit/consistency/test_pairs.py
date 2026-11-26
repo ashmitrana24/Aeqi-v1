@@ -139,7 +139,7 @@ def test_percentage_of_amount_mismatch_flagged():
         'exclusive of Goods and Services Tax. GST at 18 per cent, being Rs. 3,63,000, shall be payable in addition.'
     )
     index = build_text_index(doc)
-    findings, stats = detect_pairs(index, ConsistencySettings())
+    findings, _stats = detect_pairs(index, ConsistencySettings())
     pct_findings = [f for f in findings if f.type == "percentage_amount_mismatch"]
     assert len(pct_findings) == 1
     f = pct_findings[0]
@@ -157,6 +157,6 @@ def test_percentage_of_amount_matching_no_finding():
         'exclusive of Goods and Services Tax. GST at 18 per cent, being Rs. 3,33,000 (Rupees Three Lakh Thirty-Three Thousand Only).'
     )
     index = build_text_index(doc)
-    findings, stats = detect_pairs(index, ConsistencySettings())
+    findings, _stats = detect_pairs(index, ConsistencySettings())
     pct_findings = [f for f in findings if f.type == "percentage_amount_mismatch"]
     assert len(pct_findings) == 0

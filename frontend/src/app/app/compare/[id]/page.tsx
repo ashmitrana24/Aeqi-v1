@@ -614,7 +614,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
                     <div className="flex items-center gap-2">
                       <SeverityPill severity={f.severity as "low" | "medium" | "high" | "critical"} />
                       <span className="font-semibold text-[var(--text-primary)]">
-                        {f.type.replace(/_/g, " ")}
+                        {f.title || f.type.replace(/_/g, " ")}
                       </span>
                       {f.clause_ref && (
                         <span className="rounded bg-[var(--bg-card-muted)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--text-muted)]">

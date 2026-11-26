@@ -88,9 +88,12 @@ test.describe("Aeqi Workbench E2E & Visual Verification", () => {
     const badgeText = await page.getByTestId("risk-badge").textContent();
     expect(badgeText?.includes("MEDIUM") || badgeText?.includes("HIGH")).toBe(true);
 
-    // Assert title "Amount in words doesn't match the figure" exists
+    // Assert item-specific titles exist for the two discrepancy findings
     await expect(
-      page.getByText("Amount in words doesn't match the figure").first()
+      page.getByText("Project Fee: figure and words disagree").first()
+    ).toBeVisible();
+    await expect(
+      page.getByText("Monthly retainer: figure and words disagree").first()
     ).toBeVisible();
 
     // 3. Highlight selection and bounding box verification

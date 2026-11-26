@@ -45,6 +45,7 @@ export interface MaterialChange {
 export interface FindingDeltaItem {
   type: string;
   severity: string;
+  title?: string;
   clause_ref: string | null;
   explanation: string;
   evidence?: string | null;

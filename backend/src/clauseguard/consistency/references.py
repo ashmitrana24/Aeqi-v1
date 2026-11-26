@@ -23,6 +23,7 @@ from clauseguard.consistency.models import (
     CONSISTENCY_MODULE,
     MAX_EVIDENCE_CHARS,
     ConsistencySettings,
+    format_word_boundary_snippet,
 )
 from clauseguard.schemas.findings import Finding, Severity
 
@@ -428,7 +429,7 @@ def detect_cross_references(
             else:
                 targets_to_check.append(raw_target1)
 
-            snippet = seg_text[max(0, start_idx - 30) : min(len(seg_text), end_idx + 30)]
+            snippet = format_word_boundary_snippet(seg_text, start_idx, end_idx)
 
             for raw_t in targets_to_check:
                 clean_t = _clean_subitem_target(raw_t)
@@ -524,7 +525,7 @@ def detect_cross_references(
         else:
             severity = Severity.MEDIUM
 
-        evidence_str = f"Target '{target}' referenced in: {first_snippet}"
+        evidence_str = first_snippet
         if ref_count > 1:
             evidence_str += f" (and {ref_count - 1} other occurrence(s))"
         if len(evidence_str) > MAX_EVIDENCE_CHARS:
@@ -552,6 +553,7 @@ def detect_cross_references(
                 explanation=explanation,
                 details={
                     "rule_id": "XRF001",
+                    "title": f"Clause {target}: cross-reference to non-existent clause",
                     "missing_target": target,
                     "reference_count": ref_count,
                     "referencing_clauses": referencing_clauses,

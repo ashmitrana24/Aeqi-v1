@@ -456,6 +456,7 @@ def test_clause_with_open_integrity_finding_includes_note(monkeypatch: pytest.Mo
     """Item 2 test: If the document has an open integrity finding on the clause, Ask includes a short note."""
     import uuid
     from unittest.mock import MagicMock
+
     from clauseguard.ask.answer import execute_ask
     from clauseguard.ask.retrieval import RetrievalResult
     from clauseguard.config import Settings

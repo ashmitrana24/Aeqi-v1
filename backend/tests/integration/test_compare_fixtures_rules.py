@@ -9,8 +9,9 @@ Requirements:
 """
 
 from pathlib import Path
-from clauseguard.parsing.parse_document import parse_document
+
 from clauseguard.consistency.run import analyze
+from clauseguard.parsing.parse_document import parse_document
 
 FIXTURES_DIR = Path("backend/tests/fixtures/compare")
 

@@ -757,6 +757,7 @@ def get_findings(
         info = get_finding_type_info(f.type, f.module)
         uncertain = bool((f.details or {}).get("uncertain"))
         hl_objs = compute_highlights(f, pages, clauses)
+        title = (f.details or {}).get("title") or info.title
         items.append(
             FindingResponse(
                 id=f.id,
@@ -765,7 +766,7 @@ def get_findings(
                 type=f.type,
                 severity=f.severity,
                 category=info.category,
-                title=info.title,
+                title=title,
                 what_it_means=info.what_it_means,
                 what_to_check=info.what_to_check,
                 uncertain=uncertain,

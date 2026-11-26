@@ -13,6 +13,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from clauseguard.risk.catalog import get_finding_type_info
+
 
 @dataclass
 class FindingItem:
@@ -22,12 +24,18 @@ class FindingItem:
     explanation: str
     evidence: str | None = None
     module: str | None = None
+    title: str | None = None
     details: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
+        title = self.title or (self.details or {}).get("title")
+        if not title:
+            info = get_finding_type_info(self.type, self.module)
+            title = info.title
         return {
             "type": self.type,
             "severity": self.severity,
+            "title": title,
             "clause_ref": self.clause_ref,
             "explanation": self.explanation,
             "evidence": self.evidence,
@@ -59,23 +67,39 @@ def compute_findings_delta(
     # Normalize finding inputs to standard dicts
     def _to_dict(f: Any) -> dict[str, Any]:
         if isinstance(f, dict):
+            f_type = f.get("type", "unknown")
+            module = f.get("module")
+            details = f.get("details", {}) or {}
+            title = f.get("title") or details.get("title")
+            if not title:
+                info = get_finding_type_info(f_type, module)
+                title = info.title
             return {
-                "type": f.get("type", "unknown"),
+                "type": f_type,
                 "severity": f.get("severity", "low"),
+                "title": title,
                 "clause_ref": f.get("clause_ref"),
                 "explanation": f.get("explanation", ""),
                 "evidence": f.get("evidence"),
-                "module": f.get("module"),
-                "details": f.get("details", {}),
+                "module": module,
+                "details": details,
             }
+        f_type = getattr(f, "type", "unknown")
+        module = getattr(f, "module", None)
+        details = getattr(f, "details", {}) or {}
+        title = getattr(f, "title", None) or details.get("title")
+        if not title:
+            info = get_finding_type_info(f_type, module)
+            title = info.title
         return {
-            "type": getattr(f, "type", "unknown"),
+            "type": f_type,
             "severity": getattr(f, "severity", "low"),
+            "title": title,
             "clause_ref": getattr(f, "clause_ref", None),
             "explanation": getattr(f, "explanation", ""),
             "evidence": getattr(f, "evidence", None),
-            "module": getattr(f, "module", None),
-            "details": getattr(f, "details", {}),
+            "module": module,
+            "details": details,
         }
 
     norm_findings_a = [_to_dict(f) for f in findings_a]
