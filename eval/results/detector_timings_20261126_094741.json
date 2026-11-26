@@ -1,0 +1,219 @@
+{
+  "timestamp": "20261126_094741",
+  "default_budget_seconds": 10.0,
+  "budget_scaling_rule": "effective_budget = min(60.0, max(settings.budget_seconds, len(pages) * 1.0)) for docs > 10 pages, else settings.budget_seconds",
+  "root_cause_explanation": "Parties detector was not dropped due to execution budget constraints (total runtime was ~5-15ms vs 10,000ms budget). It was dropped because extract_parties failed to parse Indian preambles containing multi-comma addresses and statutory acts (e.g., 'Companies Act, 2013, having its registered office at Unit 12, ...'), extracting only 1 party instead of 2. Because parties_found < 2, the detector reported skipped_reason='fewer_than_2_parties'. In risk/aggregate.py line 328, any skipped detector was hardcoded to display 'Detector {d_name} was skipped due to execution budget constraints.' Fix: enhanced extract_parties with corporate entity alias matching and updated aggregate.py to display the genuine skip reason.",
+  "documents": {
+    "clean": {
+      "file": "backend/tests/fixtures/compare/software_services_agreement_india_clean.pdf",
+      "pages": 3,
+      "effective_budget_seconds": 10.0,
+      "total_analysis_duration_ms": 12.39,
+      "detectors": {
+        "pairs": {
+          "status": "ok",
+          "duration_ms": 3.1,
+          "finding_count": 0,
+          "stats": {
+            "pairs_found": 18,
+            "pairs_verified": 18,
+            "pairs_mismatched": 0,
+            "pairs_unparseable": 1
+          }
+        },
+        "dates": {
+          "status": "ok",
+          "duration_ms": 2.12,
+          "finding_count": 0,
+          "stats": {
+            "dates_found": 6,
+            "date_order_conflicts": 0,
+            "effective_date_conflicts": 0,
+            "term_conflicts": 0
+          }
+        },
+        "parties": {
+          "status": "ok",
+          "duration_ms": 4.69,
+          "finding_count": 0,
+          "stats": {
+            "parties_found": 2,
+            "variants_detected": 0,
+            "unknown_entities_detected": 0,
+            "skipped_reason": null
+          }
+        },
+        "references": {
+          "status": "ok",
+          "duration_ms": 2.02,
+          "finding_count": 0,
+          "stats": {
+            "references_found": 5,
+            "external_ignored": 3,
+            "dangling_detected": 0,
+            "dangling_targets": [],
+            "uncertain_moved_to_low": 0,
+            "skipped_reason": null
+          }
+        },
+        "numbering": {
+          "status": "ok",
+          "duration_ms": 0.3,
+          "finding_count": 0,
+          "stats": {
+            "top_level_clauses_found": 18,
+            "duplicates_detected": 0,
+            "gaps_detected": 0,
+            "gaps_correlated_with_xref": 0,
+            "skipped_reason": null
+          }
+        }
+      },
+      "party_findings": []
+    },
+    "clean_v2": {
+      "file": "backend/tests/fixtures/compare/software_services_agreement_india_clean_v2.pdf",
+      "pages": 3,
+      "effective_budget_seconds": 10.0,
+      "total_analysis_duration_ms": 4.98,
+      "detectors": {
+        "pairs": {
+          "status": "ok",
+          "duration_ms": 1.27,
+          "finding_count": 0,
+          "stats": {
+            "pairs_found": 17,
+            "pairs_verified": 17,
+            "pairs_mismatched": 0,
+            "pairs_unparseable": 1
+          }
+        },
+        "dates": {
+          "status": "ok",
+          "duration_ms": 1.96,
+          "finding_count": 0,
+          "stats": {
+            "dates_found": 6,
+            "date_order_conflicts": 0,
+            "effective_date_conflicts": 0,
+            "term_conflicts": 0
+          }
+        },
+        "parties": {
+          "status": "ok",
+          "duration_ms": 1.02,
+          "finding_count": 0,
+          "stats": {
+            "parties_found": 2,
+            "variants_detected": 0,
+            "unknown_entities_detected": 0,
+            "skipped_reason": null
+          }
+        },
+        "references": {
+          "status": "ok",
+          "duration_ms": 0.47,
+          "finding_count": 0,
+          "stats": {
+            "references_found": 5,
+            "external_ignored": 3,
+            "dangling_detected": 0,
+            "dangling_targets": [],
+            "uncertain_moved_to_low": 0,
+            "skipped_reason": null
+          }
+        },
+        "numbering": {
+          "status": "ok",
+          "duration_ms": 0.15,
+          "finding_count": 0,
+          "stats": {
+            "top_level_clauses_found": 18,
+            "duplicates_detected": 0,
+            "gaps_detected": 0,
+            "gaps_correlated_with_xref": 0,
+            "skipped_reason": null
+          }
+        }
+      },
+      "party_findings": []
+    },
+    "errors": {
+      "file": "backend/tests/fixtures/compare/software_services_agreement_india_errors.pdf",
+      "pages": 3,
+      "effective_budget_seconds": 10.0,
+      "total_analysis_duration_ms": 6.17,
+      "detectors": {
+        "pairs": {
+          "status": "ok",
+          "duration_ms": 1.1,
+          "finding_count": 2,
+          "stats": {
+            "pairs_found": 14,
+            "pairs_verified": 12,
+            "pairs_mismatched": 2,
+            "pairs_unparseable": 1
+          }
+        },
+        "dates": {
+          "status": "ok",
+          "duration_ms": 1.6,
+          "finding_count": 1,
+          "stats": {
+            "dates_found": 5,
+            "date_order_conflicts": 1,
+            "effective_date_conflicts": 0,
+            "term_conflicts": 0
+          }
+        },
+        "parties": {
+          "status": "ok",
+          "duration_ms": 1.79,
+          "finding_count": 1,
+          "stats": {
+            "parties_found": 2,
+            "variants_detected": 1,
+            "unknown_entities_detected": 0,
+            "skipped_reason": null
+          }
+        },
+        "references": {
+          "status": "ok",
+          "duration_ms": 1.44,
+          "finding_count": 1,
+          "stats": {
+            "references_found": 5,
+            "external_ignored": 2,
+            "dangling_detected": 1,
+            "dangling_targets": [
+              "19.4"
+            ],
+            "uncertain_moved_to_low": 0,
+            "skipped_reason": null
+          }
+        },
+        "numbering": {
+          "status": "ok",
+          "duration_ms": 0.14,
+          "finding_count": 0,
+          "stats": {
+            "top_level_clauses_found": 17,
+            "duplicates_detected": 0,
+            "gaps_detected": 0,
+            "gaps_correlated_with_xref": 0,
+            "skipped_reason": null
+          }
+        }
+      },
+      "party_findings": [
+        {
+          "type": "party_name_variant",
+          "severity": "medium",
+          "clause_ref": "9",
+          "explanation": "Party name variant 'Vertex Ledgers Technologies\nPrivate Limited' differs slightly from defined party 'Vertex Ledger Technologies Private Limited' (near-identical spelling; similarity 98.6%).",
+          "evidence": "Found 'Vertex Ledgers Technologies\nPrivate Limited' (expected party 'Vertex Ledger Technologies Private Limited') in: ll not infringe any third-party rights. Vertex Ledgers Technologies\nPrivate Limited warrants that it has full authority to "
+        }
+      ]
+    }
+  }
+}

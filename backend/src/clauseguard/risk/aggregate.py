@@ -321,11 +321,21 @@ def summarize(
             d_st = det.get("status")
             if d_st == "skipped":
                 has_warning = True
+                skip_reason = (det.get("stats") or {}).get("skipped_reason")
+                if skip_reason == "budget_exceeded":
+                    msg = f"Detector '{d_name}' was skipped due to execution budget constraints."
+                elif skip_reason == "fewer_than_2_parties":
+                    msg = f"Detector '{d_name}' was skipped: fewer than 2 distinct parties found in preamble."
+                elif skip_reason:
+                    clean_reason = str(skip_reason).replace("_", " ")
+                    msg = f"Detector '{d_name}' was skipped: {clean_reason}."
+                else:
+                    msg = f"Detector '{d_name}' was skipped due to execution budget constraints."
                 coverage_notes.append(
                     CoverageNote(
                         level="warning",
                         code=f"detector_skipped_{d_name}",
-                        message=f"Detector '{d_name}' was skipped due to execution budget constraints.",
+                        message=msg,
                     )
                 )
             elif d_st == "error":

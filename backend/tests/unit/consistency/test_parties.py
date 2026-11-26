@@ -264,3 +264,33 @@ def test_near_identical_spelling_stays_medium():
     assert "near-identical spelling" in variants[0].explanation
 
 
+def test_indian_corporate_preamble_and_one_letter_variant():
+    """Extracts parties from preambles with statutory acts and multi-comma addresses, flagging one-letter variant."""
+    intro = (
+        'This Agreement is entered into by and between Vertex Ledger Technologies Private Limited, '
+        'a company incorporated under the Companies Act, 2013, having its registered office at Unit 12, '
+        'Business Tower, Bandra Kurla Complex, Mumbai 400051 (the "Client"), and Kalpavriksha Digital '
+        'Solutions LLP, a limited liability partnership registered under the Limited Liability Partnership Act, 2008, '
+        'having its office at Plot 44, Outer Ring Road, Bengaluru 560103 (the "Service Provider").'
+    )
+    doc = _make_doc(
+        intro,
+        [
+            ("1", "Service Provider shall deliver the software deliverables to Client."),
+            ("9", "Vertex Ledgers Technologies Private Limited warrants that it has full authority."),
+        ],
+    )
+    index = build_text_index(doc)
+    settings = ConsistencySettings()
+    findings, stats = detect_party_inconsistencies(doc, index, settings)
+
+    assert stats["parties_found"] == 2
+    assert stats["variants_detected"] == 1
+    variants = [f for f in findings if f.type == "party_name_variant"]
+    assert len(variants) == 1
+    assert variants[0].severity == Severity.MEDIUM
+    assert "Vertex Ledgers Technologies Private Limited" in variants[0].explanation
+    assert "Vertex Ledger Technologies Private Limited" in variants[0].explanation
+
+
+

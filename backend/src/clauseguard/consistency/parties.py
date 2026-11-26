@@ -223,7 +223,7 @@ def extract_parties(
     seen_normalized: set[str] = set()
 
     def _add_party(name: str, aliases: list[str] | None = None) -> None:
-        name = name.strip().rstrip(" ,.;:")
+        name = re.sub(r"\s+", " ", name).strip().rstrip(" ,.;:")
         # Filter obvious non-entity labels
         if not name or len(name) < 3 or len(name) > 100:
             return
@@ -334,7 +334,26 @@ def extract_parties(
         if len(parties) >= 2:
             return parties
 
-    # 4. Search preamble for defined terms like (the "Company"), ("Client"), ("Vyera")
+    # 4. Corporate entity names with defined aliases (handles multi-comma acts & addresses, e.g. Indian Companies Act):
+    entity_alias_matches = re.finditer(
+        r"(?:between|among|\band\b|;\s*|\n|^)\s*"
+        r"([A-Z][A-Za-z0-9&'.\-\s]{1,80}?"
+        r"(?:Pvt\.?\s*Ltd\.?|Private\s+Limited|Private\s+Ltd\.?|Ltd\.?|Limited|"
+        r"Inc\.?|Incorporated|Corp\.?|Corporation|L\.?L\.?C\.?|L\.?L\.?P\.?|LLP|LLC))\b"
+        r"(?:(?!\n\s*\n)[^(]){0,400}?"
+        r"\((?:hereinafter\s+(?:referred\s+to\s+as\s+)?(?:the\s+)?|the\s+)?[\"']([^\"']+)[\"']\)",
+        intro_text,
+    )
+    for m_ent in entity_alias_matches:
+        raw_n = m_ent.group(1).strip()
+        alias = m_ent.group(2).strip()
+        if alias.lower() in _NON_PARTY_ALIASES:
+            continue
+        _add_party(raw_n, [alias])
+    if len(parties) >= 2:
+        return parties
+
+    # 5. Search preamble for defined terms like (the "Company"), ("Client"), ("Vyera")
     defined_matches = re.finditer(
         r"(?:between|among|\band\b|;\s*|\n|^)\s*"
         r"([A-Z][A-Za-z0-9&',.\-\s]{2,100}?)"
@@ -379,13 +398,21 @@ def detect_party_inconsistencies(
         "skipped_reason": None,
     }
 
-    # Build intro text from page 0 and early clauses (clause 0 and 1)
-    p0_text = doc.pages[0].text if doc.pages else ""
-    early_clauses_text = "\n".join(c.text for c in doc.clauses[:2])
-    intro_text = f"{p0_text}\n{early_clauses_text}"
-    full_text = "\n".join(p.text for p in doc.pages) if doc.pages else ""
+    # Build intro text: prefer dedicated preamble clause if present, fallback to page 0 and early clauses
+    preamble_clauses = [c.text for c in doc.clauses if c.kind == "preamble" or c.clause_id in ("0", "preamble")]
+    if preamble_clauses:
+        intro_text = "\n\n".join(preamble_clauses)
+        parties = extract_parties(doc, intro_text)
+    else:
+        parties = []
 
-    parties = extract_parties(doc, intro_text)
+    if len(parties) < settings.min_parties_for_detector:
+        p0_text = doc.pages[0].text if doc.pages else ""
+        early_clauses_text = "\n".join(c.text for c in doc.clauses[:2])
+        intro_text = f"{p0_text}\n{early_clauses_text}"
+        parties = extract_parties(doc, intro_text)
+
+    full_text = "\n".join(p.text for p in doc.pages) if doc.pages else ""
     stats["parties_found"] = len(parties)
 
     if len(parties) < settings.min_parties_for_detector:

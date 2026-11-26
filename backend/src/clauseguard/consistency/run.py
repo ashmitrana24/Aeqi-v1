@@ -128,6 +128,13 @@ def analyze(
     start_time = time.perf_counter()
     index = build_text_index(doc)
 
+    # Scale budget with document size: baseline budget for up to 10 pages, +1.0s/page beyond, capped at 60s
+    page_count = len(doc.pages) if doc.pages else 1
+    if settings.budget_seconds >= 10.0 and page_count > 10:
+        effective_budget = min(60.0, max(settings.budget_seconds, float(page_count) * 1.0))
+    else:
+        effective_budget = settings.budget_seconds
+
     raw_findings: list[Finding] = []
     detector_statuses: list[DetectorStatus] = []
     aggregated_stats: dict[str, Any] = {}
@@ -154,7 +161,7 @@ def analyze(
 
     for name, detector_fn in detectors:
         elapsed = time.perf_counter() - start_time
-        if elapsed >= settings.budget_seconds:
+        if elapsed >= effective_budget:
             budget_exceeded = True
             detector_statuses.append(
                 DetectorStatus(

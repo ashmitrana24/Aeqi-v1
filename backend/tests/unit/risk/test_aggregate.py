@@ -133,11 +133,23 @@ def test_coverage_notes_generation() -> None:
             "module": "consistency",
             "status": "partial",
             "error": "Time budget exceeded",
-            "detector_status": {"detectors": [{"detector": "parties", "status": "skipped"}]},
+            "detector_status": {"detectors": [{"detector": "parties", "status": "skipped", "stats": {"skipped_reason": "budget_exceeded"}}]},
         }
     ]
     s_runs = summarize([], coverage_inputs={"analysis_runs": cov_runs})
     assert s_runs.has_coverage_warning
+    assert any("budget constraints" in n.message for n in s_runs.coverage_notes)
+
+    # Specific skip reason when not budget exceeded
+    cov_fewer = [
+        {
+            "module": "consistency",
+            "status": "partial",
+            "detector_status": {"detectors": [{"detector": "parties", "status": "skipped", "stats": {"skipped_reason": "fewer_than_2_parties"}}]},
+        }
+    ]
+    s_fewer = summarize([], coverage_inputs={"analysis_runs": cov_fewer})
+    assert any("fewer than 2 distinct parties" in n.message for n in s_fewer.coverage_notes)
     assert any("skipped" in n.code for n in s_runs.coverage_notes)
 
 
