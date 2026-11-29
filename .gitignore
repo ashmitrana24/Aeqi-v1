@@ -34,6 +34,7 @@ Thumbs.db
 htmlcov/
 .coverage
 *.cover
+eval/results/*partial*.json
 
 # Misc
 *.log
