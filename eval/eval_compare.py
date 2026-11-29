@@ -68,6 +68,7 @@ def get_git_commit_hash() -> str:
 def is_git_dirty() -> bool:
     """Return True if the working tree has uncommitted changes, False otherwise."""
     try:
+        subprocess.run(["git", "update-index", "-q", "--refresh"], check=False, stderr=subprocess.DEVNULL)
         out = subprocess.check_output(
             ["git", "status", "--porcelain"], text=True, stderr=subprocess.DEVNULL
         ).strip()
