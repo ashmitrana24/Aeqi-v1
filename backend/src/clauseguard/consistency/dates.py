@@ -24,6 +24,7 @@ from clauseguard.consistency.models import (
     CONSISTENCY_MODULE,
     MAX_EVIDENCE_CHARS,
     ConsistencySettings,
+    format_word_boundary_snippet,
 )
 from clauseguard.consistency.numbers import words_to_decimal
 from clauseguard.consistency.text_index import ContractSegment, TextIndex, split_sentences
@@ -310,7 +311,7 @@ def extract_date_occurrences(
 
                 # Context window scoped between previous date end and this date start (up to 120 chars)
                 scoped_preceding = sent[max(prev_end, start_idx - 120) : start_idx]
-                full_window = sent[max(0, start_idx - 40) : min(len(sent), end_idx + 40)]
+                full_window = format_word_boundary_snippet(sent, start_idx, end_idx, window=40)
 
                 role = "other"
                 if _EFFECTIVE_DEF_RE.search(scoped_preceding):
@@ -637,7 +638,8 @@ def detect_dates(
                             explanation=explanation,
                             details={
                                 "rule_id": "CONSISTENCY_MILESTONE_DATE_ORDER_CONFLICT",
-                                "title": "Milestone sequence: conflicting date sequence",
+                                "title": "Milestone sequence: out of order",
+                                "what_it_means": f"Milestone {m_j} is due before Milestone {m_i}.",
                                 "earlier_milestone": m_i,
                                 "earlier_date": d_i.isoformat(),
                                 "earlier_raw": raw_i,

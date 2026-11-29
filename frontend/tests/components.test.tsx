@@ -4,8 +4,9 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { RiskBadge } from "../src/components/risk-badge";
 import { RiskGauge } from "../src/components/risk-gauge";
 import { SeverityPill } from "../src/components/severity-pill";
+import { SummaryCard } from "../src/components/summary-card";
 import { FindingsTab } from "../src/components/findings-tab";
-import type { FindingResponse } from "../src/lib/api";
+import type { FindingResponse, RiskSummary } from "../src/lib/api";
 
 describe("RiskBadge", () => {
   it("renders low band with correct label and score", () => {
@@ -199,5 +200,101 @@ describe("FindingsTab", () => {
     expect(screen.getByText("Project Fee: figure and words disagree")).toBeInTheDocument();
     expect(screen.getByText("Monthly retainer: figure and words disagree")).toBeInTheDocument();
     expect(screen.getByText(/the "Project Fee"/)).toBeInTheDocument();
+  });
+
+  it("verifies title consistency between Primary Review Items top list and finding cards", () => {
+    const findingsList: FindingResponse[] = [
+      {
+        id: "f-mr",
+        document_id: "doc-1",
+        module: "consistency",
+        type: "figure_words_mismatch",
+        category: "inconsistency",
+        title: "Monthly retainer: figure and words disagree",
+        severity: "critical",
+        page: 1,
+        clause_ref: "4.2",
+        evidence: "Rs. 25,000 (Rupees Two Lakh Fifty Thousand Only)",
+        explanation: "Disagreement",
+        what_it_means: "Figure differs from words",
+        what_to_check: "Check fee",
+        uncertain: false,
+        feedback: null,
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: "f-gst",
+        document_id: "doc-1",
+        module: "consistency",
+        type: "percentage_amount_mismatch",
+        category: "inconsistency",
+        title: "GST: percentage calculation mismatch",
+        severity: "high",
+        page: 1,
+        clause_ref: "4.3",
+        evidence: "GST at 18 per cent, being Rs. 3,63,000",
+        explanation: "Calculation mismatch",
+        what_it_means: "Percentage differs",
+        what_to_check: "Check GST",
+        uncertain: false,
+        feedback: null,
+        created_at: new Date().toISOString(),
+      },
+    ];
+
+    const mockSummary: RiskSummary = {
+      score: 85,
+      band: "high",
+      headline: "High risk document",
+      coverage_notes: [],
+      top_reasons: [
+        {
+          finding_id: "f-mr",
+          type: "figure_words_mismatch",
+          title: "Monthly retainer: figure and words disagree",
+          severity: "critical",
+          category: "inconsistency",
+          clause_ref: "4.2",
+          page: 1,
+          explanation: "Disagreement",
+        },
+        {
+          finding_id: "f-gst",
+          type: "percentage_amount_mismatch",
+          title: "GST: percentage calculation mismatch",
+          severity: "high",
+          category: "inconsistency",
+          clause_ref: "4.3",
+          page: 1,
+          explanation: "Calculation mismatch",
+        },
+      ],
+      counts_by_category: { inconsistency: 2, tampering: 0 },
+      minor_notes_count: 0,
+      risk_factors: [],
+    };
+
+    const { container: summaryContainer } = render(
+      <SummaryCard
+        summary={mockSummary}
+        onSelectFinding={vi.fn()}
+        findings={findingsList}
+      />
+    );
+
+    const { container: findingsContainer } = render(
+      <FindingsTab
+        findings={findingsList}
+        selectedFindingId="f-mr"
+        onSelectFinding={vi.fn()}
+        onFeedbackChange={vi.fn()}
+      />
+    );
+
+    // Both the SummaryCard top list and FindingsTab cards must show the exact same item-specific titles
+    for (const f of findingsList) {
+      expect(summaryContainer.textContent).toContain(f.title);
+      expect(findingsContainer.textContent).toContain(f.title);
+    }
   });
 });

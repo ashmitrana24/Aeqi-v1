@@ -85,22 +85,24 @@ def split_sentences(text: str) -> list[str]:
     if not text:
         return []
 
-    # Group lines: keep key-value lines standalone, merge running text lines
-    raw_lines = [line.strip() for line in text.splitlines() if line.strip()]
+    # Group lines by paragraphs (split by blank lines), keeping KV lines standalone
+    raw_paras = [p.strip() for p in re.split(r"\n\s*\n+", text) if p.strip()]
     paragraphs: list[str] = []
-    curr_lines: list[str] = []
 
-    for line in raw_lines:
-        is_kv = bool(_KV_LINE_RE.match(line))
-        if is_kv:
-            if curr_lines:
-                paragraphs.append(" ".join(curr_lines))
-                curr_lines = []
-            paragraphs.append(line)
-        else:
-            curr_lines.append(line)
-    if curr_lines:
-        paragraphs.append(" ".join(curr_lines))
+    for para in raw_paras:
+        raw_lines = [line.strip() for line in para.splitlines() if line.strip()]
+        curr_lines: list[str] = []
+        for line in raw_lines:
+            is_kv = bool(_KV_LINE_RE.match(line))
+            if is_kv:
+                if curr_lines:
+                    paragraphs.append(" ".join(curr_lines))
+                    curr_lines = []
+                paragraphs.append(line)
+            else:
+                curr_lines.append(line)
+        if curr_lines:
+            paragraphs.append(" ".join(curr_lines))
 
     sentences: list[str] = []
 
@@ -178,7 +180,7 @@ def build_text_index(parsed_doc: ParsedDocument) -> TextIndex:
                 clause_ids.add(clause_id)
                 kind = "clause"
 
-            seg_text = f"{c.heading}\n{c.text}".strip() if c.heading else c.text.strip()
+            seg_text = f"{c.heading}\n\n{c.text}".strip() if c.heading else c.text.strip()
             if not seg_text:
                 continue
 

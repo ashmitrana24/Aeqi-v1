@@ -206,16 +206,35 @@ test.describe("Aeqi Workbench E2E & Visual Verification", () => {
     await page.waitForURL(/\/app\/documents\/.+/);
     await expect(page.getByTestId("risk-badge")).toBeVisible({ timeout: 35000 });
 
+    // Verify Primary Review Items list at top of page
+    await expect(page.getByText("Primary Review Items:")).toBeVisible();
+    const topMonthly = page.locator("button", { hasText: "Monthly retainer: figure and words disagree" });
+    const topGst = page.locator("button", { hasText: "GST: percentage calculation mismatch" });
+    await expect(topMonthly.first()).toBeVisible();
+    await expect(topGst.first()).toBeVisible();
+
     const analysisTabBtn = page.getByRole("button", { name: "Analysis & Tabs" });
     if (await analysisTabBtn.isVisible()) {
       await analysisTabBtn.click();
     }
 
+    // Verify cards display the exact same item-specific titles
     await expect(
       page.getByText("Project Fee: figure and words disagree").first()
     ).toBeVisible();
     await expect(
       page.getByText("Monthly retainer: figure and words disagree").first()
+    ).toBeVisible();
+    await expect(
+      page.getByText("GST: percentage calculation mismatch").first()
+    ).toBeVisible();
+    await expect(
+      page.getByText("Milestone sequence: out of order").first()
+    ).toBeVisible();
+
+    // Verify milestone finding description is item-specific
+    await expect(
+      page.getByText("Milestone 2 is due before Milestone 1").first()
     ).toBeVisible();
   });
 });

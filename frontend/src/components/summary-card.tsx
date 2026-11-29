@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { AlertTriangle, ChevronDown, ChevronUp, ArrowRight } from "lucide-react";
-import type { RiskSummary, TopReason } from "@/lib/api";
+import type { FindingResponse, RiskSummary, TopReason } from "@/lib/api";
 import { RiskBadge } from "./risk-badge";
 import { RiskGauge } from "./risk-gauge";
 import { SeverityPill } from "./severity-pill";
@@ -10,9 +10,10 @@ import { SeverityPill } from "./severity-pill";
 interface SummaryCardProps {
   summary: RiskSummary | null | undefined;
   onSelectFinding: (findingId: string, page?: number | null) => void;
+  findings?: FindingResponse[];
 }
 
-export function SummaryCard({ summary, onSelectFinding }: SummaryCardProps) {
+export function SummaryCard({ summary, onSelectFinding, findings }: SummaryCardProps) {
   const [coverageExpanded, setCoverageExpanded] = useState(false);
 
   if (!summary) return null;
@@ -98,26 +99,33 @@ export function SummaryCard({ summary, onSelectFinding }: SummaryCardProps) {
                 Primary Review Items:
               </span>
               <div className="space-y-1">
-                {topReasons.slice(0, 3).map((reason: TopReason, idx: number) => (
-                  <button
-                    key={idx}
-                    onClick={() =>
-                      reason.finding_id && onSelectFinding(reason.finding_id, reason.page)
-                    }
-                    className="flex w-full items-center justify-between rounded-lg p-1.5 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)] hover:text-[var(--text-primary)] transition-colors group focus-visible:outline focus-visible:outline-1"
-                  >
-                    <div className="flex items-center gap-2 truncate">
-                      <SeverityPill severity={reason.severity} size="sm" />
-                      <span className="truncate font-medium">{reason.title}</span>
-                      {reason.clause_ref && (
-                        <span className="text-[10px] font-mono text-[var(--text-muted)]">
-                          cl. {reason.clause_ref}
-                        </span>
-                      )}
-                    </div>
-                    <ArrowRight className="h-3 w-3 text-[var(--text-muted)] group-hover:text-[var(--accent)] shrink-0 ml-1 transition-colors" />
-                  </button>
-                ))}
+                {topReasons.slice(0, 3).map((reason: TopReason, idx: number) => {
+                  const matchingFinding = findings?.find(
+                    (f) => String(f.id) === String(reason.finding_id)
+                  );
+                  const displayTitle = matchingFinding?.title || reason.title;
+
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() =>
+                        reason.finding_id && onSelectFinding(reason.finding_id, reason.page)
+                      }
+                      className="flex w-full items-center justify-between rounded-lg p-1.5 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)] hover:text-[var(--text-primary)] transition-colors group focus-visible:outline focus-visible:outline-1"
+                    >
+                      <div className="flex items-center gap-2 truncate">
+                        <SeverityPill severity={reason.severity} size="sm" />
+                        <span className="truncate font-medium">{displayTitle}</span>
+                        {reason.clause_ref && (
+                          <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                            cl. {reason.clause_ref}
+                          </span>
+                        )}
+                      </div>
+                      <ArrowRight className="h-3 w-3 text-[var(--text-muted)] group-hover:text-[var(--accent)] shrink-0 ml-1 transition-colors" />
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}

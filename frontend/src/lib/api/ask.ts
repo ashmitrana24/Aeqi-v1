@@ -51,8 +51,8 @@ export interface AskAnswerResponse {
   question: string;
   answer: string;
   citations: Citation[];
-  status: "answered" | "insufficient_evidence" | "retrieve_only" | "declined_advice" | "declined_instruction";
-  verification_kind?: "answered" | "abstention" | "declined_advice" | "declined_instruction" | null;
+  status: "answered" | "insufficient_evidence" | "retrieve_only" | "declined_advice" | "declined_instruction" | "empty_response";
+  verification_kind?: "answered" | "abstention" | "declined_advice" | "declined_instruction" | "empty_response" | null;
   token_count?: number | null;
   latency_ms?: number | null;
   hidden_text_excluded?: boolean;
@@ -75,7 +75,7 @@ export interface MessageItem {
   hidden_text_excluded?: boolean;
   masked_count?: number;
   status?: string;
-  verification_kind?: "answered" | "abstention" | "declined_advice" | "declined_instruction";
+  verification_kind?: "answered" | "abstention" | "declined_advice" | "declined_instruction" | "empty_response";
   sources_searched?: Citation[];
 }
 
@@ -103,11 +103,11 @@ export interface SSEMetadataEvent {
 }
 
 export interface SSEDoneEvent {
-  status: "answered" | "insufficient_evidence" | "retrieve_only" | "declined_advice" | "declined_instruction";
+  status: "answered" | "insufficient_evidence" | "retrieve_only" | "declined_advice" | "declined_instruction" | "empty_response";
   token_count: number;
   latency_ms: number;
   hidden_text_excluded?: boolean;
-  verification_kind?: "answered" | "abstention" | "declined_advice" | "declined_instruction";
+  verification_kind?: "answered" | "abstention" | "declined_advice" | "declined_instruction" | "empty_response";
   verified?: boolean;
   unverified_reasons?: string[];
   masked_count?: number;

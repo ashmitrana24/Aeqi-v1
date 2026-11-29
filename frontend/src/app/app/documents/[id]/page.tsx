@@ -391,6 +391,7 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
           <SummaryCard
             summary={riskSummary}
             onSelectFinding={handleSelectFinding}
+            findings={findingsData?.items}
           />
 
           {/* Mobile & Tablet Mode Tabs (below 1024px) */}

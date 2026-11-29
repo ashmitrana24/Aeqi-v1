@@ -767,8 +767,8 @@ def get_findings(
                 severity=f.severity,
                 category=info.category,
                 title=title,
-                what_it_means=info.what_it_means,
-                what_to_check=info.what_to_check,
+                what_it_means=(f.details or {}).get("what_it_means") or info.what_it_means,
+                what_to_check=(f.details or {}).get("what_to_check") or info.what_to_check,
                 uncertain=uncertain,
                 feedback=feedback_map.get(f.id),
                 highlights=[

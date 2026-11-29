@@ -387,7 +387,7 @@ describe('Part 2.1: Ask Tab Logic and Rendering Decisions', () => {
             verified: false,
             citations: [],
           },
-        ] as any,
+        ],
         streamingMessage: null,
         isStreaming: false,
         rateLimitCountdown: null,
@@ -402,24 +402,35 @@ describe('Part 2.1: Ask Tab Logic and Rendering Decisions', () => {
         clearChat: vi.fn(),
         selectConversation: vi.fn(),
         lastCompletedAnswer: null,
-        deleteConversation: vi.fn() as any,
+        deleteConversation: vi.fn(),
         isDeletingConversation: false,
-      });
+      } as unknown as ReturnType<typeof askHooks.useAskChat>);
 
       vi.spyOn(askHooks, 'useLlmStatus').mockReturnValue({
-        data: { available: true, model: 'Aeqi Core', provider: 'fake', consent_required: false, disclaimer: 'AI' } as any,
+        data: {
+          available: true,
+          model: 'Aeqi Core',
+          provider: 'fake',
+          streaming: false,
+          assistant_name: 'Aeqi Assistant',
+          persona: 'expert',
+          consent_required: false,
+          consent_text: '',
+          consent_notice: '',
+          disclaimer: 'AI',
+        },
         isLoading: false,
-      } as any);
+      } as unknown as ReturnType<typeof askHooks.useLlmStatus>);
 
       vi.spyOn(askHooks, 'useAskSuggestions').mockReturnValue({
-        data: { suggestions: [] } as any,
+        data: { document_id: 'doc_test_1', suggestions: [] },
         isLoading: false,
-      } as any);
+      } as unknown as ReturnType<typeof askHooks.useAskSuggestions>);
 
       vi.spyOn(askHooks, 'useConversations').mockReturnValue({
         data: [],
         isLoading: false,
-      } as any);
+      } as unknown as ReturnType<typeof askHooks.useConversations>);
 
       render(
         <AskTab documentId="doc_test_1" onSelectCitation={vi.fn()} />,

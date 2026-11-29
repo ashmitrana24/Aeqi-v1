@@ -253,11 +253,14 @@ def summarize(
         mod = _get_val(f, "module", None)
         info = get_finding_type_info(ftype, mod)
         fid = _get_val(f, "id", None)
+        details = _get_val(f, "details", None) or {}
+        item_title = details.get("title") if isinstance(details, dict) else None
+        title = item_title or _get_val(f, "title", None) or info.title
         top_reasons.append(
             TopReason(
                 finding_id=fid,
                 type=ftype,
-                title=info.title,
+                title=title,
                 severity=_get_severity_val(f),
                 category=info.category,
                 clause_ref=_get_val(f, "clause_ref", None),

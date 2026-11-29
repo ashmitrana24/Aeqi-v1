@@ -58,7 +58,14 @@ def _format_word_boundary_snippet(full_text: str, match_start: int, match_end: i
     snippet = full_text[raw_start:raw_end].strip()
     prefix = "..." if raw_start > 0 else ""
     suffix = "..." if raw_end < len(full_text) else ""
-    return f"{prefix}{snippet}{suffix}"[:MAX_EVIDENCE_CHARS]
+    res = f"{prefix}{snippet}{suffix}"[:MAX_EVIDENCE_CHARS]
+    m_glue = re.match(
+        r"^(?:[A-Z][A-Za-z0-9, &'-]{3,50}\s+)(The\s+|This\s+|In\s+|All\s+|Each\s+|Either\s+|Neither\s+)",
+        res,
+    )
+    if m_glue and not res.startswith("The ") and not res.startswith("This "):
+        res = res[m_glue.start(1) :]
+    return res
 
 
 def _determine_item_title(sentence: str, match_start: int, match_end: int) -> str:

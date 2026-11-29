@@ -249,7 +249,7 @@ export function FindingsTab({
 
               {/* Evidence Code Block */}
               {f.evidence && (
-                <div className="mt-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] p-2.5 text-[12.5px] font-mono text-[var(--text-primary)] break-all leading-normal">
+                <div className="mt-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] p-2.5 text-[12.5px] font-mono text-[var(--text-primary)] break-words [word-break:normal] leading-normal">
                   <span className="select-none text-[10px] uppercase tracking-wider text-[var(--text-muted)] block mb-1">
                     Evidence:
                   </span>
