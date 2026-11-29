@@ -68,3 +68,4 @@ class ExplainSummaryResponse(BaseModel):
     verification_note: str | None = None
     requires_consent: bool = False
     provider: str = "none"
+    error_reason: str | None = None

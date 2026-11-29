@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import uuid
 from pathlib import Path
 
 import pytest
@@ -37,7 +38,8 @@ def test_full_auth_flow_and_lifecycle(auth_client: TestClient, tmp_path: Path) -
     }
 
     # 2. Signup
-    email = "testflow@example.com"
+    unique_id = uuid.uuid4().hex[:8]
+    email = f"testflow_{unique_id}@example.com"
     pwd = "my-secure-password-12345"
     signup_res = client.post(
         "/v1/auth/signup",
@@ -48,11 +50,11 @@ def test_full_auth_flow_and_lifecycle(auth_client: TestClient, tmp_path: Path) -
     assert "If that email can be used, we sent a message" in signup_res.json()["message"]
 
     # Read the verification token from mail storage
-    mail_dir = Path("./storage/mails")
-    mail_files = list(mail_dir.glob("*.txt"))
-    assert len(mail_files) >= 1
-    # Find latest mail for testflow
-    latest_mail = sorted(mail_files, key=lambda f: f.stat().st_mtime)[-1]
+    from clauseguard.config import get_settings
+    mail_dir = Path(get_settings().mail_storage_dir)
+    user_mails = list(mail_dir.glob(f"*{unique_id}*.txt"))
+    assert len(user_mails) >= 1
+    latest_mail = sorted(user_mails, key=lambda f: f.stat().st_mtime)[-1]
     mail_content = latest_mail.read_text(encoding="utf-8")
     assert email in mail_content
 
@@ -175,11 +177,13 @@ def test_full_auth_flow_and_lifecycle(auth_client: TestClient, tmp_path: Path) -
 @pytest.mark.integration
 def test_resend_verification_endpoint(auth_client: TestClient) -> None:
     client = auth_client
-    mail_dir = Path("./storage/mails")
+    from clauseguard.config import get_settings
+    mail_dir = Path(get_settings().mail_storage_dir)
     origin_header = {"Origin": "http://localhost:3000"}
 
     # 1. Signup unverified user
-    email = "resend_test_user@example.com"
+    uid = uuid.uuid4().hex[:8]
+    email = f"resend_test_user_{uid}@example.com"
     signup_res = client.post(
         "/v1/auth/signup",
         json={"email": email, "password": "secure-password-12345", "full_name": "Resend Tester"},
@@ -187,8 +191,8 @@ def test_resend_verification_endpoint(auth_client: TestClient) -> None:
     )
     assert signup_res.status_code == 200
 
-    # Record mails count
-    initial_mails = list(mail_dir.glob("*.txt"))
+    # Record mails count for this user
+    initial_mails = list(mail_dir.glob(f"*{uid}*"))
 
     # 2. Unauthenticated resend with valid unverified email
     # Clear cookies so client has NO session cookie and NO CSRF cookie
@@ -202,13 +206,13 @@ def test_resend_verification_endpoint(auth_client: TestClient) -> None:
     assert res.json()["message"] == "Verification email sent if eligible."
 
     # Verify new mail file was created for this user
-    after_mails = list(mail_dir.glob("*.txt"))
+    after_mails = list(mail_dir.glob(f"*{uid}*"))
     assert len(after_mails) == len(initial_mails) + 1
     newest_mail = sorted(after_mails, key=lambda f: f.stat().st_mtime)[-1]
     assert email in newest_mail.read_text(encoding="utf-8")
 
     # 3. Unknown email gets the exact same response and does NOT write a mail file
-    unknown_email = "nonexistent_person_12345@example.com"
+    unknown_email = f"nonexistent_{uid}@example.com"
     res_unknown = client.post(
         "/v1/auth/resend-verification",
         json={"email": unknown_email},
@@ -216,7 +220,7 @@ def test_resend_verification_endpoint(auth_client: TestClient) -> None:
     )
     assert res_unknown.status_code == 200
     assert res_unknown.json()["message"] == "Verification email sent if eligible."
-    assert len(list(mail_dir.glob("*.txt"))) == len(after_mails)
+    assert len(list(mail_dir.glob(f"*{unknown_email}*"))) == 0
 
     # 4. Rate limit: 5 requests per hour per email and per IP
     # We already made 2 requests from this client/IP (1 for email, 1 for unknown_email).
@@ -239,7 +243,7 @@ def test_resend_verification_endpoint(auth_client: TestClient) -> None:
     assert "Retry-After" in r_limited.headers
 
     # 5. Authenticated resend works without JSON body
-    email2 = "resend_auth_user@example.com"
+    email2 = f"resend_auth_{uid}@example.com"
     pwd2 = "secure-password-12345"
     client.post(
         "/v1/auth/signup",

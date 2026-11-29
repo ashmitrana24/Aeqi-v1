@@ -329,6 +329,51 @@ def test_compare_summary_endpoint() -> None:
 
 
 @pytest.mark.integration
+def test_compare_failed_summary_is_not_persisted(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A failed or unverified fallback comparison summary is not persisted in DB."""
+    uid, client = _create_user_client(f"sum_fail_{uuid.uuid4().hex[:6]}@example.com")
+
+    with get_session() as session:
+        doc_1 = _create_test_document(session, uid, "doc1.pdf", [
+            {"clause_id": "1", "heading": "Term", "text": "This agreement lasts for thirty (30) days."}
+        ])
+        doc_2 = _create_test_document(session, uid, "doc2.pdf", [
+            {"clause_id": "1", "heading": "Term", "text": "This agreement lasts for fifteen (15) days."}
+        ])
+        d1_id, d2_id = str(doc_1.id), str(doc_2.id)
+
+    res_comp = client.post("/api/comparisons", json={"doc_a_id": d1_id, "doc_b_id": d2_id})
+    assert res_comp.status_code == 200
+    comp_id = res_comp.json()["id"]
+
+    # Mock explain_changes to return an unverified fallback with error_reason
+    import clauseguard.api.compare_routes as cr
+    monkeypatch.setattr(
+        cr,
+        "explain_changes",
+        lambda **kwargs: {
+            "summary": "Deterministic fallback [c1].",
+            "citations": [],
+            "verified": False,
+            "verification_note": "Failed verification",
+            "requires_consent": False,
+            "provider": "openai_compat",
+            "error_reason": "failed_verification",
+        },
+    )
+
+    res_sum = client.post(f"/api/comparisons/{comp_id}/summary", json={"consent_granted": True})
+    assert res_sum.status_code == 200
+    assert res_sum.json()["verified"] is False
+    assert res_sum.json()["error_reason"] == "failed_verification"
+
+    # Verify that DB comp.summary was NOT persisted
+    with get_session() as session:
+        db_comp = session.execute(select(Comparison).where(Comparison.id == uuid.UUID(comp_id))).scalar_one()
+        assert db_comp.summary is None
+
+
+@pytest.mark.integration
 def test_reprocessing_with_different_parser_version_invalidates_cache() -> None:
     """Reprocessing a document with a different parser_version invalidates the cached comparison."""
     uid, client = _create_user_client(f"parser_cache_{uuid.uuid4().hex[:6]}@example.com")

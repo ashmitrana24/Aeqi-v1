@@ -343,8 +343,42 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
               </span>
             </div>
 
+            {/* Structured error reason with Retry button */}
+            {summary.error_reason && (
+              <div
+                data-testid="summary-error-banner"
+                className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 p-3 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3"
+              >
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
+                  <div>
+                    <span className="font-semibold block">
+                      {summary.error_reason === "empty_response" && "The AI model returned an empty response."}
+                      {summary.error_reason === "rate_limited" && "AI provider rate limit reached."}
+                      {summary.error_reason === "failed_verification" && "Could not verify AI summary against contract changes."}
+                      {summary.error_reason === "provider_error" && "AI provider error occurred."}
+                      {!["empty_response", "rate_limited", "failed_verification", "provider_error"].includes(summary.error_reason) && "Could not generate summary."}
+                    </span>
+                    {summary.verification_note && (
+                      <p className="mt-0.5 text-amber-800/90 dark:text-amber-300/90">{summary.verification_note}</p>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleExplainClick}
+                  disabled={summaryMutation.isPending}
+                  aria-label="Retry explaining changes"
+                  className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Retry</span>
+                </button>
+              </div>
+            )}
+
             {/* Amber unverified note */}
-            {!summary.verified && (
+            {!summary.verified && !summary.error_reason && (
               <div className="rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
                 <div>
@@ -353,6 +387,14 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
                     <p className="mt-0.5 opacity-90">{summary.verification_note}</p>
                   )}
                 </div>
+              </div>
+            )}
+
+            {/* Note when verified but some unverified sentences were removed */}
+            {summary.verified && summary.verification_note && (
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] p-2.5 text-xs text-[var(--text-secondary)] flex items-center gap-2">
+                <Info className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+                <span>{summary.verification_note}</span>
               </div>
             )}
 

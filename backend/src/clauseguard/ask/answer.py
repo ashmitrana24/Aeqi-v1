@@ -530,7 +530,7 @@ def verify_grounding(
         line = line.strip()
         if not line:
             continue
-        cleaned_line = re.sub(r"^(?:[-*•]|\d+\.)\s+", "", line).strip()
+        cleaned_line = re.sub(r"^(?:[-*\u2022]|\d+\.)\s+", "", line).strip()
         if not cleaned_line:
             continue
 

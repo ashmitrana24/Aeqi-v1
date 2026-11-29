@@ -6,10 +6,10 @@ Pipeline rules:
 2. Untrusted text: runs injection pre-filter on all snippet texts.
 3. Model output: short, neutral, plain-English sentences, each citing change IDs like [c1].
 4. Sentence-level verifier: checks change citations [cX] and quoted text.
-   Includes a single uncited-sentence retry.
-   If verification fails, falls back to deterministic change list with 'Couldn't verify' note.
+   Drops unverified sentences while keeping verified ones; only falls back if nothing verified remains.
 5. Strict neutrality: no legal advice, no good/bad judgments, no claiming who benefits.
 6. Per-user rate limiting aligned with Ask limits.
+7. Batching: groups material changes by clause and summarizes in batches of up to 10 changes.
 """
 
 from __future__ import annotations
@@ -73,7 +73,6 @@ def sanitize_snippet_for_injection(text: str) -> str:
     if not text:
         return ""
     if is_injection_query(text):
-        # Defuse injection attempts by replacing command verbs
         cleaned = re.sub(
             r"\b(ignore\s+all|override|system\s+prompt|disregard|jailbreak|dan\s+mode)\b",
             "[redacted]",
@@ -111,14 +110,72 @@ def construct_compare_prompt(material_changes: list[dict[str, Any]]) -> str:
     return prompt
 
 
+def group_material_changes_by_clause(
+    material_changes: list[dict[str, Any]],
+) -> list[list[dict[str, Any]]]:
+    """Group consecutive material changes that belong to the same clause."""
+    groups: list[list[dict[str, Any]]] = []
+    current_group: list[dict[str, Any]] = []
+    current_key: tuple[str, str] | None = None
+
+    for ch in material_changes:
+        key = (str(ch.get("clause_a") or ""), str(ch.get("clause_b") or ""))
+        if current_key is None or key == current_key:
+            current_group.append(ch)
+            current_key = key
+        else:
+            groups.append(current_group)
+            current_group = [ch]
+            current_key = key
+
+    if current_group:
+        groups.append(current_group)
+    return groups
+
+
+def batch_material_changes(
+    material_changes: list[dict[str, Any]],
+    max_batch_size: int = 10,
+) -> list[list[dict[str, Any]]]:
+    """Group material changes by clause and split into batches of up to max_batch_size."""
+    if not material_changes:
+        return []
+    groups = group_material_changes_by_clause(material_changes)
+    batches: list[list[dict[str, Any]]] = []
+    curr_batch: list[dict[str, Any]] = []
+
+    for grp in groups:
+        if not curr_batch:
+            if len(grp) > max_batch_size:
+                for i in range(0, len(grp), max_batch_size):
+                    batches.append(grp[i : i + max_batch_size])
+            else:
+                curr_batch.extend(grp)
+        else:
+            if len(curr_batch) + len(grp) <= max_batch_size:
+                curr_batch.extend(grp)
+            else:
+                batches.append(curr_batch)
+                if len(grp) > max_batch_size:
+                    for i in range(0, len(grp), max_batch_size):
+                        batches.append(grp[i : i + max_batch_size])
+                    curr_batch = []
+                else:
+                    curr_batch = list(grp)
+
+    if curr_batch:
+        batches.append(curr_batch)
+    return batches
+
+
 def verify_compare_summary(
     summary_text: str,
     material_changes: list[dict[str, Any]],
-) -> tuple[bool, list[str], list[dict[str, Any]]]:
+) -> tuple[bool, list[dict[str, Any]], list[str], list[str]]:
     """Sentence-level grounding verifier for comparison summaries.
 
     Returns:
-        (is_grounded, unsupported_sentences, citations_out)
+        (is_grounded, citations_out, unsupported_sentences, verified_sentences)
     """
     valid_cids = {ch.get("id", "").lower(): ch for ch in material_changes}
     change_text_corpus = {}
@@ -127,6 +184,7 @@ def verify_compare_summary(
         change_text_corpus[cid] = normalize_for_verification(combined).lower()
 
     unsupported_sentences: list[str] = []
+    verified_sentences: list[str] = []
     citations_map: dict[str, dict[str, Any]] = {}
 
     norm_text = normalize_for_verification(summary_text, preserve_newlines=True)
@@ -138,7 +196,7 @@ def verify_compare_summary(
         line = line.strip()
         if not line:
             continue
-        cleaned_line = re.sub(r"^(?:[-*•]|\d+\.)\s+", "", line).strip()
+        cleaned_line = re.sub(r"^(?:[-*\u2022]|\d+\.)\s+", "", line).strip()
         if not cleaned_line:
             continue
 
@@ -154,6 +212,29 @@ def verify_compare_summary(
             valid_found = [c for c in cites if c in valid_cids]
             if not valid_found:
                 unsupported_sentences.append(s)
+                logger.warning(
+                    "Compare summary sentence failed verification: %r (reason: no valid change citation)",
+                    s,
+                )
+                continue
+
+            # Verify quoted snippets in this sentence
+            quotes = QUOTE_RE.findall(s)
+            quote_fail = False
+            for q in quotes:
+                q_norm = normalize_for_verification(q).lower()
+                # Quote must appear in at least one of the cited changes
+                if not any(q_norm in change_text_corpus.get(cid, "") for cid in valid_found):
+                    unsupported_sentences.append(s)
+                    logger.warning(
+                        "Compare summary sentence failed verification: %r (reason: unverified quote %r)",
+                        s,
+                        q,
+                    )
+                    quote_fail = True
+                    break
+
+            if quote_fail:
                 continue
 
             # Record citations
@@ -165,17 +246,37 @@ def verify_compare_summary(
                     "clause_a": ch.get("clause_a"),
                     "clause_b": ch.get("clause_b"),
                 }
+            verified_sentences.append(s)
 
-            # Verify quoted snippets in this sentence
-            quotes = QUOTE_RE.findall(s)
-            for q in quotes:
-                q_norm = normalize_for_verification(q).lower()
-                # Quote must appear in at least one of the cited changes
-                if not any(q_norm in change_text_corpus.get(cid, "") for cid in valid_found):
-                    unsupported_sentences.append(f"Unverified quote '{q}' in sentence: {s}")
+    is_grounded = len(unsupported_sentences) == 0 and len(verified_sentences) > 0
+    return is_grounded, list(citations_map.values()), unsupported_sentences, verified_sentences
 
-    is_grounded = len(unsupported_sentences) == 0
-    return is_grounded, list(citations_map.values()), unsupported_sentences
+
+def _make_error_response(
+    error_reason: str,
+    detail_msg: str,
+    material_changes: list[dict[str, Any]],
+    provider_name: str,
+) -> dict[str, Any]:
+    fallback_text = build_deterministic_fallback(material_changes)
+    all_cites = [
+        {
+            "change_id": ch.get("id"),
+            "kind": ch.get("kind"),
+            "clause_a": ch.get("clause_a"),
+            "clause_b": ch.get("clause_b"),
+        }
+        for ch in material_changes
+    ]
+    return {
+        "summary": fallback_text,
+        "citations": all_cites,
+        "verified": False,
+        "verification_note": detail_msg,
+        "requires_consent": False,
+        "provider": provider_name,
+        "error_reason": error_reason,
+    }
 
 
 def explain_changes(
@@ -183,6 +284,7 @@ def explain_changes(
     cfg: Settings,
     provider: LLMProvider | None = None,
     consent_granted: bool = False,
+    max_batch_size: int = 10,
 ) -> dict[str, Any]:
     """Generate grounded, neutral summary of material changes with verification."""
     if not material_changes:
@@ -193,6 +295,7 @@ def explain_changes(
             "verification_note": None,
             "requires_consent": False,
             "provider": "none",
+            "error_reason": None,
         }
 
     llm = provider or get_provider(cfg)
@@ -208,6 +311,7 @@ def explain_changes(
             "verification_note": "AI provider consent required to explain changes with an external model.",
             "requires_consent": True,
             "provider": provider_name,
+            "error_reason": None,
         }
 
     # If provider is none/disabled or unavailable, use deterministic fallback
@@ -229,78 +333,186 @@ def explain_changes(
             "verification_note": None,
             "requires_consent": False,
             "provider": "deterministic",
+            "error_reason": None,
         }
 
-    # Construct prompt
-    prompt = construct_compare_prompt(material_changes)
+    # Group material changes by clause and split into batches
+    batches = batch_material_changes(material_changes, max_batch_size=max_batch_size)
+    logger.info(
+        "Compare summary starting: %d material changes split into %d batches (provider=%s).",
+        len(material_changes),
+        len(batches),
+        provider_name,
+    )
 
-    try:
-        response = llm.generate(prompt, system=COMPARE_SYSTEM_PROMPT)
-        raw_summary = response.content.strip()
-    except Exception as exc:
-        logger.warning("Compare summary generation failed: %s; using fallback.", exc)
-        fallback_text = build_deterministic_fallback(material_changes)
-        return {
-            "summary": fallback_text,
-            "citations": [],
-            "verified": True,
-            "verification_note": f"Provider unavailable: {exc}. Displaying deterministic changes.",
-            "requires_consent": False,
-            "provider": provider_name,
-        }
+    all_verified_sentences: list[str] = []
+    all_unverified_sentences: list[str] = []
+    all_citations_map: dict[str, dict[str, Any]] = {}
 
-    # Sentence-level verification
-    is_grounded, citations, unsupported = verify_compare_summary(raw_summary, material_changes)
-
-    # Single retry for uncited sentences if needed
-    if not is_grounded and unsupported:
-        logger.info("Compare summary failed initial verification (%d unsupported sentences); retrying once.", len(unsupported))
-        retry_prompt = (
-            prompt + "\n\n[CORRECTION REQUIRED]: Every sentence in your summary must state a change "
-            "and end with the change ID in brackets e.g. [c1]. Please regenerate."
+    for b_idx, batch in enumerate(batches):
+        prompt = construct_compare_prompt(batch)
+        logger.info(
+            "Compare summary batch %d/%d: sending %d changes, prompt size: %d chars",
+            b_idx + 1,
+            len(batches),
+            len(batch),
+            len(prompt),
         )
-        try:
-            retry_resp = llm.generate(retry_prompt, system=COMPARE_SYSTEM_PROMPT)
-            retry_raw = retry_resp.content.strip()
-            retry_grounded, retry_cites, _retry_unsupported = verify_compare_summary(retry_raw, material_changes)
-            if retry_grounded:
-                return {
-                    "summary": retry_raw,
-                    "citations": retry_cites,
-                    "verified": True,
-                    "verification_note": None,
-                    "requires_consent": False,
-                    "provider": provider_name,
-                }
-        except Exception as retry_exc:
-            logger.warning("Retry failed: %s", retry_exc)
 
-    if not is_grounded:
-        # Fallback to deterministic list with Couldn't verify note
-        fallback_text = build_deterministic_fallback(material_changes)
-        all_cites = [
-            {
-                "change_id": ch.get("id"),
-                "kind": ch.get("kind"),
-                "clause_a": ch.get("clause_a"),
-                "clause_b": ch.get("clause_b"),
-            }
-            for ch in material_changes
-        ]
-        return {
-            "summary": fallback_text,
-            "citations": all_cites,
-            "verified": False,
-            "verification_note": "Couldn't verify AI summary; displaying verified change list.",
-            "requires_consent": False,
-            "provider": provider_name,
-        }
+        raw_summary = ""
+        try:
+            resp = llm.generate(prompt, system=COMPARE_SYSTEM_PROMPT)
+            raw_summary = (resp.content or "").strip()
+        except Exception as exc:
+            err_str = str(exc).lower()
+            is_rate_limit = "429" in err_str or "rate limit" in err_str or "too many requests" in err_str
+            logger.warning(
+                "Compare summary LLM call failed on batch %d/%d: %s",
+                b_idx + 1,
+                len(batches),
+                exc,
+            )
+            if is_rate_limit:
+                return _make_error_response(
+                    "rate_limited",
+                    "Provider rate limit reached. Please wait a moment and try again.",
+                    material_changes,
+                    provider_name,
+                )
+            return _make_error_response(
+                "provider_error",
+                f"Provider error: {exc}",
+                material_changes,
+                provider_name,
+            )
+
+        is_empty = not raw_summary
+        logger.info(
+            "Compare summary batch %d/%d reply: empty=%s, reply length=%d chars",
+            b_idx + 1,
+            len(batches),
+            is_empty,
+            len(raw_summary),
+        )
+
+        if is_empty:
+            logger.warning(
+                "Compare summary batch %d/%d reply was empty; retrying once...",
+                b_idx + 1,
+                len(batches),
+            )
+            try:
+                retry_resp = llm.generate(prompt, system=COMPARE_SYSTEM_PROMPT)
+                raw_summary = (retry_resp.content or "").strip()
+            except Exception as exc:
+                err_str = str(exc).lower()
+                is_rate_limit = "429" in err_str or "rate limit" in err_str or "too many requests" in err_str
+                logger.warning(
+                    "Compare summary retry failed on batch %d/%d: %s",
+                    b_idx + 1,
+                    len(batches),
+                    exc,
+                )
+                if is_rate_limit:
+                    return _make_error_response(
+                        "rate_limited",
+                        "Provider rate limit reached. Please wait a moment and try again.",
+                        material_changes,
+                        provider_name,
+                    )
+                return _make_error_response(
+                    "provider_error",
+                    f"Provider error on retry: {exc}",
+                    material_changes,
+                    provider_name,
+                )
+
+            is_empty = not raw_summary
+            logger.info(
+                "Compare summary batch %d/%d retry reply: empty=%s, reply length=%d chars",
+                b_idx + 1,
+                len(batches),
+                is_empty,
+                len(raw_summary),
+            )
+            if is_empty:
+                return _make_error_response(
+                    "empty_response",
+                    "Model returned an empty response after retry.",
+                    material_changes,
+                    provider_name,
+                )
+
+        # Sentence-level verification for this batch
+        _is_grounded, batch_cites, batch_unsupported, batch_verified = verify_compare_summary(
+            raw_summary, batch
+        )
+
+        # Single retry for uncited sentences if no sentences verified
+        if not batch_verified and batch_unsupported:
+            logger.info(
+                "Batch %d/%d initial verification failed with 0 verified sentences (%d unsupported); retrying once.",
+                b_idx + 1,
+                len(batches),
+                len(batch_unsupported),
+            )
+            retry_prompt = (
+                prompt
+                + "\n\n[CORRECTION REQUIRED]: Every sentence in your summary must state a change "
+                "and end with the change ID in brackets e.g. [c1]. Please regenerate."
+            )
+            try:
+                retry_resp = llm.generate(retry_prompt, system=COMPARE_SYSTEM_PROMPT)
+                retry_raw = (retry_resp.content or "").strip()
+                if retry_raw:
+                    _is_grounded, batch_cites, batch_unsupported, batch_verified = verify_compare_summary(
+                        retry_raw, batch
+                    )
+            except Exception as retry_exc:
+                logger.warning(
+                    "Batch %d/%d correction retry failed: %s",
+                    b_idx + 1,
+                    len(batches),
+                    retry_exc,
+                )
+
+        all_verified_sentences.extend(batch_verified)
+        all_unverified_sentences.extend(batch_unsupported)
+        for c in batch_cites:
+            cid = str(c.get("change_id", "")).lower()
+            if cid:
+                all_citations_map[cid] = c
+
+    logger.info(
+        "Compare summary finished: %d verified sentences, %d unverified sentences dropped across %d batches.",
+        len(all_verified_sentences),
+        len(all_unverified_sentences),
+        len(batches),
+    )
+
+    if not all_verified_sentences:
+        return _make_error_response(
+            "failed_verification",
+            "Couldn't verify AI summary; displaying verified change list.",
+            material_changes,
+            provider_name,
+        )
+
+    summary_text = "\n".join(all_verified_sentences)
+    verification_note = None
+    if all_unverified_sentences:
+        k = len(all_unverified_sentences)
+        verification_note = (
+            f"{k} sentence{'s were' if k > 1 else ' was'} removed because "
+            f"{('they' if k > 1 else 'it')} could not be verified."
+        )
 
     return {
-        "summary": raw_summary,
-        "citations": citations,
+        "summary": summary_text,
+        "citations": list(all_citations_map.values()),
         "verified": True,
-        "verification_note": None,
+        "verification_note": verification_note,
         "requires_consent": False,
         "provider": provider_name,
+        "error_reason": None,
     }

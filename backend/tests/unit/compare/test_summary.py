@@ -194,3 +194,103 @@ def test_deterministic_fallback_builder() -> None:
     assert "A new clause was added [c1]." in fb
     assert "A clause was removed [c2]." in fb
     assert "Changed percentage: '12%' was updated to '18%' [c3]." in fb
+
+
+def test_one_uncited_sentence_among_good_ones_keeps_good_ones() -> None:
+    """One uncited sentence among good ones is dropped; good ones are kept with removal notice."""
+    material_changes = [
+        {"id": "c1", "kind": "percentage", "clause_a": "4", "clause_b": "4", "old": "12%", "new": "18%"},
+        {"id": "c2", "kind": "duration_or_number", "clause_a": "5", "clause_b": "5", "old": "30 days", "new": "15 days"},
+    ]
+
+    # Two good sentences with citations, plus one uncited commentary sentence
+    mock_llm = MockCompareLLM([
+        "The tax rate changed from 12% to 18% [c1]. This seems like a notable modification. The payment terms changed from 30 days to 15 days [c2]."
+    ])
+
+    cfg = Settings(llm_provider="fake")
+    result = explain_changes(material_changes, cfg, provider=mock_llm)
+
+    assert result["verified"] is True
+    assert "[c1]" in result["summary"]
+    assert "[c2]" in result["summary"]
+    assert "This seems like a notable modification" not in result["summary"]
+    assert result["verification_note"] == "1 sentence was removed because it could not be verified."
+    assert len(result["citations"]) == 2
+
+
+def test_empty_reply_triggers_one_retry_then_succeeds() -> None:
+    """Empty reply triggers one retry; if retry has text, summary succeeds."""
+    material_changes = [
+        {"id": "c1", "kind": "percentage", "clause_a": "4", "clause_b": "4", "old": "12%", "new": "18%"},
+    ]
+
+    mock_llm = MockCompareLLM([
+        "",  # first reply empty
+        "The tax rate increased from 12% to 18% [c1].",  # retry has text
+    ])
+
+    cfg = Settings(llm_provider="fake")
+    result = explain_changes(material_changes, cfg, provider=mock_llm)
+
+    assert mock_llm.call_count == 2
+    assert result["verified"] is True
+    assert "[c1]" in result["summary"]
+    assert result["error_reason"] is None
+
+
+def test_two_empty_replies_returns_structured_error_reason() -> None:
+    """Two empty replies return structured empty_response error with fallback."""
+    material_changes = [
+        {"id": "c1", "kind": "percentage", "clause_a": "4", "clause_b": "4", "old": "12%", "new": "18%"},
+    ]
+
+    mock_llm = MockCompareLLM([
+        "",
+        "   ",
+    ])
+
+    cfg = Settings(llm_provider="fake")
+    result = explain_changes(material_changes, cfg, provider=mock_llm)
+
+    assert mock_llm.call_count == 2
+    assert result["verified"] is False
+    assert result["error_reason"] == "empty_response"
+    assert "Model returned an empty response after retry." in result["verification_note"]
+
+
+def test_37_change_input_is_split_into_batches() -> None:
+    """A 37-change input is grouped by clause and split into batches (at most 10 per batch)."""
+    from clauseguard.compare.summary import batch_material_changes
+
+    # 37 material changes across 12 clauses
+    changes = []
+    for i in range(1, 38):
+        clause_num = str((i - 1) // 3 + 1)
+        changes.append({
+            "id": f"c{i}",
+            "kind": "number",
+            "clause_a": clause_num,
+            "clause_b": clause_num,
+            "old": f"old_{i}",
+            "new": f"new_{i}",
+        })
+
+    batches = batch_material_changes(changes, max_batch_size=10)
+    assert len(batches) == 4
+    for b in batches:
+        assert len(b) <= 10
+    total_batched = sum(len(b) for b in batches)
+    assert total_batched == 37
+
+    # Test explain_changes with mock LLM across all batches
+    responses = [f"Batch {idx + 1} change summary [{b[0]['id']}]." for idx, b in enumerate(batches)]
+    mock_llm = MockCompareLLM(responses)
+
+    cfg = Settings(llm_provider="fake")
+    res = explain_changes(changes, cfg, provider=mock_llm, max_batch_size=10)
+
+    assert mock_llm.call_count == 4
+    assert res["verified"] is True
+    for idx in range(1, 5):
+        assert f"Batch {idx} change summary" in res["summary"]

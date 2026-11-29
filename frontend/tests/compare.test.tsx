@@ -406,6 +406,48 @@ describe("Compare Frontend Components", () => {
       });
       expect(screen.getByText("Generating grounded explanation of changes...")).toBeInTheDocument();
     });
+
+    it("renders structured error reason banner with retry button on error", async () => {
+      vi.spyOn(api, "getComparison").mockResolvedValue(mockCompData);
+      const explainSpy = vi.spyOn(api, "explainComparisonSummary").mockResolvedValue({
+        summary: "Fallback text",
+        citations: [],
+        verified: false,
+        verification_note: "Model returned an empty response after retry.",
+        requires_consent: false,
+        provider: "openai_compat",
+        error_reason: "empty_response",
+      });
+
+      const Wrapper = createWrapper();
+      render(
+        <Wrapper>
+          <CompareDetailPage params={{ id: "comp-1" }} />
+        </Wrapper>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText("Explain these changes")).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: /explain these changes/i }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId("summary-error-banner")).toBeInTheDocument();
+      });
+
+      expect(screen.getByText("The AI model returned an empty response.")).toBeInTheDocument();
+      expect(screen.getByText("Model returned an empty response after retry.")).toBeInTheDocument();
+
+      const retryBtn = screen.getByRole("button", { name: /retry explaining changes/i });
+      expect(retryBtn).toBeInTheDocument();
+
+      // Click retry
+      fireEvent.click(retryBtn);
+      await waitFor(() => {
+        expect(explainSpy).toHaveBeenCalledTimes(2);
+      });
+    });
   });
 
   describe("CompareListPage", () => {

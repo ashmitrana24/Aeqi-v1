@@ -120,4 +120,5 @@ export interface ExplainSummaryResponse {
   verification_note?: string | null;
   requires_consent: boolean;
   provider: string;
+  error_reason?: string | null;
 }
