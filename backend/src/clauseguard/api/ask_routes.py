@@ -28,9 +28,12 @@ from clauseguard.api.deps import get_cfg, get_db
 from clauseguard.ask.answer import (
     CLAUSE_CITE_RE,
     build_citations,
+    build_integrity_note,
     construct_prompt,
     execute_ask,
+    get_open_integrity_findings,
     normalize_for_verification,
+    strip_citations_from_calculations,
     verify_grounding,
 )
 from clauseguard.ask.judgment import (
@@ -448,13 +451,22 @@ async def _stream_ask_generator(
             session.commit()
             return
 
+        # Read stored open integrity findings for retrieved clauses
+        open_integrity_findings = get_open_integrity_findings(session, document_id, retrieval)
+
         # Build prompt with hidden text exclusion and PII protection
         provider = get_provider(cfg)
-        prompt, hidden_excluded = construct_prompt(question, retrieval, hidden_findings=hidden_findings)
+        prompt, hidden_excluded = construct_prompt(
+            question,
+            retrieval,
+            hidden_findings=hidden_findings,
+            integrity_notes=open_integrity_findings,
+        )
         redacted_prompt, pii_mapping = redact_sensitive_pii(prompt)
 
         full_content: list[str] = []
         status = "answered"
+        line_buffer = ""
 
         try:
             for token_chunk in provider.stream(redacted_prompt, system=AEQI_SYSTEM_PROMPT):
@@ -463,7 +475,16 @@ async def _stream_ask_generator(
                     return
 
                 full_content.append(token_chunk)
-                yield f"event: delta\ndata: {json.dumps({'text': token_chunk})}\n\n"
+                line_buffer += token_chunk
+                if "\n" in line_buffer:
+                    *completed_lines, line_buffer = line_buffer.split("\n")
+                    for cl in completed_lines:
+                        cl_to_send = strip_citations_from_calculations(cl) + "\n"
+                        yield f"event: delta\ndata: {json.dumps({'text': cl_to_send})}\n\n"
+
+            if line_buffer:
+                cl_to_send = strip_citations_from_calculations(line_buffer)
+                yield f"event: delta\ndata: {json.dumps({'text': cl_to_send})}\n\n"
         except Exception as exc:
             logger.error("Error during streaming generation: %s", exc)
             status = "retrieve_only"
@@ -474,11 +495,28 @@ async def _stream_ask_generator(
         raw_complete_text = "".join(full_content)
         # Restore any redacted PII in the final assistant answer
         complete_text = restore_sensitive_pii(raw_complete_text, pii_mapping)
+
+        # Strip any citations from calculated lines so they never look like quotes
+        complete_text = strip_citations_from_calculations(complete_text)
+
+        # If retrieved clauses have open integrity findings, ensure note is present
+        if open_integrity_findings and status != "retrieve_only":
+            has_mention = any(
+                w in complete_text.lower()
+                for w in ("disagree", "mismatch", "conflict", "open findings", "open integrity")
+            )
+            if not has_mention:
+                note_text = build_integrity_note(open_integrity_findings)
+                if note_text:
+                    note_delta = f"\n\n{note_text}"
+                    complete_text += note_delta
+                    yield f"event: delta\ndata: {json.dumps({'text': note_delta})}\n\n"
+
         elapsed_ms = int((time.perf_counter() - t0) * 1000)
         token_count = max(1, len(complete_text.split()))
 
         # Grounding verification
-        verification = verify_grounding(raw_complete_text, retrieval.chunks, overview_block=retrieval.overview_block)
+        verification = verify_grounding(complete_text, retrieval.chunks, overview_block=retrieval.overview_block)
         v_kind = verification.kind
         is_verified = verification.is_grounded if status != "retrieve_only" else False
         unverified_reasons: list[str] = list(verification.warnings)

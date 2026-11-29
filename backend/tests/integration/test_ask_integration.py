@@ -166,3 +166,124 @@ def test_ask_clauseguard_end_to_end_integration(
     # Verify cascade deleted conversation
     get_conv_after = client.get(f"/v1/conversations/{new_conv_id}")
     assert get_conv_after.status_code == 404
+
+
+@pytest.mark.integration
+def test_live_ask_path_integrity_note_and_calculation_chips(
+    client: TestClient,
+    test_cfg: Settings,
+    file_store: FileStore,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Item 2 live path test:
+
+    1. Errors fixture answer on live streaming endpoint contains the integrity note naming clause 4 findings.
+    2. Calculation sentences strip citation brackets e.g. [4] so they carry no chip.
+    3. Clean_v2 fixture answer on live streaming endpoint contains no integrity note.
+    """
+    import json
+    from pathlib import Path
+
+    from clauseguard.llm.fake import FakeProvider
+
+    fake_p = FakeProvider()
+    monkeypatch.setattr("clauseguard.api.ask_routes.get_provider", lambda _cfg: fake_p)
+    monkeypatch.setattr("clauseguard.ask.answer.get_provider", lambda _cfg: fake_p)
+
+    fixtures_dir = Path(__file__).resolve().parent.parent / "fixtures" / "compare"
+    errors_pdf = fixtures_dir / "software_services_agreement_india_errors.pdf"
+    clean_v2_pdf = fixtures_dir / "software_services_agreement_india_clean_v2.pdf"
+
+    # --- 1. Test errors fixture (has open findings on clause 4) ---
+    fake_p.queue_response(
+        "The total fixed fee is Rs. 18,50,000 [4]. The GST amount is stated as Rs. 3,63,000 [4].\n"
+        "Calculated: Rs. 18,50,000 + Rs. 3,63,000 = Rs. 22,13,000 [4]"
+    )
+
+    upload_err = client.post(
+        "/v1/documents",
+        files={"file": ("errors.pdf", errors_pdf.read_bytes(), "application/pdf")},
+    )
+    assert upload_err.status_code == 202
+    err_doc_id = uuid.UUID(upload_err.json()["document_id"])
+
+    worker = Worker(cfg=test_cfg)
+    processed = worker.run_once()
+    assert processed >= 1
+
+    ask_payload = {
+        "question": "What is the total fee?",
+        "stream": True,
+    }
+
+    with client.stream("POST", f"/v1/documents/{err_doc_id}/ask", json=ask_payload) as stream_resp:
+        assert stream_resp.status_code == 200
+        deltas = []
+        done_data = None
+        for line in stream_resp.iter_lines():
+            line_str = line.strip()
+            if line_str.startswith("event: delta"):
+                continue
+            if line_str.startswith("data:") and not done_data:
+                try:
+                    payload = json.loads(line_str[5:].strip())
+                    if "text" in payload:
+                        deltas.append(payload["text"])
+                    elif "status" in payload:
+                        done_data = payload
+                except Exception:
+                    pass
+
+    full_streamed_answer = "".join(deltas)
+
+    # 1. Answer must contain the integrity note naming clause 4 and its findings
+    assert "Note: clause 4 has open findings:" in full_streamed_answer
+    assert "figure and words disagree" in full_streamed_answer
+    assert "GST" in full_streamed_answer or "percentage" in full_streamed_answer
+
+    # 2. Calculation sentence must NOT carry a citation bracket [4]
+    calc_line = next(line for line in full_streamed_answer.splitlines() if "Calculated:" in line)
+    assert "[4]" not in calc_line, f"Calculation sentence should not carry citation: {calc_line}"
+
+    # Verify persisted message in DB also contains the note and calculation without [4]
+    conv_list = client.get(f"/v1/documents/{err_doc_id}/conversations").json()
+    assert len(conv_list) >= 1
+    conv_detail = client.get(f"/v1/conversations/{conv_list[0]['id']}").json()
+    asst_msg = next(m for m in conv_detail["messages"] if m["role"] == "assistant")
+    assert "Note: clause 4 has open findings:" in asst_msg["content"]
+    assert "[4]" not in next(line for line in asst_msg["content"].splitlines() if "Calculated:" in line)
+
+    # --- 2. Test clean_v2 fixture (zero open findings on clause 4) ---
+    fake_p.queue_response(
+        "The total fixed fee is Rs. 18,50,000 [4].\n"
+        "Calculated: Rs. 18,50,000 + Rs. 3,33,000 = Rs. 21,83,000"
+    )
+
+    upload_clean = client.post(
+        "/v1/documents",
+        files={"file": ("clean_v2.pdf", clean_v2_pdf.read_bytes(), "application/pdf")},
+    )
+    assert upload_clean.status_code == 202
+    clean_doc_id = uuid.UUID(upload_clean.json()["document_id"])
+
+    processed = worker.run_once()
+    assert processed >= 1
+
+    with client.stream("POST", f"/v1/documents/{clean_doc_id}/ask", json=ask_payload) as stream_resp:
+        assert stream_resp.status_code == 200
+        clean_deltas = []
+        for line in stream_resp.iter_lines():
+            line_str = line.strip()
+            if line_str.startswith("data:"):
+                try:
+                    payload = json.loads(line_str[5:].strip())
+                    if "text" in payload:
+                        clean_deltas.append(payload["text"])
+                except Exception:
+                    pass
+
+    clean_answer = "".join(clean_deltas)
+    # Must NOT contain integrity note
+    assert "Note:" not in clean_answer
+    assert "open findings" not in clean_answer
+

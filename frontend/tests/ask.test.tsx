@@ -70,6 +70,20 @@ describe('Part 2.1: Ask Tab Logic and Rendering Decisions', () => {
       expect(container.textContent).toContain('[invalid_id]');
     });
 
+    it('suppresses citation chips on lines starting with Calculated:', () => {
+      const text = 'The fee is Rs. 18,50,000 [1].\nCalculated: Rs. 18,50,000 + Rs. 3,63,000 = Rs. 22,13,000 [1]';
+      const onSelectCitation = vi.fn();
+
+      const { container } = render(
+        <div>{renderAnswerTextWithCitations(text, knownCitations, onSelectCitation)}</div>
+      );
+
+      // Should render exactly 1 citation chip (for the first line, NOT the Calculated line)
+      const buttons = screen.getAllByRole('button', { name: /Clause 1 · p2/i });
+      expect(buttons).toHaveLength(1);
+      expect(container.textContent).toContain('Calculated: Rs. 18,50,000 + Rs. 3,63,000 = Rs. 22,13,000 [1]');
+    });
+
     it('labels clause 0 or preamble as "Preamble · p<page>" and never "§ 0"', () => {
       const text = 'See the start: [0].';
       render(

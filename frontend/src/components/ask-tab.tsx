@@ -71,62 +71,80 @@ export function renderAnswerTextWithCitations(
 
   // Regex matching bracketed tokens like [3], [3.1], [Clause 3.1], [c1.w0]
   const pattern = /\[(?:Clause\s+|§\s*)?([a-zA-Z0-9_.-]+)\]/g;
-  const parts: React.ReactNode[] = [];
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
+  const lines = text.split("\n");
 
-  while ((match = pattern.exec(text)) !== null) {
-    const matchStart = match.index;
-    const matchEnd = pattern.lastIndex;
-    const rawRef = match[1].trim().toLowerCase();
-
-    // Check if rawRef strictly matches a known clause id or chunk id
-    const matchedCitation = knownMap.get(rawRef);
-
-    if (matchedCitation) {
-      if (matchStart > lastIndex) {
-        parts.push(text.slice(lastIndex, matchStart));
-      }
-
-      const isPreamble =
-        String(matchedCitation.clause_id).trim() === "0" ||
-        matchedCitation.heading?.toLowerCase().includes("preamble");
-
-      const chipText = isPreamble
-        ? `Preamble · p${matchedCitation.page}`
-        : `Clause ${matchedCitation.clause_id || matchedCitation.heading} · p${matchedCitation.page}`;
-
-      const labelNode = isPreamble ? (
-        <span>Preamble · p{matchedCitation.page}</span>
-      ) : (
-        <span>
-          Clause <span className="font-mono">{matchedCitation.clause_id || matchedCitation.heading}</span> · p{matchedCitation.page}
-        </span>
+  return lines.map((line, lIdx) => {
+    // "Calculated:" sentences must not carry clause citation chips
+    if (/^\s*calculated\s*:/i.test(line)) {
+      return (
+        <React.Fragment key={lIdx}>
+          {line}
+          {lIdx < lines.length - 1 && "\n"}
+        </React.Fragment>
       );
-
-      parts.push(
-        <button
-          key={`chip-${matchStart}-${rawRef}`}
-          type="button"
-          onClick={() => onSelectCitation(matchedCitation)}
-          title={`Jump to Page ${matchedCitation.page}${matchedCitation.heading ? ` (${matchedCitation.heading})` : ""}`}
-          aria-label={chipText}
-          className="mx-0.5 inline-flex items-center gap-1 rounded-full bg-[var(--accent-subtle)] px-2 py-0.5 text-[11px] text-[var(--accent)] border border-[var(--accent)]/30 hover:bg-[var(--accent)] hover:text-white transition-colors cursor-pointer select-none align-middle focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-        >
-          {labelNode}
-        </button>
-      );
-      lastIndex = matchEnd;
     }
-    // If not a known clause ID, leave text plain.
-  }
 
-  // Push remaining text
-  if (lastIndex < text.length) {
-    parts.push(text.slice(lastIndex));
-  }
+    const parts: React.ReactNode[] = [];
+    let lastIndex = 0;
+    let match: RegExpExecArray | null;
+    pattern.lastIndex = 0;
 
-  return parts;
+    while ((match = pattern.exec(line)) !== null) {
+      const matchStart = match.index;
+      const matchEnd = pattern.lastIndex;
+      const rawRef = match[1].trim().toLowerCase();
+
+      // Check if rawRef strictly matches a known clause id or chunk id
+      const matchedCitation = knownMap.get(rawRef);
+
+      if (matchedCitation) {
+        if (matchStart > lastIndex) {
+          parts.push(line.slice(lastIndex, matchStart));
+        }
+
+        const isPreamble =
+          String(matchedCitation.clause_id).trim() === "0" ||
+          matchedCitation.heading?.toLowerCase().includes("preamble");
+
+        const chipText = isPreamble
+          ? `Preamble · p${matchedCitation.page}`
+          : `Clause ${matchedCitation.clause_id || matchedCitation.heading} · p${matchedCitation.page}`;
+
+        const labelNode = isPreamble ? (
+          <span>Preamble · p{matchedCitation.page}</span>
+        ) : (
+          <span>
+            Clause <span className="font-mono">{matchedCitation.clause_id || matchedCitation.heading}</span> · p{matchedCitation.page}
+          </span>
+        );
+
+        parts.push(
+          <button
+            key={`chip-${lIdx}-${matchStart}-${rawRef}`}
+            type="button"
+            onClick={() => onSelectCitation(matchedCitation)}
+            title={`Jump to Page ${matchedCitation.page}${matchedCitation.heading ? ` (${matchedCitation.heading})` : ""}`}
+            aria-label={chipText}
+            className="mx-0.5 inline-flex items-center gap-1 rounded-full bg-[var(--accent-subtle)] px-2 py-0.5 text-[11px] text-[var(--accent)] border border-[var(--accent)]/30 hover:bg-[var(--accent)] hover:text-white transition-colors cursor-pointer select-none align-middle focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          >
+            {labelNode}
+          </button>
+        );
+        lastIndex = matchEnd;
+      }
+    }
+
+    if (lastIndex < line.length) {
+      parts.push(line.slice(lastIndex));
+    }
+
+    return (
+      <React.Fragment key={lIdx}>
+        {parts}
+        {lIdx < lines.length - 1 && "\n"}
+      </React.Fragment>
+    );
+  });
 }
 
 export function AskTab({

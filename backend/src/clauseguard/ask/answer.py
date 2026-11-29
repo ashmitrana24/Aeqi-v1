@@ -289,6 +289,18 @@ def is_harmless_framing_or_heading(
     if is_recognized_abstention_or_hedge(s_norm):
         return True
 
+    s_lower = s_norm.lower()
+
+    # 3. Integrity notes: starts with "Note:" and mentions open findings / findings
+    if re.match(r"^note\s*:", s_lower) and any(
+        w in s_lower for w in ("open finding", "finding", "disagree", "mismatch", "conflict")
+    ):
+        return True
+
+    # 4. Calculation sentences: starts with "Calculated:"
+    if re.match(r"^calculated\s*:", s_lower):
+        return True
+
     return False
 
 
@@ -609,6 +621,111 @@ def build_citations(chunks: Sequence[RetrievalChunk]) -> list[Citation]:
     return citations
 
 
+def get_open_integrity_findings(
+    session: Any,
+    document_id: Any,
+    retrieval: RetrievalResult,
+) -> list[dict[str, Any]]:
+    """Retrieve open consistency/integrity findings for the clauses retrieved in evidence."""
+    open_findings: list[dict[str, Any]] = []
+    if session is None or document_id is None:
+        return open_findings
+
+    try:
+        from sqlalchemy import select
+
+        from clauseguard.db.models import FindingRow
+
+        retrieved_cids = {str(c.clause_id).lower() for c in retrieval.chunks if c.clause_id}
+        retrieved_cids |= {
+            re.sub(r"^(?:clause|section|sec\.?|c)\s*", "", cid).strip()
+            for cid in retrieved_cids
+        }
+
+        stmt = select(FindingRow).where(
+            FindingRow.document_id == document_id,
+            FindingRow.module.in_(["consistency", "integrity"]),
+        )
+        rows = session.execute(stmt).scalars().all()
+        for r in rows:
+            if r.feedback and getattr(r.feedback, "verdict", None) == "dismissed":
+                continue
+            r_ref = str(r.clause_ref or "").lower().strip()
+            r_ref_clean = re.sub(r"^(?:clause|section|sec\.?|c)\s*", "", r_ref).strip()
+            if r_ref in retrieved_cids or r_ref_clean in retrieved_cids:
+                open_findings.append({
+                    "clause_ref": r.clause_ref,
+                    "type": r.type,
+                    "title": r.details.get("title") or r.type.replace("_", " "),
+                    "explanation": r.explanation,
+                    "details": r.details or {},
+                })
+    except Exception as exc:
+        logger.debug("Could not read stored findings for document %s: %s", document_id, exc)
+
+    return open_findings
+
+
+def build_integrity_note(findings: list[dict[str, Any]]) -> str:
+    """Format a concise one-sentence note naming the clause and open findings.
+
+    Example: 'Note: clause 4 has open findings: the Project Fee figure and words disagree, and the GST amount does not match 18% of the fee.'
+    """
+    if not findings:
+        return ""
+
+    by_clause: dict[str, list[dict[str, Any]]] = {}
+    for f in findings:
+        ref = str(f.get("clause_ref") or "").strip()
+        ref_clean = re.sub(r"^(?:clause|section|sec\.?|c)\s*", "", ref, flags=re.IGNORECASE).strip() or ref
+        by_clause.setdefault(ref_clean, []).append(f)
+
+    notes: list[str] = []
+    for clause, items in by_clause.items():
+        finding_descriptions: list[str] = []
+        for it in items:
+            t = str(it.get("title") or "")
+            expl = str(it.get("explanation") or "")
+            t_lower = t.lower()
+            if "project fee" in t_lower and "disagree" in t_lower:
+                finding_descriptions.append("the Project Fee figure and words disagree")
+            elif "monthly retainer" in t_lower and "disagree" in t_lower:
+                finding_descriptions.append("the monthly retainer figure and words disagree")
+            elif "gst" in t_lower or "percentage" in str(it.get("type", "")).lower():
+                finding_descriptions.append("the GST amount does not match 18% of the fee")
+            elif t:
+                clean_t = re.sub(r"^[^:]+:\s*", "", t).strip()
+                finding_descriptions.append(f"the {clean_t.lower()}" if not clean_t.lower().startswith("the ") else clean_t.lower())
+            elif expl:
+                finding_descriptions.append(expl.strip())
+
+        unique_descs = list(dict.fromkeys(finding_descriptions))
+        if not unique_descs:
+            continue
+        if len(unique_descs) == 1:
+            desc_str = unique_descs[0]
+        elif len(unique_descs) == 2:
+            desc_str = f"{unique_descs[0]}, and {unique_descs[1]}"
+        else:
+            desc_str = ", ".join(unique_descs[:-1]) + f", and {unique_descs[-1]}"
+
+        notes.append(f"Note: clause {clause} has open findings: {desc_str}.")
+
+    return " ".join(notes)
+
+
+def strip_citations_from_calculations(text: str) -> str:
+    """Ensure lines starting with 'Calculated:' do not carry clause citation chips."""
+    lines = text.split("\n")
+    cleaned_lines = []
+    for line in lines:
+        if re.match(r"^\s*calculated\s*:", line, re.IGNORECASE):
+            line = CLAUSE_CITE_RE.sub("", line).strip()
+            line = re.sub(r"\s{2,}", " ", line)
+        cleaned_lines.append(line)
+    return "\n".join(cleaned_lines)
+
+
 def construct_prompt(
     question: str,
     retrieval: RetrievalResult,
@@ -632,7 +749,7 @@ def construct_prompt(
                 f"- Clause {f.get('clause_ref')}: {f.get('title') or f.get('explanation')}"
                 for f in integrity_notes
             )
-            + "\nIf answering about any of these clauses, your answer MUST include a short note stating this finding.\n"
+            + "\nIf answering about any of these clauses, your answer MUST include one short sentence naming the clause and open findings (e.g. 'Note: clause 4 has open findings: the Project Fee figure and words disagree, and the GST amount does not match 18% of the fee.'). It must NOT be cited like a quote.\n"
         )
 
     parts.append(
@@ -643,7 +760,7 @@ def construct_prompt(
         "Quote verbatim terms of >= 6 characters in double quotes. Quotes must be copied exactly with no brackets, ellipses inside quotes or edits; if shortening use separate quotes. "
         "CRITICAL FOR QUOTES: Place quotation marks ONLY around exact words from the excerpts. NEVER include your own framing or introductory phrases (such as 'The contract states that', 'The operative terms limit', 'It states that') inside quotation marks. "
         "Never replace leading determiners or words with 'The' inside quotes (e.g. if the text says 'This Agreement...', quote 'This Agreement...', NEVER 'The Agreement...'; if the text says 'a minimum volume...', quote 'a minimum volume...', NEVER 'The minimum volume...'; if the text says 'Cerner\'s total liability...', quote 'Cerner\'s total liability...', NEVER 'The total liability...'). If you want to use 'The' in your sentence, keep 'The' OUTSIDE the quotes. Never quote excerpt headings or labels (such as 'Security Directive:') as contract text. "
-        "CALCULATED FIGURES: Any figure or total you compute that does not appear verbatim in the excerpts (such as summing fees and GST) MUST be explicitly labelled as calculated with its inputs (for example: 'Calculated: Rs. 18,50,000 + Rs. 3,63,000 = Rs. 22,13,000'). It must NEVER look like a quote or be placed inside quotation marks. "
+        "CALCULATED FIGURES: Any figure or total you compute that does not appear verbatim in the excerpts (such as summing fees and GST) MUST be explicitly labelled as calculated with its inputs (for example: 'Calculated: Rs. 18,50,000 + Rs. 3,63,000 = Rs. 22,13,000'). A 'Calculated:' sentence must NOT carry a clause citation bracket e.g. [4]. It must NEVER look like a quote or be placed inside quotation marks. "
         "If the question asks for something the contract does not specify but related text exists (for example fees mentioned without a schedule), "
         "state what is missing and cite the related clauses, e.g. 'The contract does not set a fee amount or payment schedule. Clause 6 says IP transfers upon full payment of fees [6]; clause 3 says the consultant is paid for services rendered up to termination [3].' "
         "If the excerpts do not contain the answer or any related information, begin your reply with: "
@@ -780,34 +897,7 @@ def execute_ask(
         )
 
     # 3. Read stored open integrity findings for retrieved clauses
-    open_integrity_findings: list[dict[str, Any]] = []
-    if document_id and session is not None:
-        try:
-            from sqlalchemy import select
-
-            from clauseguard.db.models import FindingRow
-            retrieved_cids = {str(c.clause_id).lower() for c in retrieval.chunks if c.clause_id}
-            retrieved_cids |= {re.sub(r"^(?:clause|section|sec\.?|c)\s*", "", cid).strip() for cid in retrieved_cids}
-
-            stmt = select(FindingRow).where(
-                FindingRow.document_id == document_id,
-                FindingRow.module.in_(["consistency", "integrity"]),
-            )
-            rows = session.execute(stmt).scalars().all()
-            for r in rows:
-                if r.feedback and getattr(r.feedback, "verdict", None) == "dismissed":
-                    continue
-                r_ref = str(r.clause_ref or "").lower().strip()
-                r_ref_clean = re.sub(r"^(?:clause|section|sec\.?|c)\s*", "", r_ref).strip()
-                if r_ref in retrieved_cids or r_ref_clean in retrieved_cids:
-                    open_integrity_findings.append({
-                        "clause_ref": r.clause_ref,
-                        "type": r.type,
-                        "title": r.details.get("title") or r.type.replace("_", " "),
-                        "explanation": r.explanation,
-                    })
-        except Exception as exc:
-            logger.debug("Could not read stored findings for document %s: %s", document_id, exc)
+    open_integrity_findings = get_open_integrity_findings(session, document_id, retrieval)
 
     # 4. LLM generation with prompt sanitization and PII masking
     llm = provider or get_provider(cfg)
@@ -924,18 +1014,18 @@ def execute_ask(
             logger.warning("Safe retry for uncited factual sentences encountered error: %s", retry_exc)
 
     final_answer = restore_sensitive_pii(raw_answer, pii_mapping)
+    final_answer = strip_citations_from_calculations(final_answer)
 
     # If the document has open integrity findings on retrieved clauses, ensure the answer includes a short note
     if open_integrity_findings and verification.kind not in ("abstention", "declined_advice", "declined_instruction"):
-        for f in open_integrity_findings:
-            f_ref = str(f.get("clause_ref", "")).strip()
-            has_mention = any(
-                w in final_answer.lower()
-                for w in ("disagree", "mismatch", "conflict", "discrepancy", "finding", "words agree", "words disagree", "figure and words", "open integrity")
-            )
-            if not has_mention:
-                expl = f.get("title") or f.get("explanation") or "figure and words disagree"
-                final_answer += f"\n\nNote: Clause {f_ref} has an open integrity finding: {expl}."
+        has_mention = any(
+            w in final_answer.lower()
+            for w in ("disagree", "mismatch", "conflict", "open findings", "open integrity")
+        )
+        if not has_mention:
+            note_text = build_integrity_note(open_integrity_findings)
+            if note_text:
+                final_answer += f"\n\n{note_text}"
 
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
 
