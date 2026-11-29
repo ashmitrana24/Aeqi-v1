@@ -26,13 +26,16 @@ Output saved to: eval/results/compare_results_v3.json
 
 from __future__ import annotations
 
+import argparse
 import copy
-from datetime import UTC, datetime
 import json
 import math
 import random
+import subprocess
 import sys
 import time
+import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +51,29 @@ from clauseguard.compare.engine import compare_documents
 from clauseguard.parsing.clauses import segment_clauses
 from clauseguard.parsing.parse_document import parse_document
 from clauseguard.schemas.parsed import ClauseModel
+
+PARSER_VERSION = "2.2.0_clean_segments"
+
+
+def get_git_commit_hash() -> str:
+    """Return the current HEAD git commit hash, or 'unknown'."""
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL
+        ).strip()
+    except (subprocess.SubprocessError, OSError, FileNotFoundError):
+        return "unknown"
+
+
+def is_git_dirty() -> bool:
+    """Return True if the working tree has uncommitted changes, False otherwise."""
+    try:
+        out = subprocess.check_output(
+            ["git", "status", "--porcelain"], text=True, stderr=subprocess.DEVNULL
+        ).strip()
+        return bool(out)
+    except (subprocess.SubprocessError, OSError, FileNotFoundError):
+        return False
 
 
 def _percentile(values: list[float], pct: float) -> float:
@@ -481,9 +507,26 @@ def evaluate_split_subset(
     }
 
 
-def evaluate_benchmark() -> dict[str, Any]:
+def evaluate_benchmark(allow_dirty: bool = False) -> dict[str, Any] | None:
+    git_dirty = is_git_dirty()
+    git_commit = get_git_commit_hash()
+    run_id = str(uuid.uuid4())
+    run_date = datetime.now(UTC).isoformat()
+
+    if git_dirty and not allow_dirty:
+        msg = (
+            "Refused to run compare benchmark: git working tree is dirty (uncommitted changes detected). "
+            "Commit your changes or pass --allow-dirty to write results."
+        )
+        print(f"\n\033[91m[REFUSED TO RUN] {msg}\033[0m")
+        return None
+
     print("=" * 70)
     print("MODULE 7: VERSION COMPARISON BENCHMARK (eval_compare.py)")
+    print(f"Run ID:         {run_id}")
+    print(f"Git Commit:     {git_commit}")
+    print(f"Git Dirty:      {git_dirty}")
+    print(f"Parser Version: {PARSER_VERSION}")
     print("=" * 70)
 
     # 1. Guard check: Load CUAD TEST split
@@ -646,7 +689,13 @@ def evaluate_benchmark() -> dict[str, Any]:
 
     # Build output results dict
     output_data = {
+        "run_id": run_id,
+        "date": run_date,
         "benchmark_timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "git_commit": git_commit,
+        "git_dirty": git_dirty,
+        "allow_dirty": allow_dirty,
+        "parser_version": PARSER_VERSION,
         "split_config": {
             "seed": SPLIT_SEED,
             "dev_contracts_count": len(dev_titles),
@@ -716,6 +765,17 @@ def evaluate_benchmark() -> dict[str, Any]:
         "failures": all_failures,
     }
 
+    # Final guard before writing
+    git_dirty_check = is_git_dirty()
+    output_data["git_dirty"] = git_dirty_check
+    if git_dirty_check and not allow_dirty:
+        msg = (
+            "Refused to write result: git working tree is dirty (uncommitted changes detected). "
+            "Commit your changes or pass --allow-dirty to write results."
+        )
+        print(f"\n\033[91m[REFUSED TO WRITE RESULT] {msg}\033[0m")
+        return None
+
     results_dir = _ROOT / "eval" / "results"
     results_dir.mkdir(parents=True, exist_ok=True)
     timestamp_str = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
@@ -729,4 +789,13 @@ def evaluate_benchmark() -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    evaluate_benchmark()
+    parser = argparse.ArgumentParser(description="Evaluate Module 7 version comparison benchmark.")
+    parser.add_argument(
+        "--allow-dirty",
+        action="store_true",
+        help="Allow running benchmark and writing results on a dirty git tree",
+    )
+    args = parser.parse_args()
+    res = evaluate_benchmark(allow_dirty=args.allow_dirty)
+    if res is None:
+        sys.exit(1)

@@ -34,8 +34,13 @@ def format_rate(val: Any) -> str:
 
 
 def generate_report(file_path: Path) -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
     print("=" * 80)
-    print(f"CLAUSEGUARD ASK EVALUATION REPORT")
+    print("CLAUSEGUARD ASK EVALUATION REPORT")
     print(f"Source file: {file_path.name}")
     print("=" * 80)
 
@@ -93,7 +98,7 @@ def generate_report(file_path: Path) -> None:
         print(f"  Average wait per throttled:   {statistics.mean(waits):.1f} ms")
         print(f"  Max single wait:              {max(waits):.1f} ms")
     else:
-        print(f"  No rate-limit / 429 waits incurred.")
+        print("  No rate-limit / 429 waits incurred.")
 
     # Per-Type Breakdown
     by_type: dict[str, list[dict[str, Any]]] = defaultdict(list)

@@ -13,8 +13,15 @@ from pathlib import Path
 
 
 def report(json_path: Path | None = None) -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
     if json_path is None:
-        json_path = Path(__file__).resolve().parent / "results" / "compare_results_v3.json"
+        latest = Path(__file__).resolve().parent / "results" / "compare_results_latest.json"
+        v3 = Path(__file__).resolve().parent / "results" / "compare_results_v3.json"
+        json_path = latest if latest.exists() else v3
 
     if not json_path.exists():
         print(f"Error: Results file not found at {json_path}")
@@ -24,8 +31,12 @@ def report(json_path: Path | None = None) -> None:
 
     print("=" * 80)
     print("MODULE 7: VERSION COMPARISON BENCHMARK REPORT")
-    print(f"Source file: {json_path.name}")
-    print(f"Timestamp:   {data.get('benchmark_timestamp', 'N/A')}")
+    print(f"Source file:    {json_path.name}")
+    print(f"Date:           {data.get('date', data.get('benchmark_timestamp', 'N/A'))}")
+    print(f"Run ID:         {data.get('run_id', 'N/A')}")
+    print(f"Git Commit:     {data.get('git_commit', 'N/A')}")
+    print(f"Git Dirty:      {data.get('git_dirty', 'N/A')}")
+    print(f"Parser Version: {data.get('parser_version', 'N/A')}")
     print("=" * 80)
 
     # Headline comparison against v2
