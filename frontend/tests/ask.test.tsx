@@ -2,7 +2,8 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, renderHook, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderAnswerTextWithCitations } from '@/components/ask-tab';
+import { AskTab, renderAnswerTextWithCitations } from '@/components/ask-tab';
+import * as askHooks from '@/lib/hooks/use-ask';
 import { useAskChat } from '@/lib/hooks/use-ask';
 import type { AskAnswerResponse, Citation } from '@/lib/api/ask';
 
@@ -23,6 +24,7 @@ describe('Part 2.1: Ask Tab Logic and Rendering Decisions', () => {
     sessionStorage.clear();
     localStorage.clear();
     vi.restoreAllMocks();
+    window.HTMLElement.prototype.scrollIntoView = vi.fn();
   });
 
   describe('Citation Chip Building (renderAnswerTextWithCitations)', () => {
@@ -348,6 +350,94 @@ describe('Part 2.1: Ask Tab Logic and Rendering Decisions', () => {
       expect(answer.verification_kind).toBe('declined_instruction');
       expect(answer.verified).toBe(true);
       expect(answer.citations).toHaveLength(0);
+    });
+
+    it('handles empty_response response status and verification kind correctly', () => {
+      const answer: AskAnswerResponse = {
+        conversation_id: 'conv_1',
+        message_id: 'msg_empty',
+        question: 'What is the total fee?',
+        answer: 'The AI model returned an empty response. Please retry.',
+        citations: [],
+        verified: false,
+        verification_kind: 'empty_response',
+        status: 'empty_response',
+      };
+
+      expect(answer.status).toBe('empty_response');
+      expect(answer.verification_kind).toBe('empty_response');
+      expect(answer.answer).toContain('empty response');
+      expect(answer.answer).toContain('retry');
+    });
+  });
+
+  describe('Empty Response Retry Banner in AskTab', () => {
+    it('renders empty_response alert with Retry button and triggers askQuestion on click', async () => {
+      const mockAskQuestion = vi.fn();
+      vi.spyOn(askHooks, 'useAskChat').mockReturnValue({
+        activeConversationId: null,
+        messages: [
+          { id: 'user_1', role: 'user', content: 'What is the fee?' },
+          {
+            id: 'asst_1',
+            role: 'assistant',
+            content: 'The AI model returned an empty response. Please retry.',
+            status: 'empty_response',
+            verification_kind: 'empty_response',
+            verified: false,
+            citations: [],
+          },
+        ] as any,
+        streamingMessage: null,
+        isStreaming: false,
+        rateLimitCountdown: null,
+        error: null,
+        consentAccepted: true,
+        consentDeclined: false,
+        acceptConsent: vi.fn(),
+        declineConsent: vi.fn(),
+        askQuestion: mockAskQuestion,
+        regenerateAnswer: vi.fn(),
+        stopGeneration: vi.fn(),
+        clearChat: vi.fn(),
+        selectConversation: vi.fn(),
+        lastCompletedAnswer: null,
+        deleteConversation: vi.fn() as any,
+        isDeletingConversation: false,
+      });
+
+      vi.spyOn(askHooks, 'useLlmStatus').mockReturnValue({
+        data: { available: true, model: 'Aeqi Core', provider: 'fake', consent_required: false, disclaimer: 'AI' } as any,
+        isLoading: false,
+      } as any);
+
+      vi.spyOn(askHooks, 'useAskSuggestions').mockReturnValue({
+        data: { suggestions: [] } as any,
+        isLoading: false,
+      } as any);
+
+      vi.spyOn(askHooks, 'useConversations').mockReturnValue({
+        data: [],
+        isLoading: false,
+      } as any);
+
+      render(
+        <AskTab documentId="doc_test_1" onSelectCitation={vi.fn()} />,
+        { wrapper: createWrapper() }
+      );
+
+      // Verify empty response banner is shown
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      expect(screen.getByText(/Empty model response/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/The AI model returned an empty response\. Please retry\./i).length).toBeGreaterThanOrEqual(1);
+
+      // Verify Retry button exists
+      const retryBtn = screen.getByRole('button', { name: /Retry/i });
+      expect(retryBtn).toBeInTheDocument();
+
+      // Click retry button
+      fireEvent.click(retryBtn);
+      expect(mockAskQuestion).toHaveBeenCalledWith('What is the fee?');
     });
   });
 });

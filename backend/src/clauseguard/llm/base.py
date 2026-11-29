@@ -23,6 +23,10 @@ class LLMDisabledError(LLMError):
     """LLM provider is disabled or not configured."""
 
 
+class LLMEmptyResponseError(LLMError):
+    """Provider returned an empty or whitespace-only response."""
+
+
 @dataclass(frozen=True)
 class LLMResponse:
     """Standardized response from an LLM call."""

@@ -12,6 +12,7 @@ import httpx
 
 from clauseguard.llm.base import (
     LLMAuthError,
+    LLMEmptyResponseError,
     LLMError,
     LLMProvider,
     LLMResponse,
@@ -79,36 +80,45 @@ class AnthropicProvider(LLMProvider):
         if stop:
             payload["stop_sequences"] = stop
 
-        t0 = time.perf_counter()
-        try:
-            with httpx.Client(timeout=self.timeout_seconds) as client:
-                resp = client.post(self.endpoint, headers=self._headers(), json=payload)
-        except httpx.TimeoutException as exc:
-            raise LLMTimeoutError(f"Anthropic request timed out after {self.timeout_seconds}s") from exc
-        except httpx.RequestError as exc:
-            raise LLMError(f"Anthropic network connection error: {exc}") from exc
+        for empty_attempt in range(2):
+            t0 = time.perf_counter()
+            try:
+                with httpx.Client(timeout=self.timeout_seconds) as client:
+                    resp = client.post(self.endpoint, headers=self._headers(), json=payload)
+            except httpx.TimeoutException as exc:
+                raise LLMTimeoutError(f"Anthropic request timed out after {self.timeout_seconds}s") from exc
+            except httpx.RequestError as exc:
+                raise LLMError(f"Anthropic network connection error: {exc}") from exc
 
-        elapsed_ms = int((time.perf_counter() - t0) * 1000)
+            elapsed_ms = int((time.perf_counter() - t0) * 1000)
 
-        if resp.status_code == 401:
-            raise LLMAuthError(f"Anthropic 401 Unauthorized: {resp.text}")
-        if resp.status_code >= 400:
-            raise LLMError(f"Anthropic API error (status {resp.status_code}): {resp.text}")
+            if resp.status_code == 401:
+                raise LLMAuthError(f"Anthropic 401 Unauthorized: {resp.text}")
+            if resp.status_code >= 400:
+                raise LLMError(f"Anthropic API error (status {resp.status_code}): {resp.text}")
 
-        data = resp.json()
-        content_blocks = data.get("content", [])
-        text = "".join(b.get("text", "") for b in content_blocks if b.get("type") == "text")
-        usage = data.get("usage", {})
-        tokens = usage.get("output_tokens", max(1, len(text.split())))
-        stop_reason = data.get("stop_reason", "end_turn")
+            data = resp.json()
+            content_blocks = data.get("content", [])
+            text = "".join(b.get("text", "") for b in content_blocks if b.get("type") == "text")
+            usage = data.get("usage", {})
+            tokens = usage.get("output_tokens", max(1, len(text.split())))
+            stop_reason = data.get("stop_reason", "end_turn")
 
-        return LLMResponse(
-            content=text,
-            token_count=tokens,
-            latency_ms=elapsed_ms,
-            model=self.model,
-            stop_reason=stop_reason,
-        )
+            if not text.strip():
+                if empty_attempt == 0:
+                    logger.warning("Empty response from Anthropic (stop_reason=%s); retrying once...", stop_reason)
+                    time.sleep(1.0)
+                    continue
+                raise LLMEmptyResponseError(f"Empty response from Anthropic after retry (stop_reason={stop_reason})")
+
+            return LLMResponse(
+                content=text,
+                token_count=tokens,
+                latency_ms=elapsed_ms,
+                model=self.model,
+                stop_reason=stop_reason,
+            )
+        raise LLMEmptyResponseError(f"Empty response from {self.model} after retry")
 
     def stream(
         self,
@@ -129,34 +139,47 @@ class AnthropicProvider(LLMProvider):
         if stop:
             payload["stop_sequences"] = stop
 
-        try:
-            with httpx.Client(timeout=self.timeout_seconds) as client:
-                with client.stream("POST", self.endpoint, headers=self._headers(), json=payload) as resp:
-                    if resp.status_code == 401:
-                        raise LLMAuthError(f"Anthropic 401 Unauthorized: {resp.text}")
-                    if resp.status_code >= 400:
-                        raise LLMError(f"Anthropic streaming API error (status {resp.status_code})")
+        for empty_attempt in range(2):
+            yielded_any = False
+            try:
+                with httpx.Client(timeout=self.timeout_seconds) as client:
+                    with client.stream("POST", self.endpoint, headers=self._headers(), json=payload) as resp:
+                        if resp.status_code == 401:
+                            raise LLMAuthError(f"Anthropic 401 Unauthorized: {resp.text}")
+                        if resp.status_code >= 400:
+                            raise LLMError(f"Anthropic streaming API error (status {resp.status_code})")
 
-                    for line in resp.iter_lines():
-                        line = line.strip()
-                        if not line or not line.startswith("data:"):
-                            continue
-                        data_str = line[5:].strip()
-                        if data_str == "[DONE]":
-                            break
-                        try:
-                            evt = json.loads(data_str)
-                        except json.JSONDecodeError:
-                            continue
+                        for line in resp.iter_lines():
+                            line = line.strip()
+                            if not line or not line.startswith("data:"):
+                                continue
+                            data_str = line[5:].strip()
+                            if data_str == "[DONE]":
+                                break
+                            try:
+                                evt = json.loads(data_str)
+                            except json.JSONDecodeError:
+                                continue
 
-                        evt_type = evt.get("type")
-                        if evt_type == "content_block_delta":
-                            delta = evt.get("delta", {})
-                            if delta.get("type") == "text_delta":
-                                text_piece = delta.get("text", "")
-                                if text_piece:
-                                    yield text_piece
-        except httpx.TimeoutException as exc:
-            raise LLMTimeoutError(f"Anthropic stream timed out after {self.timeout_seconds}s") from exc
-        except httpx.RequestError as exc:
-            raise LLMError(f"Anthropic streaming network error: {exc}") from exc
+                            evt_type = evt.get("type")
+                            if evt_type == "content_block_delta":
+                                delta = evt.get("delta", {})
+                                if delta.get("type") == "text_delta":
+                                    text_piece = delta.get("text", "")
+                                    if text_piece:
+                                        yield text_piece
+                                        if text_piece.strip():
+                                            yielded_any = True
+            except httpx.TimeoutException as exc:
+                raise LLMTimeoutError(f"Anthropic stream timed out after {self.timeout_seconds}s") from exc
+            except httpx.RequestError as exc:
+                raise LLMError(f"Anthropic streaming network error: {exc}") from exc
+
+            if yielded_any:
+                return
+            if empty_attempt == 0:
+                logger.warning("Empty stream from Anthropic (model=%s); retrying once...", self.model)
+                time.sleep(1.0)
+                continue
+            raise LLMEmptyResponseError(f"Empty stream from Anthropic after retry (model={self.model})")
+        raise LLMEmptyResponseError(f"Empty stream from Anthropic after retry (model={self.model})")

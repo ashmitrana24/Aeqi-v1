@@ -6,7 +6,12 @@ import re
 import time
 from collections.abc import Iterator
 
-from clauseguard.llm.base import LLMProvider, LLMResponse, ModelInfo
+from clauseguard.llm.base import (
+    LLMEmptyResponseError,
+    LLMProvider,
+    LLMResponse,
+    ModelInfo,
+)
 
 
 class FakeProvider(LLMProvider):
@@ -108,18 +113,25 @@ class FakeProvider(LLMProvider):
         system: str | None = None,
         stop: list[str] | None = None,
     ) -> LLMResponse:
-        t0 = time.perf_counter()
-        text = self._generate_text(prompt)
-        elapsed_ms = int((time.perf_counter() - t0) * 1000)
-        tokens = max(1, len(text.split()))
+        for empty_attempt in range(2):
+            t0 = time.perf_counter()
+            text = self._generate_text(prompt)
+            elapsed_ms = int((time.perf_counter() - t0) * 1000)
+            tokens = max(1, len(text.split()))
 
-        return LLMResponse(
-            content=text,
-            token_count=tokens,
-            latency_ms=elapsed_ms,
-            model=self.model,
-            stop_reason="end_turn",
-        )
+            if not text.strip():
+                if empty_attempt == 0:
+                    continue
+                raise LLMEmptyResponseError("Stubbed provider returned empty response after retry.")
+
+            return LLMResponse(
+                content=text,
+                token_count=tokens,
+                latency_ms=elapsed_ms,
+                model=self.model,
+                stop_reason="end_turn",
+            )
+        raise LLMEmptyResponseError("Stubbed provider returned empty response after retry.")
 
     def stream(
         self,
@@ -128,14 +140,20 @@ class FakeProvider(LLMProvider):
         system: str | None = None,
         stop: list[str] | None = None,
     ) -> Iterator[str]:
-        text = self._generate_text(prompt)
-        words = text.split(" ")
-        # Yield in 2-3 word chunks
-        chunk_size = 3
-        for i in range(0, len(words), chunk_size):
-            chunk = " ".join(words[i : i + chunk_size])
-            if i + chunk_size < len(words):
-                chunk += " "
-            if self.stream_chunk_delay > 0:
-                time.sleep(self.stream_chunk_delay)
-            yield chunk
+        for empty_attempt in range(2):
+            text = self._generate_text(prompt)
+            if not text.strip():
+                if empty_attempt == 0:
+                    continue
+                raise LLMEmptyResponseError("Stubbed provider returned empty stream after retry.")
+            words = text.split(" ")
+            chunk_size = 3
+            for i in range(0, len(words), chunk_size):
+                chunk = " ".join(words[i : i + chunk_size])
+                if i + chunk_size < len(words):
+                    chunk += " "
+                if self.stream_chunk_delay > 0:
+                    time.sleep(self.stream_chunk_delay)
+                yield chunk
+            return
+        raise LLMEmptyResponseError("Stubbed provider returned empty stream after retry.")

@@ -436,7 +436,8 @@ export function AskTab({
           const isDeclinedInstruction = m.status === "declined_instruction" || m.verification_kind === "declined_instruction";
           const isDeclined = isDeclinedAdvice || isDeclinedInstruction;
           const isAbstention = m.status === "insufficient_evidence" || m.verification_kind === "abstention";
-          const isUnverified = m.verified === false && m.status !== "retrieve_only" && !isDeclined && !isAbstention;
+          const isEmptyResponse = m.status === "empty_response" || m.verification_kind === "empty_response";
+          const isUnverified = m.verified === false && m.status !== "retrieve_only" && !isEmptyResponse && !isDeclined && !isAbstention;
           const isSearchMode = m.status === "retrieve_only";
 
           return (
@@ -470,6 +471,41 @@ export function AskTab({
                         onSelectCitation
                       )}
                 </div>
+
+                {/* Empty Model Response Banner with Retry */}
+                {!isUser && isEmptyResponse && (
+                  <div
+                    role="alert"
+                    className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2">
+                        <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
+                        <div>
+                          <span className="font-semibold text-rose-900 dark:text-rose-200">Empty model response</span>
+                          <p className="mt-0.5 text-[11px] text-rose-700 dark:text-rose-300">
+                            The AI model returned an empty response. Please retry.
+                          </p>
+                        </div>
+                      </div>
+                      {(() => {
+                        const msgIdx = messages.indexOf(m);
+                        const prevUser = messages.slice(0, msgIdx >= 0 ? msgIdx : undefined).reverse().find((x) => x.role === "user");
+                        return prevUser ? (
+                          <button
+                            type="button"
+                            onClick={() => askQuestion(prevUser.content)}
+                            disabled={isStreaming}
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 shadow-xs hover:bg-rose-50 disabled:opacity-50 dark:border-rose-800 dark:bg-rose-900/50 dark:text-rose-200"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            <span>Retry</span>
+                          </button>
+                        ) : null;
+                      })()}
+                    </div>
+                  </div>
+                )}
 
                 {/* 1.1: Verification Banner for Unverified Claims */}
                 {!isUser && isUnverified && (

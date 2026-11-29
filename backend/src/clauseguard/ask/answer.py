@@ -28,7 +28,7 @@ from clauseguard.ask.privacy import (
 )
 from clauseguard.ask.retrieval import RetrievalResult, retrieve_evidence
 from clauseguard.config import Settings
-from clauseguard.llm import LLMProvider, get_provider
+from clauseguard.llm import LLMEmptyResponseError, LLMProvider, get_provider
 from clauseguard.schemas.api import Citation
 
 logger = logging.getLogger(__name__)
@@ -918,6 +918,29 @@ def execute_ask(
         model_ms = (time.perf_counter() - t_mod0) * 1000.0
         raw_answer = resp.content
         token_count = resp.token_count
+    except LLMEmptyResponseError as exc:
+        logger.error("LLM empty response error: %s", exc)
+        elapsed_ms = int((time.perf_counter() - t0) * 1000)
+        return AnswerExecutionResult(
+            question=question,
+            answer="The AI model returned an empty response. Please retry.",
+            citations=[],
+            status="empty_response",
+            verification=GroundingVerificationResult(
+                is_grounded=False,
+                unverified_clause_ids=[],
+                unverified_quotes=[],
+                unverified_monetary_amounts=[],
+                warnings=["The AI model returned an empty response after retry."],
+                kind="empty_response",
+            ),
+            token_count=0,
+            latency_ms=elapsed_ms,
+            hidden_text_excluded=hidden_excluded,
+            sources_searched=citations,
+            retrieval_ms=retrieval_ms,
+            model_ms=0.0,
+        )
     except Exception as exc:
         logger.error("LLM generation error: %s", exc)
         elapsed_ms = int((time.perf_counter() - t0) * 1000)
@@ -939,6 +962,29 @@ def execute_ask(
             sources_searched=citations,
             retrieval_ms=retrieval_ms,
             model_ms=0.0,
+        )
+
+    if not raw_answer.strip():
+        elapsed_ms = int((time.perf_counter() - t0) * 1000)
+        return AnswerExecutionResult(
+            question=question,
+            answer="The AI model returned an empty response. Please retry.",
+            citations=[],
+            status="empty_response",
+            verification=GroundingVerificationResult(
+                is_grounded=False,
+                unverified_clause_ids=[],
+                unverified_quotes=[],
+                unverified_monetary_amounts=[],
+                warnings=["The AI model returned an empty response."],
+                kind="empty_response",
+            ),
+            token_count=0,
+            latency_ms=elapsed_ms,
+            hidden_text_excluded=hidden_excluded,
+            sources_searched=citations,
+            retrieval_ms=retrieval_ms,
+            model_ms=model_ms,
         )
 
     # 4. Verify grounding and restore PII in user-visible answer

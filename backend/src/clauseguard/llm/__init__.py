@@ -7,6 +7,7 @@ from clauseguard.llm.anthropic_provider import AnthropicProvider
 from clauseguard.llm.base import (
     LLMAuthError,
     LLMDisabledError,
+    LLMEmptyResponseError,
     LLMError,
     LLMProvider,
     LLMResponse,
@@ -22,6 +23,7 @@ __all__ = [
     "FakeProvider",
     "LLMAuthError",
     "LLMDisabledError",
+    "LLMEmptyResponseError",
     "LLMError",
     "LLMProvider",
     "LLMResponse",

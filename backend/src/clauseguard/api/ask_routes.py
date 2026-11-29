@@ -60,7 +60,7 @@ from clauseguard.db.models import (
     User,
 )
 from clauseguard.db.session import get_session
-from clauseguard.llm import get_provider
+from clauseguard.llm import LLMEmptyResponseError, get_provider
 from clauseguard.schemas.api import (
     AskAnswerResponse,
     AskRequest,
@@ -485,6 +485,12 @@ async def _stream_ask_generator(
             if line_buffer:
                 cl_to_send = strip_citations_from_calculations(line_buffer)
                 yield f"event: delta\ndata: {json.dumps({'text': cl_to_send})}\n\n"
+        except LLMEmptyResponseError as exc:
+            logger.error("LLM empty response during streaming: %s", exc)
+            status = "empty_response"
+            err_msg = "The AI model returned an empty response. Please retry."
+            yield f"event: delta\ndata: {json.dumps({'text': err_msg})}\n\n"
+            full_content.append(err_msg)
         except Exception as exc:
             logger.error("Error during streaming generation: %s", exc)
             status = "retrieve_only"
@@ -493,6 +499,13 @@ async def _stream_ask_generator(
             full_content.append(err_msg)
 
         raw_complete_text = "".join(full_content)
+        if not raw_complete_text.strip() and status not in ("retrieve_only", "empty_response"):
+            status = "empty_response"
+            err_msg = "The AI model returned an empty response. Please retry."
+            yield f"event: delta\ndata: {json.dumps({'text': err_msg})}\n\n"
+            full_content.append(err_msg)
+            raw_complete_text = err_msg
+
         # Restore any redacted PII in the final assistant answer
         complete_text = restore_sensitive_pii(raw_complete_text, pii_mapping)
 
@@ -500,7 +513,7 @@ async def _stream_ask_generator(
         complete_text = strip_citations_from_calculations(complete_text)
 
         # If retrieved clauses have open integrity findings, ensure note is present
-        if open_integrity_findings and status != "retrieve_only":
+        if open_integrity_findings and status not in ("retrieve_only", "empty_response"):
             has_mention = any(
                 w in complete_text.lower()
                 for w in ("disagree", "mismatch", "conflict", "open findings", "open integrity")
@@ -517,9 +530,11 @@ async def _stream_ask_generator(
 
         # Grounding verification
         verification = verify_grounding(complete_text, retrieval.chunks, overview_block=retrieval.overview_block)
-        v_kind = verification.kind
-        is_verified = verification.is_grounded if status != "retrieve_only" else False
+        v_kind = "empty_response" if status == "empty_response" else verification.kind
+        is_verified = verification.is_grounded if status not in ("retrieve_only", "empty_response") else False
         unverified_reasons: list[str] = list(verification.warnings)
+        if status == "empty_response":
+            unverified_reasons.append("The AI model returned an empty response. Please retry.")
         for cid in verification.unverified_clause_ids:
             unverified_reasons.append(f"Clause {cid} was cited but not found in evidence.")
         for q in verification.unverified_quotes:
@@ -528,7 +543,7 @@ async def _stream_ask_generator(
             unverified_reasons.append(f"Amount {m} was not found in evidence.")
 
         # Show only chips for ids actually cited in the answer text (and verified)
-        if v_kind in ("abstention", "declined_advice", "declined_instruction"):
+        if v_kind in ("abstention", "declined_advice", "declined_instruction", "empty_response"):
             ans_citations = []
             sources_searched = citations
         else:

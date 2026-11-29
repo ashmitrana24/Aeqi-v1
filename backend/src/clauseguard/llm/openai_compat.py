@@ -13,6 +13,7 @@ import httpx
 
 from clauseguard.llm.base import (
     LLMAuthError,
+    LLMEmptyResponseError,
     LLMError,
     LLMProvider,
     LLMResponse,
@@ -91,71 +92,87 @@ class OpenAICompatProvider(LLMProvider):
         if stop:
             payload["stop"] = stop
 
-        resp = None
-        for attempt in range(10):
+        for empty_attempt in range(2):
+            resp = None
             t0 = time.perf_counter()
-            try:
-                with httpx.Client(timeout=self.timeout_seconds) as client:
-                    resp = client.post(self.endpoint, headers=self._headers(), json=payload)
-            except httpx.TimeoutException as exc:
-                if attempt == 9:
-                    raise LLMTimeoutError(f"Request to {self.endpoint} timed out after {self.timeout_seconds}s") from exc
-                time.sleep(2.0)
-                continue
-            except httpx.RequestError as exc:
-                if attempt == 9:
-                    raise LLMError(f"Connection error to {self.endpoint}: {exc}") from exc
-                time.sleep(2.0)
-                continue
+            for attempt in range(10):
+                try:
+                    with httpx.Client(timeout=self.timeout_seconds) as client:
+                        resp = client.post(self.endpoint, headers=self._headers(), json=payload)
+                except httpx.TimeoutException as exc:
+                    if attempt == 9:
+                        raise LLMTimeoutError(f"Request to {self.endpoint} timed out after {self.timeout_seconds}s") from exc
+                    time.sleep(2.0)
+                    continue
+                except httpx.RequestError as exc:
+                    if attempt == 9:
+                        raise LLMError(f"Connection error to {self.endpoint}: {exc}") from exc
+                    time.sleep(2.0)
+                    continue
 
-            if resp.status_code == 429 and attempt < 9:
-                retry_after = resp.headers.get("retry-after")
-                raw_wait = None
-                if retry_after:
-                    try:
-                        raw_wait = float(retry_after)
-                    except Exception:
-                        pass
-                if raw_wait is None:
-                    m = re.search(r"try again in (?:(\d+)m)?([\d\.]+)s", resp.text)
-                    if m:
-                        raw_wait = float(m.group(1) or 0) * 60.0 + float(m.group(2)) + 1.0
-                if raw_wait is not None:
-                    wait_sec = min(360.0, max(2.0, raw_wait))
-                else:
-                    wait_sec = min(60.0, 3.0 * (attempt + 1))
-                logger.warning("Rate limit 429 (%s), waiting %.2fs (attempt %d/9)...", resp.text[:150], wait_sec, attempt + 1)
-                time.sleep(wait_sec)
-                continue
-            break
+                if resp.status_code == 429 and attempt < 9:
+                    retry_after = resp.headers.get("retry-after")
+                    raw_wait = None
+                    if retry_after:
+                        try:
+                            raw_wait = float(retry_after)
+                        except Exception:
+                            pass
+                    if raw_wait is None:
+                        m = re.search(r"try again in (?:(\d+)m)?([\d\.]+)s", resp.text)
+                        if m:
+                            raw_wait = float(m.group(1) or 0) * 60.0 + float(m.group(2)) + 1.0
+                    if raw_wait is not None:
+                        wait_sec = min(360.0, max(2.0, raw_wait))
+                    else:
+                        wait_sec = min(60.0, 3.0 * (attempt + 1))
+                    logger.warning("Rate limit 429 (%s), waiting %.2fs (attempt %d/9)...", resp.text[:150], wait_sec, attempt + 1)
+                    time.sleep(wait_sec)
+                    continue
+                break
 
-        elapsed_ms = int((time.perf_counter() - t0) * 1000)
+            elapsed_ms = int((time.perf_counter() - t0) * 1000)
 
-        if resp is None:
-            raise LLMError("No response received from LLM endpoint")
-        if resp.status_code == 401:
-            raise LLMAuthError(f"Authentication failed: {resp.text}")
-        if resp.status_code >= 400:
-            raise LLMError(f"API error ({resp.status_code}): {resp.text}")
+            if resp is None:
+                raise LLMError("No response received from LLM endpoint")
+            if resp.status_code == 401:
+                raise LLMAuthError(f"Authentication failed: {resp.text}")
+            if resp.status_code >= 400:
+                raise LLMError(f"API error ({resp.status_code}): {resp.text}")
 
-        data = resp.json()
-        choices = data.get("choices", [])
-        if not choices:
-            raise LLMError(f"No choices returned from {self.endpoint}")
+            data = resp.json()
+            choices = data.get("choices", [])
+            if not choices:
+                raise LLMError(f"No choices returned from {self.endpoint}")
 
-        msg = choices[0].get("message", {})
-        text = msg.get("content", "") or ""
-        usage = data.get("usage", {})
-        tokens = usage.get("completion_tokens", max(1, len(text.split())))
-        stop_reason = choices[0].get("finish_reason", "stop")
+            msg = choices[0].get("message", {})
+            text = msg.get("content", "") or ""
+            usage = data.get("usage", {})
+            tokens = usage.get("completion_tokens", max(1, len(text.split())))
+            stop_reason = choices[0].get("finish_reason", "stop")
 
-        return LLMResponse(
-            content=text,
-            token_count=tokens,
-            latency_ms=elapsed_ms,
-            model=self.model,
-            stop_reason=stop_reason,
-        )
+            if not text.strip():
+                if empty_attempt == 0:
+                    logger.warning(
+                        "Empty or whitespace-only response from %s (model=%s, stop_reason=%s); retrying once...",
+                        self.endpoint,
+                        self.model,
+                        stop_reason,
+                    )
+                    time.sleep(1.0)
+                    continue
+                raise LLMEmptyResponseError(
+                    f"Empty or whitespace-only response from {self.model} after retry (stop_reason={stop_reason})"
+                )
+
+            return LLMResponse(
+                content=text,
+                token_count=tokens,
+                latency_ms=elapsed_ms,
+                model=self.model,
+                stop_reason=stop_reason,
+            )
+        raise LLMEmptyResponseError(f"Empty response from {self.model} after retry")
 
     def stream(
         self,
@@ -179,33 +196,46 @@ class OpenAICompatProvider(LLMProvider):
         if stop:
             payload["stop"] = stop
 
-        try:
-            with httpx.Client(timeout=self.timeout_seconds) as client:
-                with client.stream("POST", self.endpoint, headers=self._headers(), json=payload) as resp:
-                    if resp.status_code == 401:
-                        raise LLMAuthError(f"Authentication failed: {resp.text}")
-                    if resp.status_code >= 400:
-                        raise LLMError(f"Streaming error ({resp.status_code})")
+        for empty_attempt in range(2):
+            yielded_any = False
+            try:
+                with httpx.Client(timeout=self.timeout_seconds) as client:
+                    with client.stream("POST", self.endpoint, headers=self._headers(), json=payload) as resp:
+                        if resp.status_code == 401:
+                            raise LLMAuthError(f"Authentication failed: {resp.text}")
+                        if resp.status_code >= 400:
+                            raise LLMError(f"Streaming error ({resp.status_code})")
 
-                    for line in resp.iter_lines():
-                        line = line.strip()
-                        if not line or not line.startswith("data:"):
-                            continue
-                        data_str = line[5:].strip()
-                        if data_str == "[DONE]":
-                            break
-                        try:
-                            evt = json.loads(data_str)
-                        except json.JSONDecodeError:
-                            continue
+                        for line in resp.iter_lines():
+                            line = line.strip()
+                            if not line or not line.startswith("data:"):
+                                continue
+                            data_str = line[5:].strip()
+                            if data_str == "[DONE]":
+                                break
+                            try:
+                                evt = json.loads(data_str)
+                            except json.JSONDecodeError:
+                                continue
 
-                        choices = evt.get("choices", [])
-                        if choices:
-                            delta = choices[0].get("delta", {})
-                            text_piece = delta.get("content", "")
-                            if text_piece:
-                                yield text_piece
-        except httpx.TimeoutException as exc:
-            raise LLMTimeoutError(f"Stream timed out after {self.timeout_seconds}s") from exc
-        except httpx.RequestError as exc:
-            raise LLMError(f"Streaming error: {exc}") from exc
+                            choices = evt.get("choices", [])
+                            if choices:
+                                delta = choices[0].get("delta", {})
+                                text_piece = delta.get("content", "")
+                                if text_piece:
+                                    yield text_piece
+                                    if text_piece.strip():
+                                        yielded_any = True
+            except httpx.TimeoutException as exc:
+                raise LLMTimeoutError(f"Stream timed out after {self.timeout_seconds}s") from exc
+            except httpx.RequestError as exc:
+                raise LLMError(f"Streaming error: {exc}") from exc
+
+            if yielded_any:
+                return
+            if empty_attempt == 0:
+                logger.warning("Empty stream from %s (model=%s); retrying once...", self.endpoint, self.model)
+                time.sleep(1.0)
+                continue
+            raise LLMEmptyResponseError(f"Empty stream from {self.model} after retry")
+        raise LLMEmptyResponseError(f"Empty stream from {self.model} after retry")

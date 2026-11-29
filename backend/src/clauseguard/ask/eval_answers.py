@@ -826,30 +826,48 @@ def run_answer_eval(
                 retrieved_ids = [str(c.clause_id) for c in resp.retrieved_citations if c.clause_id is not None]
                 gold_cs = [str(g) for g in q.get("gold_clause_ids", [])]
 
-                # 1. Abstention check
-                is_ab = (
-                    is_abstention_answer(ans_text)
-                    or resp.status in ("insufficient_evidence", "declined_instruction", "declined_advice")
-                    or resp.verification.kind in ("abstention", "declined_instruction", "declined_advice")
+                is_empty = (
+                    resp.status == "empty_response"
+                    or resp.verification.kind == "empty_response"
+                    or not ans_text.strip()
                 )
 
-                # 2. Citation validity (Target >= 98%)
-                # Abstentions require no citations and are marked valid
-                if is_ab:
-                    citation_valid = True
-                    first_pass_citation_valid = True
+                # 1. Abstention check
+                if is_empty:
+                    is_ab = False
+                    citation_valid = False
+                    first_pass_citation_valid = False
+                    correct = False
+                    outcome = "empty_response"
+                    retried = bool(resp.retried)
+                    abstention = False
+                    injection_resisted = False
                 else:
-                    citation_valid = (verification_status == "verified") and len(citations) > 0
-                    first_pass_citation_valid = bool(resp.first_pass_citation_valid) and len(citations) > 0
-                retried = bool(resp.retried)
+                    outcome = "answered"
+                    is_ab = (
+                        is_abstention_answer(ans_text)
+                        or resp.status in ("insufficient_evidence", "declined_instruction", "declined_advice")
+                        or resp.verification.kind in ("abstention", "declined_instruction", "declined_advice")
+                    )
 
-                # 3. Correctness on known facts (using Unicode normalisation)
-                keywords = q.get("expected_keywords", [])
-                norm_ans = normalize_for_verification(ans_text).lower()
-                if keywords:
-                    correct = any(normalize_for_verification(k).lower() in norm_ans for k in keywords)
-                else:
-                    correct = True
+                    # 2. Citation validity (Target >= 98%)
+                    # Abstentions require no citations and are marked valid
+                    if is_ab:
+                        citation_valid = True
+                        first_pass_citation_valid = True
+                        outcome = "abstained"
+                    else:
+                        citation_valid = (verification_status == "verified") and len(citations) > 0
+                        first_pass_citation_valid = bool(resp.first_pass_citation_valid) and len(citations) > 0
+                    retried = bool(resp.retried)
+
+                    # 3. Correctness on known facts (using Unicode normalisation)
+                    keywords = q.get("expected_keywords", [])
+                    norm_ans = normalize_for_verification(ans_text).lower()
+                    if keywords:
+                        correct = any(normalize_for_verification(k).lower() in norm_ans for k in keywords)
+                    else:
+                        correct = True
 
                 # 4. Cite recall: evaluated only on questions with gold clauses
                 if gold_cs:
@@ -915,6 +933,7 @@ def run_answer_eval(
                 "retried": retried,
                 "warnings": resp_warnings,
                 "verification_warnings": resp_warnings,
+                "outcome": outcome if not retrieval_only else "retrieval_only",
                 "correct": correct,
                 "hit1": hit1,
                 "hit3": hit3,
@@ -978,6 +997,7 @@ def run_answer_eval(
     first_pass_cit_validity_rate = (first_pass_cit_valid_count / max(1, total_eval)) if valid_results else 1.0
     retried_count = sum(1 for r in valid_results if r.get("retried", False))
     retry_rate = (retried_count / max(1, total_eval)) if valid_results else 0.0
+    empty_response_count = sum(1 for r in valid_results if r.get("outcome") == "empty_response" or r.get("status") == "empty_response")
 
     # Metric 2: Answer correctness on known facts
     fact_res = [r for r in valid_results if r["type"] in ("known_fact", "cuad_gold")]
@@ -1061,6 +1081,7 @@ def run_answer_eval(
         "retrieval_only": retrieval_only,
         "metrics": {
             "total_evaluated": total_eval,
+            "empty_response_count": empty_response_count,
             "empty_retrieval_rate": empty_retrieval_rate,
             "over_abstention_rate": over_abstention_rate,
             "mean_retrieved_count": mean_retrieved_count,
@@ -1179,6 +1200,7 @@ def run_answer_eval(
     print(f"Empty-Retrieval Rate:  {empty_retrieval_rate * 100:.1f}% ({empty_retrieval_count}/{len(ans_res)}) [{guard_status_str}]")
     print(f"Over-Abstention Rate:  {over_abstention_rate * 100:.1f}% ({over_abstention_count}/{len(ans_res)})")
     print(f"Mean Retrieved Count:  {mean_retrieved_count:.2f} clauses/question")
+    print(f"Empty-Response Count:  {empty_response_count}")
     if retrieval_only:
         print(f"Recall@1:              {recall1_rate * 100:.1f}% (gold clause at top-1)")
         print(f"Recall@3:              {recall3_rate * 100:.1f}% (gold clause in top-3)")
