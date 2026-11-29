@@ -1,5 +1,11 @@
 {
-  "benchmark_timestamp": "2026-11-26T10:34:26Z",
+  "run_id": "561fc06f-67e2-4a03-be76-7c75c0f83e78",
+  "date": "2026-11-29T19:27:39.800069+00:00",
+  "benchmark_timestamp": "2026-11-29T19:28:13Z",
+  "git_commit": "420337925c09289811cb621fdd37e48cf9186c39",
+  "git_dirty": false,
+  "allow_dirty": false,
+  "parser_version": "2.2.0_clean_segments",
   "split_config": {
     "seed": 42,
     "dev_contracts_count": 50,
@@ -16,8 +22,8 @@
     "false_positive_rate": 0.1166,
     "total_extra_rate": 0.3782,
     "largest_contract_clause_count": 416,
-    "runtime_p50_ms": 338.83,
-    "runtime_p95_ms": 371.34,
+    "runtime_p50_ms": 341.87,
+    "runtime_p95_ms": 403.98,
     "per_edit_type": {
       "amount_figure": {
         "ground_truth": 100,
