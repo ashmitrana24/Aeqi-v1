@@ -95,7 +95,7 @@ def check_duplicate_results(
 # Eval Set Definition: Contracts
 # ---------------------------------------------------------------------------
 
-PARSER_VERSION = "2.2.0_clean_segments"
+from clauseguard.parsing import PARSER_VERSION
 
 
 def compute_clauses_hash(clauses: list[tuple[str, str, str]] | list[Any]) -> str:

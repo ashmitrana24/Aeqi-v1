@@ -25,7 +25,10 @@ def test_harness_metadata_helpers() -> None:
     p_hash = get_system_prompt_hash()
     assert isinstance(p_hash, str) and len(p_hash) == 64
 
-    assert PARSER_VERSION == "2.2.0_clean_segments"
+    from clauseguard.parsing import PARSER_VERSION as CANONICAL_PARSER_VERSION
+
+    assert PARSER_VERSION == CANONICAL_PARSER_VERSION
+    assert PARSER_VERSION != "2.2.0_clean_segments"
 
 
 @pytest.mark.unit

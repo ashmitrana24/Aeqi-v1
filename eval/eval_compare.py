@@ -48,11 +48,10 @@ if str(_BACKEND_SRC) not in sys.path:
 from clauseguard.clauses.training.cuad_data import _chunk_raw_into_pages, load_cuad_raw
 from clauseguard.clauses.training.split import partition_contracts
 from clauseguard.compare.engine import compare_documents
+from clauseguard.parsing import PARSER_VERSION
 from clauseguard.parsing.clauses import segment_clauses
 from clauseguard.parsing.parse_document import parse_document
 from clauseguard.schemas.parsed import ClauseModel
-
-PARSER_VERSION = "2.2.0_clean_segments"
 
 
 def get_git_commit_hash() -> str:
