@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 CLAUSE_CITE_RE = re.compile(r"\[(?:Clause|Section|Sec\.?|c)?\s*([a-zA-Z0-9_.-]+(?:\s+[a-zA-Z0-9_.-]+)*)\]", re.IGNORECASE)
 QUOTE_RE = re.compile(r'"([^"\n]{6,})"')
 MONEY_RE = re.compile(
-    r"(?:Rs\.?|INR|\$|USD|EUR|€|GBP|£)\s*[0-9,]+(?:\.[0-9]{2})?",
+    r"(?:Rs\.?|INR|\$|USD|EUR|\u20ac|GBP|\u00a3)\s*[0-9]+(?:,[0-9]+)*(?:\.[0-9]{2})?",
     re.IGNORECASE,
 )
 
