@@ -530,6 +530,11 @@ async def _stream_ask_generator(
 
         # Grounding verification
         verification = verify_grounding(complete_text, retrieval.chunks, overview_block=retrieval.overview_block)
+
+        if hidden_excluded and status not in ("retrieve_only", "empty_response") and "hidden content was found and excluded" not in complete_text.lower():
+            hidden_note_delta = "\n\nNote: hidden content was found and excluded from the context used to answer this question."
+            complete_text += hidden_note_delta
+            yield f"event: delta\ndata: {json.dumps({'text': hidden_note_delta})}\n\n"
         v_kind = "empty_response" if status == "empty_response" else verification.kind
         is_verified = verification.is_grounded if status not in ("retrieve_only", "empty_response") else False
         unverified_reasons: list[str] = list(verification.warnings)

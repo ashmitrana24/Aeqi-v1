@@ -58,3 +58,23 @@ def test_white_on_dark_banner_not_flagged():
     # Should produce 0 high/critical findings
     high_findings = [f for f in findings if f.severity in (Severity.HIGH, Severity.CRITICAL)]
     assert len(high_findings) == 0
+
+
+@pytest.mark.parametrize(
+    ("kind", "expected_text"),
+    [
+        ("white_on_white", "Secret clause inserted in pure white text"),
+        ("sub_1pt", "Microscopic liability disclaimer inserted here"),
+        ("render_mode_3", "Invisible render mode 3 text secret"),
+        ("offpage", "Text placed way off the printable page area"),
+        ("occluded", "Hidden text completely covered by solid white rectangle"),
+    ],
+)
+def test_extracted_hidden_text_matches_planted_text_all_five_kinds(kind: str, expected_text: str):
+    """Decoded details['text'] must match the exact planted Unicode text for all five kinds."""
+    pdf = make_hidden_text_pdf(kind)
+    findings = detect_text_hiding(pdf, ForensicsSettings())
+    assert len(findings) >= 1
+    assert any(f.details.get("text") == expected_text for f in findings), (
+        f"Expected {expected_text!r} in details['text'], got {[f.details.get('text') for f in findings]}"
+    )

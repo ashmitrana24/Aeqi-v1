@@ -7,6 +7,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from clauseguard.ask.privacy import HIDDEN_TEXT_TYPES
 from clauseguard.db.models import (
     Document,
     DocumentAttributeRow,
@@ -75,7 +76,7 @@ def generate_document_suggestions(
     ).scalars().all()
 
     hidden_found = any(
-        f.module == "pdf_forensics" and f.type in {"white_on_white", "sub_1pt_font", "render_mode_3", "offpage_text", "occluded_text"}
+        f.module == "pdf_forensics" and f.type in HIDDEN_TEXT_TYPES
         for f in findings
     )
     if hidden_found:

@@ -149,8 +149,9 @@ def test_privacy_and_redaction() -> None:
 def test_privacy_hidden_text_warning() -> None:
     class DummyFinding:
         module = "pdf_forensics"
-        type = "white_on_white"
-        evidence = "Secret hidden waiver of all claims"
+        type = "hidden_text"
+        evidence = "Low contrast 1.00: 'Secret hidden waiver of all claims'"
+        details = {"text": "Secret hidden waiver of all claims"}
 
     chunks = [
         "Normal clause text regarding payment.",

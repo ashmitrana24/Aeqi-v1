@@ -163,11 +163,11 @@ def _extract_spans(page: pymupdf.Page) -> list[_Span]:
         if not chars:
             continue
 
-        # Assemble text from chars: each char is (glyph, unicode, origin, bbox)
+        # Assemble text from chars: each char is (unicode, glyph, origin, bbox)
         text_parts: list[str] = []
         for char in chars:
-            if len(char) >= 2:
-                ucode = char[1]
+            if len(char) >= 1:
+                ucode = char[0]
                 if ucode > 0:
                     try:
                         text_parts.append(chr(ucode))
@@ -323,6 +323,7 @@ def _make_finding(
     details: dict[str, Any],
 ) -> Finding:
     sev = _severity_for_text(text)
+    enriched_details = {**details, "text": text[:500]}
     return Finding(
         module=FORENSICS_MODULE,
         type=finding_type,
@@ -331,7 +332,7 @@ def _make_finding(
         bbox=bbox,
         evidence=evidence[:_EVIDENCE_CAP],
         explanation=explanation,
-        details=details,
+        details=enriched_details,
     )
 
 

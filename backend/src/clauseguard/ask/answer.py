@@ -1073,6 +1073,9 @@ def execute_ask(
             if note_text:
                 final_answer += f"\n\n{note_text}"
 
+    if hidden_excluded and "hidden content was found and excluded" not in final_answer.lower():
+        final_answer += "\n\nNote: hidden content was found and excluded from the context used to answer this question."
+
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
 
     # Show only chips for ids actually cited in the answer text (and verified)

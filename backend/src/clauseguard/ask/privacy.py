@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from typing import Any
 
 HIDDEN_TEXT_TYPES = {
+    "hidden_text",
     "white_on_white",
     "sub_1pt_font",
     "render_mode_3",
@@ -36,6 +37,11 @@ CORE PRINCIPLES & SAFETY CONSTRAINTS:
 """
 
 
+def _normalize_ws(text: str) -> str:
+    """Collapse whitespace and lowercase for resilient hidden-text matching."""
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
 def sanitize_contract_context(
     chunk_texts: Sequence[str],
     hidden_findings: Sequence[Any] | None = None,
@@ -52,18 +58,21 @@ def sanitize_contract_context(
             f_type = getattr(f, "type", "")
             f_module = getattr(f, "module", "")
             if f_module == "pdf_forensics" and f_type in HIDDEN_TEXT_TYPES:
-                ev = getattr(f, "evidence", "")
-                if ev and len(ev.strip()) >= 4:
-                    hidden_snippets.append(ev.strip())
+                details = getattr(f, "details", None)
+                raw_text = details.get("text") if isinstance(details, dict) else None
+                if isinstance(raw_text, str):
+                    norm = _normalize_ws(raw_text)
+                    if len(norm) >= 4:
+                        hidden_snippets.append(norm)
 
     formatted_chunks: list[str] = []
     hidden_text_excluded = False
 
     for chunk in chunk_texts:
         is_hidden = False
-        chunk_clean = chunk.strip()
+        chunk_norm = _normalize_ws(chunk)
         for snip in hidden_snippets:
-            if snip.lower() in chunk_clean.lower():
+            if snip in chunk_norm:
                 is_hidden = True
                 hidden_text_excluded = True
                 break
