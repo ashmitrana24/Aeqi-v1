@@ -38,6 +38,7 @@ from clauseguard.clauses.training.cuad_data import _chunk_raw_into_pages, load_c
 from clauseguard.config import get_settings
 from clauseguard.db.models import Clause, Document, Page, User
 from clauseguard.db.session import get_session
+from clauseguard.parsing import PARSER_VERSION
 from clauseguard.parsing.clauses import segment_clauses
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -401,9 +402,6 @@ LONG_CUAD_QUESTIONS = [
         "expected_facts": ["Zebra", "Motorola"],
     },
 ]
-
-
-from clauseguard.parsing import PARSER_VERSION
 
 
 def compute_clauses_hash(clauses: list[tuple[str, str, str]] | list[Any]) -> str:

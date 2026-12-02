@@ -36,6 +36,7 @@ from clauseguard.config import get_settings
 from clauseguard.db.models import Clause, Document, Page, User
 from clauseguard.db.session import get_session
 from clauseguard.llm import get_provider
+from clauseguard.parsing import PARSER_VERSION
 
 logger = logging.getLogger("clauseguard.ask.eval_answers")
 
@@ -94,8 +95,6 @@ def check_duplicate_results(
 # ---------------------------------------------------------------------------
 # Eval Set Definition: Contracts
 # ---------------------------------------------------------------------------
-
-from clauseguard.parsing import PARSER_VERSION
 
 
 def compute_clauses_hash(clauses: list[tuple[str, str, str]] | list[Any]) -> str:

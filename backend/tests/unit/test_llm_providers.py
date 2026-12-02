@@ -151,7 +151,9 @@ def test_privacy_hidden_text_warning() -> None:
         module = "pdf_forensics"
         type = "hidden_text"
         evidence = "Low contrast 1.00: 'Secret hidden waiver of all claims'"
-        details = {"text": "Secret hidden waiver of all claims"}
+
+        def __init__(self) -> None:
+            self.details = {"text": "Secret hidden waiver of all claims"}
 
     chunks = [
         "Normal clause text regarding payment.",

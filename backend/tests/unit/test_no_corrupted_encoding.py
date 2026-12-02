@@ -22,4 +22,4 @@ def test_no_corrupted_encoding_in_backend_src() -> None:
             for seq in CORRUPTED_SEQUENCES:
                 if seq in line:
                     hits.append(f"{path.relative_to(src_root)}:{lineno}: {seq!r}")
-    assert not hits, f"Found corrupted encoding sequences in backend/src:\n" + "\n".join(hits)
+    assert not hits, "Found corrupted encoding sequences in backend/src:\n" + "\n".join(hits)

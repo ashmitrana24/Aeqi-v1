@@ -111,6 +111,7 @@ def test_hidden_text_matching_is_case_and_whitespace_insensitive_and_ignores_evi
 def test_execute_ask_notes_hidden_content_excluded(monkeypatch):
     """When hidden_excluded is True, execute_ask notes it in the final answer."""
     from types import SimpleNamespace
+
     from clauseguard.ask import answer as answer_mod
     from clauseguard.config import Settings
 
