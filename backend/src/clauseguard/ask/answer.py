@@ -996,50 +996,45 @@ def execute_ask(
     first_pass_citation_valid = verification.is_grounded
     retried = False
 
-    # Safe retry if model generated unverified quotes (do not loosen quote check)
-    if not verification.is_grounded and verification.unverified_quotes:
-        correction_note = (
-            "\n\n[CORRECTION REQUIRED - UNVERIFIED QUOTATION]: The following quote(s) from your draft do not appear verbatim in the excerpts:\n"
-            + "\n".join(f'- "{q}"' for q in verification.unverified_quotes)
-            + "\nPlease regenerate the answer. Quotation marks must enclose ONLY exact, character-for-character verbatim substrings from the excerpts. "
-            "Do NOT alter leading words (e.g. do not change 'This' to 'The' or 'Cerner\'s' to 'The'). Keep your own words outside quotation marks."
-        )
-        try:
-            t_retry0 = time.perf_counter()
-            retry_resp = llm.generate(redacted_prompt + correction_note, system=AEQI_SYSTEM_PROMPT)
-            model_ms += (time.perf_counter() - t_retry0) * 1000.0
-            retry_raw = retry_resp.content
-            retry_verification = verify_grounding(
-                retry_raw,
-                retrieval.chunks,
-                overview_block=retrieval.overview_block,
-            )
-            retried = True
-            if retry_verification.is_grounded or len(retry_verification.unverified_quotes) < len(verification.unverified_quotes):
-                raw_answer = retry_raw
-                verification = retry_verification
-            if retry_resp.token_count:
-                token_count = (token_count or 0) + retry_resp.token_count
-        except Exception as retry_exc:
-            logger.warning("Safe retry for unverified quotes encountered error: %s", retry_exc)
-
-    # Safe retry if verification failed ONLY because sentences lack citations (no unverified quotes, no unknown ids)
-    if (
-        not retried
-        and not verification.is_grounded
-        and verification.unsupported_sentences
-        and not verification.unverified_quotes
-        and not verification.unverified_clause_ids
-        and not verification.unrecognized_citations
-        and not verification.unverified_monetary_amounts
+    # Safe retry (at most once) for repairable verification failures:
+    # unverified quotes, unlabelled/unverified monetary amounts, or uncited factual sentences.
+    has_repairable_failure = (
+        not verification.is_grounded
         and verification.kind not in ("abstention", "declined_advice", "declined_instruction")
         and not is_abstention_answer(raw_answer, retrieval.chunks)
-    ):
-        correction_note = (
-            "\n\n[CORRECTION REQUIRED - UNCITED FACTUAL SENTENCE]: every sentence that states a fact must end with a [clause id] citation, "
-            "and the model must not write a paraphrase sentence before a quote without citing it.\n"
-            "Please regenerate the answer. Every sentence that states a fact must end with a [clause id] citation."
+        and (
+            bool(verification.unverified_quotes)
+            or bool(verification.unverified_monetary_amounts)
+            or (
+                bool(verification.unsupported_sentences)
+                and not verification.unverified_clause_ids
+                and not verification.unrecognized_citations
+            )
         )
+    )
+    if has_repairable_failure:
+        correction_parts: list[str] = []
+        if verification.unverified_quotes:
+            correction_parts.append(
+                "[CORRECTION REQUIRED - UNVERIFIED QUOTATION]: The following quote(s) from your draft do not appear verbatim in the excerpts:\n"
+                + "\n".join(f'- "{q}"' for q in verification.unverified_quotes)
+                + "\nPlease regenerate the answer. Quotation marks must enclose ONLY exact, character-for-character verbatim substrings from the excerpts. "
+                "Do NOT alter leading words (e.g. do not change 'This' to 'The' or 'Cerner\\'s' to 'The'). Keep your own words outside quotation marks."
+            )
+        if verification.unverified_monetary_amounts:
+            correction_parts.append(
+                "[CORRECTION REQUIRED - UNVERIFIED MONETARY AMOUNTS]: The following amount(s) do not appear verbatim in the excerpts and are not labelled as calculated:\n"
+                + "\n".join(f"- {amt}" for amt in verification.unverified_monetary_amounts)
+                + "\nPlease regenerate the answer. Either use only verbatim amounts from the excerpts with their [clause id] citation, "
+                "or if computing a figure, write it on a separate line starting with 'Calculated:' showing its inputs (without a [clause id] bracket)."
+            )
+        if verification.unsupported_sentences:
+            correction_parts.append(
+                "[CORRECTION REQUIRED - UNCITED FACTUAL SENTENCE]: Every sentence that states a fact must end with a [clause id] citation, "
+                "and you must not write a paraphrase sentence before a quote without citing it.\n"
+                "Please regenerate the answer. Every sentence that states a fact must end with a [clause id] citation."
+            )
+        correction_note = "\n\n" + "\n\n".join(correction_parts)
         try:
             t_retry0 = time.perf_counter()
             retry_resp = llm.generate(redacted_prompt + correction_note, system=AEQI_SYSTEM_PROMPT)
@@ -1051,13 +1046,23 @@ def execute_ask(
                 overview_block=retrieval.overview_block,
             )
             retried = True
-            if retry_verification.is_grounded:
+            prev_issues = (
+                len(verification.unverified_quotes)
+                + len(verification.unverified_monetary_amounts)
+                + len(verification.unsupported_sentences)
+            )
+            new_issues = (
+                len(retry_verification.unverified_quotes)
+                + len(retry_verification.unverified_monetary_amounts)
+                + len(retry_verification.unsupported_sentences)
+            )
+            if retry_verification.is_grounded or new_issues < prev_issues:
                 raw_answer = retry_raw
                 verification = retry_verification
             if retry_resp.token_count:
                 token_count = (token_count or 0) + retry_resp.token_count
         except Exception as retry_exc:
-            logger.warning("Safe retry for uncited factual sentences encountered error: %s", retry_exc)
+            logger.warning("Safe retry for repairable verification failure encountered error: %s", retry_exc)
 
     final_answer = restore_sensitive_pii(raw_answer, pii_mapping)
     final_answer = strip_citations_from_calculations(final_answer)

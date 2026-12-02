@@ -211,3 +211,37 @@ def test_unverified_quote_triggers_retry_and_succeeds(
     assert len(res.verification.unverified_quotes) == 0
     assert len(fake_p._scripted_responses) == 0
 
+
+def test_unlabelled_monetary_amount_triggers_retry_and_succeeds(
+    mock_retrieval: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """When first answer contains an unlabelled monetary amount, Ask retries once and accepts the fixed answer."""
+    fake_p = FakeProvider()
+    # 1st attempt: $750,000 does not appear in chunk ($500,000 is in chunk 14.5) and is not labelled Calculated:
+    fake_p.queue_response("The total liability including fee is $750,000 [14.5].")
+    # 2nd attempt: fixed with verbatim amount and Calculated: line
+    fake_p.queue_response(
+        "The liability cap is $500,000 [14.5].\n"
+        "Calculated: $500,000 + $250,000 = $750,000"
+    )
+    monkeypatch.setattr("clauseguard.ask.answer.get_provider", lambda _cfg: fake_p)
+
+    cfg = Settings(llm_provider="fake")
+    mock_session = MagicMock()
+    doc_id = uuid.uuid4()
+
+    res = execute_ask(
+        document_id=doc_id,
+        question="What is the total liability?",
+        session=mock_session,
+        cfg=cfg,
+    )
+
+    assert res.retried is True
+    assert res.first_pass_citation_valid is False
+    assert res.verification.is_grounded is True
+    assert len(res.verification.unverified_monetary_amounts) == 0
+    assert "$500,000" in res.answer
+    assert len(fake_p._scripted_responses) == 0
+
