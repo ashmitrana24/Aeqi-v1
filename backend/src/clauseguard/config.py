@@ -163,6 +163,8 @@ class Settings(BaseSettings):
     smtp_password: str | None = Field(default=None, description="SMTP password")
     smtp_use_tls: bool = Field(default=True, description="Use STARTTLS for SMTP")
     smtp_from_email: str = Field(default="noreply@clauseguard.local", description="Sender address for outgoing emails")
+    smtp_from_name: str = Field(default="Aeqi", description="Display name for outgoing emails")
+    smtp_reply_to: str | None = Field(default=None, description="Optional Reply-To address for outgoing emails")
 
     # --- CORS ---
     cors_origins: list[str] | str = Field(
