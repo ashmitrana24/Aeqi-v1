@@ -67,6 +67,8 @@ def test_cfg(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
     monkeypatch.setenv("SWEEPER_INTERVAL_SECONDS", "1")
     monkeypatch.setenv("BACKOFF_BASE_SECONDS", "0.05")
     monkeypatch.setenv("BACKOFF_CAP_SECONDS", "1.0")
+    monkeypatch.setenv("MAIL_BACKEND", "console")
+    monkeypatch.setenv("MAIL_STORAGE_DIR", str(tmp_path / "mails"))
 
     from clauseguard.config import reset_settings
     reset_settings()
