@@ -514,3 +514,62 @@ def test_auth_callers_handle_mailer_failure_gracefully(monkeypatch: pytest.Monke
     )
     assert res_reset.status_code == 200
     assert b"We couldn't send the email right now. You can press Resend in a minute." in res_reset.body
+
+
+@pytest.mark.unit
+def test_smtp_logging_privacy(caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch) -> None:
+    secret_pw = "smtp_secret_pw_4242"
+    secret_token = "raw_secret_token_998877"
+    recipient = "sensitive.person@example.org"
+    link = f"https://app.aeqi.example/verify-email?token={secret_token}"
+
+    cfg = Settings(
+        mail_backend="smtp",
+        smtp_host="smtp.example.com",
+        smtp_port=587,
+        smtp_username="mailer@example.com",
+        smtp_password=secret_pw,
+        smtp_from_email="noreply@aeqi.example",
+    )
+    mailer = SMTPMailer(cfg, retry_delay_seconds=0.0)
+    monkeypatch.setattr(mailer, "_deliver", lambda _msg: None)
+
+    with caplog.at_level(logging.DEBUG):
+        mailer.send_mail(
+            recipient,
+            "Aeqi: Verify your email address",
+            "Verify body",
+            link,
+            secret_token,
+        )
+
+    log_output = caplog.text
+    assert secret_token not in log_output
+    assert secret_pw not in log_output
+    assert recipient not in log_output
+    assert "sensitive.person" not in log_output
+    assert "https://" not in log_output
+    assert "@example.org" in log_output
+
+    caplog.clear()
+
+    def _fail(_msg: object) -> None:
+        raise smtplib.SMTPAuthenticationError(535, f"Auth failed for {recipient} {secret_pw}".encode())
+
+    monkeypatch.setattr(mailer, "_deliver", _fail)
+    with caplog.at_level(logging.DEBUG), pytest.raises(smtplib.SMTPAuthenticationError):
+        mailer.send_mail(
+            recipient,
+            "Aeqi: Verify your email address",
+            "Verify body",
+            link,
+            secret_token,
+        )
+
+    err_log = caplog.text
+    assert secret_token not in err_log
+    assert secret_pw not in err_log
+    assert recipient not in err_log
+    assert "sensitive.person" not in err_log
+    assert "https://" not in err_log
+    assert "@example.org" in err_log

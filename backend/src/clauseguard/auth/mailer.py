@@ -5,6 +5,7 @@ from __future__ import annotations
 import abc
 import email.message
 import email.utils
+import hashlib
 import html
 import logging
 import re
@@ -38,6 +39,14 @@ def _load_logo_png() -> bytes:
 def _redact_token(text: str) -> str:
     """Redact raw tokens from log messages."""
     return re.sub(r"token=[a-zA-Z0-9_\-]+", "token=[REDACTED]", text)
+
+
+def _mask_recipient(email_addr: str) -> str:
+    """Return only a short hash and domain for privacy-safe logging."""
+    normalized = email_addr.strip().lower()
+    digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:8]
+    domain = normalized.split("@", 1)[1] if "@" in normalized else "unknown"
+    return f"<{digest}@{domain}>"
 
 
 def _build_email_html(
@@ -460,10 +469,17 @@ class SMTPMailer(BaseMailer):
                     time.sleep(self.retry_delay_seconds)
                 self._deliver(msg)
 
-            redacted_link = _redact_token(link)
-            logger.info("Mail sent (SMTP): To=%s Subject=%r Link=%s", to_email, subject, redacted_link)
+            logger.info(
+                "Mail sent (SMTP): Recipient=%s Subject=%r",
+                _mask_recipient(to_email),
+                subject,
+            )
         except Exception as exc:
-            logger.error("Failed to send email via SMTP to %s: %s", to_email, exc)
+            logger.error(
+                "Failed to send email via SMTP to %s: %s",
+                _mask_recipient(to_email),
+                type(exc).__name__,
+            )
             raise
 
 
