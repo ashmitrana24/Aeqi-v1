@@ -42,6 +42,20 @@ Every verification and password-reset link in Aeqi emails is built from `FRONTEN
 
 Early-stage mail sent from a personal or test account may land in a recipient's Spam or Promotions folder. Ask beta testers to check their Spam folder if an email does not arrive within a minute, and click **Report not spam** (or move the message to Inbox) so their mail provider learns to trust future Aeqi messages.
 
+## End-to-End Test Override
+
+Playwright end-to-end tests read verification and password-reset tokens from console mail files and must never send real email. Start the `api` service with the E2E override before running Playwright:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --force-recreate api
+```
+
+When finished, switch back to the normal configuration:
+
+```bash
+docker compose up -d --force-recreate api
+```
+
 ## Moving to a Custom Domain Later
 
 For production reliability and inbox placement, plan to move from a personal account to a dedicated transactional email provider on a custom domain (for example, `noreply@<your-domain>`). Configure DNS records for:

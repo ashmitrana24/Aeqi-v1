@@ -1,0 +1,5 @@
+services:
+  api:
+    environment:
+      - MAIL_BACKEND=console
+      - MAIL_STORAGE_DIR=/app/storage/mails
