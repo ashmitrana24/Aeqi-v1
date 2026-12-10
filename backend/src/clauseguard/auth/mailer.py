@@ -374,8 +374,27 @@ class ConsoleFileMailer(BaseMailer):
 class SMTPMailer(BaseMailer):
     """Delivers mail via an SMTP server."""
 
-    def __init__(self, cfg: Settings | None = None) -> None:
+    def __init__(
+        self,
+        cfg: Settings | None = None,
+        retry_delay_seconds: float = 0.5,
+    ) -> None:
         self.cfg = cfg or get_settings()
+        self.retry_delay_seconds = retry_delay_seconds
+
+    @staticmethod
+    def _is_transient_error(exc: Exception) -> bool:
+        if isinstance(exc, (smtplib.SMTPAuthenticationError, ssl.SSLError)):
+            return False
+        if isinstance(exc, (smtplib.SMTPConnectError, smtplib.SMTPServerDisconnected)):
+            return True
+        if isinstance(exc, smtplib.SMTPResponseException):
+            return 400 <= exc.smtp_code < 500
+        if isinstance(exc, smtplib.SMTPRecipientsRefused):
+            return any(400 <= code < 500 for code, _ in exc.recipients.values())
+        if isinstance(exc, OSError):
+            return True
+        return False
 
     def _deliver(self, msg: email.message.EmailMessage) -> None:
         context = ssl.create_default_context()
@@ -432,7 +451,14 @@ class SMTPMailer(BaseMailer):
         )
 
         try:
-            self._deliver(msg)
+            try:
+                self._deliver(msg)
+            except Exception as exc:
+                if not self._is_transient_error(exc):
+                    raise
+                if self.retry_delay_seconds > 0:
+                    time.sleep(self.retry_delay_seconds)
+                self._deliver(msg)
 
             redacted_link = _redact_token(link)
             logger.info("Mail sent (SMTP): To=%s Subject=%r Link=%s", to_email, subject, redacted_link)

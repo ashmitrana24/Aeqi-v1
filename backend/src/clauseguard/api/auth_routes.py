@@ -57,6 +57,9 @@ logger = logging.getLogger("clauseguard.api.auth_routes")
 auth_router = APIRouter(prefix="/v1/auth", tags=["Authentication"])
 
 GENERIC_EMAIL_DISPATCH_MESSAGE = "If that email can be used, we sent a message."
+EMAIL_SEND_FAILED_MESSAGE = (
+    "We couldn't send the email right now. You can press Resend in a minute."
+)
 
 
 def _err(code: str, detail: str, status: int, reason: str | None = None) -> JSONResponse:
@@ -160,7 +163,11 @@ def signup(
         try:
             mailer.send_verification_email(user.email, raw_token)
         except Exception as exc:
-            logger.error("Failed to send verification email to %s: %s", user.email, exc)
+            logger.error("Failed to send verification email: %s", type(exc).__name__)
+            return JSONResponse(
+                status_code=200,
+                content=GenericMessageResponse(message=EMAIL_SEND_FAILED_MESSAGE).model_dump(),
+            )
     else:
         db.commit()
 
@@ -422,7 +429,11 @@ def resend_verification(
     try:
         mailer.send_verification_email(user.email, raw_token)
     except Exception as exc:
-        logger.error("Failed to send verification email to %s: %s", user.email, exc)
+        logger.error("Failed to send verification email: %s", type(exc).__name__)
+        return JSONResponse(
+            status_code=200,
+            content=GenericMessageResponse(message=EMAIL_SEND_FAILED_MESSAGE).model_dump(),
+        )
 
     return JSONResponse(
         status_code=200,
@@ -486,7 +497,11 @@ def request_password_reset(
         try:
             mailer.send_password_reset_email(user.email, raw_token)
         except Exception as exc:
-            logger.error("Failed to send password reset email to %s: %s", user.email, exc)
+            logger.error("Failed to send password reset email: %s", type(exc).__name__)
+            return JSONResponse(
+                status_code=200,
+                content=GenericMessageResponse(message=EMAIL_SEND_FAILED_MESSAGE).model_dump(),
+            )
 
     return JSONResponse(
         status_code=200,

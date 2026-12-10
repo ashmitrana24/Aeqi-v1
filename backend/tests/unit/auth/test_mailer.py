@@ -5,10 +5,13 @@ from __future__ import annotations
 import datetime
 import ipaddress
 import logging
+import smtplib
 import socket
 import ssl
 import threading
+import types
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 from cryptography import x509
@@ -345,3 +348,169 @@ def test_startup_validation_passes_when_properly_configured() -> None:
         frontend_base_url="https://app.aeqi.example",
     )
     validate_mail_startup(cfg)
+
+
+@pytest.mark.unit
+def test_smtp_retries_once_on_transient_connection_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    cfg = Settings(
+        mail_backend="smtp",
+        smtp_host="smtp.example.com",
+        smtp_port=587,
+        smtp_username="u",
+        smtp_password="p",
+        smtp_from_email="noreply@aeqi.example",
+    )
+    mailer = SMTPMailer(cfg, retry_delay_seconds=0.0)
+    attempts = 0
+
+    def _flaky_deliver(msg: object) -> None:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            raise ConnectionRefusedError("transient connection error")
+
+    monkeypatch.setattr(mailer, "_deliver", _flaky_deliver)
+    mailer.send_mail("user@example.com", "Subj", "Body", "https://app.aeqi.example/v?token=t", "t")
+    assert attempts == 2
+
+
+@pytest.mark.unit
+def test_smtp_retries_once_on_4xx_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    cfg = Settings(
+        mail_backend="smtp",
+        smtp_host="smtp.example.com",
+        smtp_port=587,
+        smtp_username="u",
+        smtp_password="p",
+        smtp_from_email="noreply@aeqi.example",
+    )
+    mailer = SMTPMailer(cfg, retry_delay_seconds=0.0)
+    attempts = 0
+
+    def _flaky_deliver(msg: object) -> None:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            raise smtplib.SMTPDataError(421, b"4.3.0 Temporary system problem")
+
+    monkeypatch.setattr(mailer, "_deliver", _flaky_deliver)
+    mailer.send_mail("user@example.com", "Subj", "Body", "https://app.aeqi.example/v?token=t", "t")
+    assert attempts == 2
+
+
+@pytest.mark.unit
+def test_smtp_never_retries_on_auth_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    cfg = Settings(
+        mail_backend="smtp",
+        smtp_host="smtp.example.com",
+        smtp_port=587,
+        smtp_username="u",
+        smtp_password="p",
+        smtp_from_email="noreply@aeqi.example",
+    )
+    mailer = SMTPMailer(cfg, retry_delay_seconds=0.0)
+    attempts = 0
+
+    def _auth_fail(msg: object) -> None:
+        nonlocal attempts
+        attempts += 1
+        raise smtplib.SMTPAuthenticationError(535, b"5.7.8 Authentication failed")
+
+    monkeypatch.setattr(mailer, "_deliver", _auth_fail)
+    with pytest.raises(smtplib.SMTPAuthenticationError):
+        mailer.send_mail("user@example.com", "Subj", "Body", "https://app.aeqi.example/v?token=t", "t")
+    assert attempts == 1
+
+
+@pytest.mark.unit
+def test_auth_callers_handle_mailer_failure_gracefully(monkeypatch: pytest.MonkeyPatch) -> None:
+    import clauseguard.api.auth_routes as auth_routes
+    from clauseguard.auth.schemas import (
+        RequestPasswordResetRequest,
+        ResendVerificationRequest,
+        SignupRequest,
+    )
+
+    class _FailingMailer:
+        def send_verification_email(self, to_email: str, raw_token: str) -> None:
+            raise smtplib.SMTPConnectError(421, b"Cannot connect")
+
+        def send_password_reset_email(self, to_email: str, raw_token: str) -> None:
+            raise smtplib.SMTPConnectError(421, b"Cannot connect")
+
+    class _FakeLimiter:
+        def __init__(self, resend_retry: int | None = None) -> None:
+            self.resend_retry = resend_retry
+
+        def check_signup(self, ip: str) -> None:
+            return None
+
+        def check_resend_verification(self, email: str, ip: str) -> int | None:
+            return self.resend_retry
+
+        def check_password_reset(self, email: str, ip: str) -> None:
+            return None
+
+    fake_user = types.SimpleNamespace(
+        id="00000000-0000-0000-0000-000000000001",
+        email="alice@example.com",
+        email_verified_at=None,
+    )
+    fake_request = MagicMock()
+    fake_request.headers = {}
+    fake_request.cookies = {}
+    fake_request.client = types.SimpleNamespace(host="127.0.0.1")
+
+    cfg = Settings(mail_backend="console", require_email_verification=True)
+    monkeypatch.setattr(auth_routes, "get_mailer", lambda _cfg: _FailingMailer())
+    monkeypatch.setattr(auth_routes, "RateLimiter", lambda: _FakeLimiter())
+
+    # 1. Signup: user is committed and friendly message is returned
+    db_signup = MagicMock()
+    db_signup.execute.return_value.scalar_one_or_none.return_value = None
+    res_signup = auth_routes.signup(
+        SignupRequest(email="alice@example.com", password="CorrectHorseBatteryStaple1!"),
+        fake_request,
+        db_signup,
+        cfg,
+    )
+    assert res_signup.status_code == 200
+    assert db_signup.commit.called
+    assert b"We couldn't send the email right now. You can press Resend in a minute." in res_signup.body
+    assert b"Traceback" not in res_signup.body
+
+    # 2. Resend verification: friendly message when mailer fails
+    db_resend = MagicMock()
+    db_resend.execute.return_value.scalar_one_or_none.return_value = fake_user
+    res_resend = auth_routes.resend_verification(
+        fake_request,
+        db_resend,
+        cfg,
+        ResendVerificationRequest(email="alice@example.com"),
+    )
+    assert res_resend.status_code == 200
+    assert b"We couldn't send the email right now. You can press Resend in a minute." in res_resend.body
+
+    # 3. Resend verification: rate limit still applies
+    monkeypatch.setattr(auth_routes, "RateLimiter", lambda: _FakeLimiter(resend_retry=42))
+    res_limited = auth_routes.resend_verification(
+        fake_request,
+        db_resend,
+        cfg,
+        ResendVerificationRequest(email="alice@example.com"),
+    )
+    assert res_limited.status_code == 429
+    assert res_limited.headers.get("Retry-After") == "42"
+
+    # 4. Forgot password: friendly message when mailer fails
+    monkeypatch.setattr(auth_routes, "RateLimiter", lambda: _FakeLimiter())
+    db_reset = MagicMock()
+    db_reset.execute.return_value.scalar_one_or_none.return_value = fake_user
+    res_reset = auth_routes.request_password_reset(
+        RequestPasswordResetRequest(email="alice@example.com"),
+        fake_request,
+        db_reset,
+        cfg,
+    )
+    assert res_reset.status_code == 200
+    assert b"We couldn't send the email right now. You can press Resend in a minute." in res_reset.body
