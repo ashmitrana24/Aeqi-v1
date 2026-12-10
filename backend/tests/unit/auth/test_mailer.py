@@ -22,6 +22,7 @@ from clauseguard.auth.mailer import (
     _load_logo_png,
     _redact_token,
     build_email_message,
+    validate_mail_startup,
 )
 from clauseguard.config import Settings
 
@@ -276,3 +277,71 @@ def test_smtp_starttls_rejects_bad_certificate(tmp_path: Path) -> None:
             "t",
         )
     t.join(timeout=2)
+
+
+@pytest.mark.unit
+def test_startup_validation_missing_smtp_settings() -> None:
+    cfg = Settings(
+        mail_backend="smtp",
+        smtp_host="",
+        smtp_username=None,
+        smtp_password=None,
+        smtp_from_email="",
+    )
+    with pytest.raises(RuntimeError) as exc_info:
+        validate_mail_startup(cfg)
+    msg = str(exc_info.value)
+    assert "SMTP_HOST" in msg
+    assert "SMTP_USERNAME" in msg
+    assert "SMTP_PASSWORD" in msg
+    assert "SMTP_FROM_EMAIL" in msg
+
+
+@pytest.mark.unit
+def test_startup_validation_does_not_leak_values() -> None:
+    secret_pw = "super_secret_pw_999"
+    cfg = Settings(
+        mail_backend="smtp",
+        smtp_host="smtp.example.com",
+        smtp_username="user@example.com",
+        smtp_password=secret_pw,
+        smtp_from_email="",
+    )
+    with pytest.raises(RuntimeError) as exc_info:
+        validate_mail_startup(cfg)
+    msg = str(exc_info.value)
+    assert "SMTP_FROM_EMAIL" in msg
+    assert secret_pw not in msg
+    assert "user@example.com" not in msg
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"env": "production", "frontend_base_url": "http://localhost:3000"},
+        {"beta_mode": True, "frontend_base_url": "http://127.0.0.1:3000"},
+    ],
+)
+def test_startup_validation_rejects_localhost_in_shared_deployment(
+    kwargs: dict[str, object],
+) -> None:
+    cfg = Settings(mail_backend="console", **kwargs)
+    with pytest.raises(RuntimeError) as exc_info:
+        validate_mail_startup(cfg)
+    assert "FRONTEND_BASE_URL" in str(exc_info.value)
+
+
+@pytest.mark.unit
+def test_startup_validation_passes_when_properly_configured() -> None:
+    cfg = Settings(
+        mail_backend="smtp",
+        smtp_host="smtp.example.com",
+        smtp_username="mailer@example.com",
+        smtp_password="app-password",
+        smtp_from_email="noreply@aeqi.example",
+        env="production",
+        beta_mode=True,
+        frontend_base_url="https://app.aeqi.example",
+    )
+    validate_mail_startup(cfg)

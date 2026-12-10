@@ -13,6 +13,7 @@ import ssl
 import time
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlparse
 
 from clauseguard.config import Settings, get_settings
 
@@ -438,6 +439,34 @@ class SMTPMailer(BaseMailer):
         except Exception as exc:
             logger.error("Failed to send email via SMTP to %s: %s", to_email, exc)
             raise
+
+
+def validate_mail_startup(cfg: Settings) -> None:
+    """Validate mail and frontend URL configuration at application startup."""
+    if cfg.mail_backend.strip().lower() == "smtp":
+        missing: list[str] = []
+        if not cfg.smtp_host or not cfg.smtp_host.strip():
+            missing.append("SMTP_HOST")
+        if not cfg.smtp_username or not cfg.smtp_username.strip():
+            missing.append("SMTP_USERNAME")
+        if not cfg.smtp_password or not cfg.smtp_password.strip():
+            missing.append("SMTP_PASSWORD")
+        if not cfg.smtp_from_email or not cfg.smtp_from_email.strip():
+            missing.append("SMTP_FROM_EMAIL")
+        if missing:
+            raise RuntimeError(
+                "CRITICAL CONFIGURATION ERROR: MAIL_BACKEND=smtp requires "
+                f"{', '.join(missing)} to be set."
+            )
+
+    if cfg.is_shared_deployment:
+        parsed = urlparse(cfg.frontend_base_url)
+        host = (parsed.hostname or "").lower()
+        if not host or host in ("localhost", "127.0.0.1", "0.0.0.0", "::1"):
+            raise RuntimeError(
+                "CRITICAL CONFIGURATION ERROR: FRONTEND_BASE_URL must not point to "
+                "localhost when APP_ENV or BETA_MODE indicates a shared deployment."
+            )
 
 
 def get_mailer(cfg: Settings | None = None) -> BaseMailer:

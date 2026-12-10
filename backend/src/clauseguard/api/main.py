@@ -17,6 +17,7 @@ from clauseguard.api.auth_routes import auth_router
 from clauseguard.api.compare_routes import compare_router
 from clauseguard.api.routes import router
 from clauseguard.auth.deps import AuthError
+from clauseguard.auth.mailer import validate_mail_startup
 from clauseguard.auth.middleware import CSRFMiddleware, SecurityHeadersMiddleware
 from clauseguard.config import get_settings
 from clauseguard.logging_setup import configure_logging
@@ -50,6 +51,8 @@ def create_app() -> FastAPI:
         raise RuntimeError(
             "CRITICAL SECURITY ERROR: Wildcard '*' CORS origin is not permitted with credentials enabled."
         )
+
+    validate_mail_startup(cfg)
 
     app = FastAPI(
         title="Aeqi",

@@ -123,6 +123,10 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("env", "app_env", "environment"),
         description="Environment: development | test | production",
     )
+    beta_mode: bool = Field(
+        default=False,
+        description="Whether running in a shared beta deployment",
+    )
     session_cookie_secure: bool | None = Field(
         default=None,
         validation_alias=AliasChoices("session_cookie_secure", "cookie_secure"),
@@ -157,13 +161,13 @@ class Settings(BaseSettings):
         description="Mail backend: console | smtp",
     )
     mail_storage_dir: str = Field(default="./storage/mails", description="Directory to save outgoing mail in console mode")
-    smtp_host: str = Field(default="localhost", description="SMTP host")
+    smtp_host: str = Field(default="", description="SMTP host")
     smtp_port: int = Field(default=587, description="SMTP port")
     smtp_username: str | None = Field(default=None, description="SMTP username")
     smtp_password: str | None = Field(default=None, description="SMTP password")
     smtp_use_tls: bool = Field(default=True, description="Use STARTTLS for SMTP")
     smtp_use_ssl: bool = Field(default=False, description="Use implicit TLS (SMTP_SSL, typically port 465)")
-    smtp_from_email: str = Field(default="noreply@clauseguard.local", description="Sender address for outgoing emails")
+    smtp_from_email: str = Field(default="", description="Sender address for outgoing emails")
     smtp_from_name: str = Field(default="Aeqi", description="Display name for outgoing emails")
     smtp_reply_to: str | None = Field(default=None, description="Optional Reply-To address for outgoing emails")
 
@@ -252,6 +256,16 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.env.lower() in ("production", "prod")
+
+    @property
+    def is_shared_deployment(self) -> bool:
+        return self.beta_mode or self.env.strip().lower() in (
+            "production",
+            "prod",
+            "staging",
+            "beta",
+            "shared",
+        )
 
     @property
     def cookie_secure(self) -> bool:
