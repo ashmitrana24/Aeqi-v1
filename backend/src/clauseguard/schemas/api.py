@@ -217,6 +217,7 @@ class HealthResponse(BaseModel):
     status: str
     postgres: str
     redis: str
+    mail_backend: str = "console"
 
 
 class ErrorResponse(BaseModel):

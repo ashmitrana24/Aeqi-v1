@@ -1,17 +1,18 @@
 import { execSync } from "child_process";
 import path from "path";
+import { assertE2EMailBackendSafe, E2E_REAL_EMAIL_ERROR } from "./mail-guard";
 
 async function globalSetup() {
   const apiURL = process.env.INTERNAL_API_URL || "http://localhost:8000";
 
-  // 1. Fail fast with a clear message if the API is not reachable
+  // 1. Fail fast with a clear message if the API is not reachable or real email is active
   try {
-    const res = await fetch(`${apiURL}/docs`);
-    if (!res.ok && res.status !== 404) {
-      throw new Error(`HTTP status ${res.status}`);
-    }
+    await assertE2EMailBackendSafe(apiURL);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
+    if (message.includes(E2E_REAL_EMAIL_ERROR)) {
+      throw err;
+    }
     throw new Error(
       `\n================================================================================\n` +
       `[Playwright globalSetup] FATAL: Backend API is not reachable at ${apiURL}\n` +

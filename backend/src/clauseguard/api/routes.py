@@ -1119,6 +1119,7 @@ def healthz(cfg: Settings = Depends(get_cfg)) -> JSONResponse:
             status=status,
             postgres="ok" if pg_ok else "unreachable",
             redis="ok" if redis_ok else "unreachable",
+            mail_backend=cfg.mail_backend.strip().lower(),
         ).model_dump(),
     )
 
