@@ -9,6 +9,7 @@ import html
 import logging
 import re
 import smtplib
+import ssl
 import time
 from functools import lru_cache
 from pathlib import Path
@@ -375,6 +376,31 @@ class SMTPMailer(BaseMailer):
     def __init__(self, cfg: Settings | None = None) -> None:
         self.cfg = cfg or get_settings()
 
+    def _deliver(self, msg: email.message.EmailMessage) -> None:
+        context = ssl.create_default_context()
+        if self.cfg.smtp_use_ssl:
+            with smtplib.SMTP_SSL(
+                self.cfg.smtp_host,
+                self.cfg.smtp_port,
+                timeout=10,
+                context=context,
+            ) as server:
+                self._authenticate_and_send(server, msg)
+        else:
+            with smtplib.SMTP(self.cfg.smtp_host, self.cfg.smtp_port, timeout=10) as server:
+                if self.cfg.smtp_use_tls:
+                    server.starttls(context=context)
+                self._authenticate_and_send(server, msg)
+
+    def _authenticate_and_send(
+        self,
+        server: smtplib.SMTP,
+        msg: email.message.EmailMessage,
+    ) -> None:
+        if self.cfg.smtp_username and self.cfg.smtp_password:
+            server.login(self.cfg.smtp_username, self.cfg.smtp_password)
+        server.send_message(msg)
+
     def send_mail(
         self,
         to_email: str,
@@ -405,12 +431,7 @@ class SMTPMailer(BaseMailer):
         )
 
         try:
-            with smtplib.SMTP(self.cfg.smtp_host, self.cfg.smtp_port, timeout=10) as server:
-                if self.cfg.smtp_use_tls:
-                    server.starttls()
-                if self.cfg.smtp_username and self.cfg.smtp_password:
-                    server.login(self.cfg.smtp_username, self.cfg.smtp_password)
-                server.send_message(msg)
+            self._deliver(msg)
 
             redacted_link = _redact_token(link)
             logger.info("Mail sent (SMTP): To=%s Subject=%r Link=%s", to_email, subject, redacted_link)

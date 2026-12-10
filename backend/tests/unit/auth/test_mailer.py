@@ -2,17 +2,28 @@
 
 from __future__ import annotations
 
+import datetime
+import ipaddress
 import logging
+import socket
+import ssl
+import threading
 from pathlib import Path
 
 import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.x509.oid import NameOID
 
 from clauseguard.auth.mailer import (
     ConsoleFileMailer,
+    SMTPMailer,
     _load_logo_png,
     _redact_token,
     build_email_message,
 )
+from clauseguard.config import Settings
 
 
 @pytest.mark.unit
@@ -137,3 +148,131 @@ def test_verification_and_reset_email_content_constraints(tmp_path: Path, monkey
 
     assert r_html is not None
     assert "If you didn&#x27;t ask for this, ignore this email; your password stays unchanged." in r_html
+
+
+def _write_self_signed_cert(tmp_path: Path) -> tuple[Path, Path]:
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    subject = issuer = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "127.0.0.1")])
+    now = datetime.datetime.now(datetime.UTC)
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(subject)
+        .issuer_name(issuer)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - datetime.timedelta(minutes=5))
+        .not_valid_after(now + datetime.timedelta(hours=1))
+        .add_extension(
+            x509.SubjectAlternativeName([x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]),
+            critical=False,
+        )
+        .sign(key, hashes.SHA256())
+    )
+    cert_path = tmp_path / "cert.pem"
+    key_path = tmp_path / "key.pem"
+    cert_path.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    key_path.write_bytes(
+        key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.TraditionalOpenSSL,
+            serialization.NoEncryption(),
+        )
+    )
+    return cert_path, key_path
+
+
+@pytest.mark.unit
+def test_smtp_ssl_rejects_bad_certificate(tmp_path: Path) -> None:
+    cert_path, key_path = _write_self_signed_cert(tmp_path)
+    srv_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    srv_ctx.load_cert_chain(certfile=str(cert_path), keyfile=str(key_path))
+
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.bind(("127.0.0.1", 0))
+    sock.listen(1)
+    port = sock.getsockname()[1]
+
+    def _serve() -> None:
+        try:
+            conn, _ = sock.accept()
+            with conn:
+                try:
+                    with srv_ctx.wrap_socket(conn, server_side=True) as tls_conn:
+                        tls_conn.sendall(b"220 fake ESMTP\r\n")
+                except ssl.SSLError:
+                    pass
+        finally:
+            sock.close()
+
+    t = threading.Thread(target=_serve, daemon=True)
+    t.start()
+
+    cfg = Settings(
+        mail_backend="smtp",
+        smtp_host="127.0.0.1",
+        smtp_port=port,
+        smtp_use_ssl=True,
+        smtp_use_tls=False,
+        smtp_from_email="noreply@aeqi.example",
+    )
+    mailer = SMTPMailer(cfg)
+    with pytest.raises(ssl.SSLCertVerificationError):
+        mailer.send_mail(
+            "user@example.com",
+            "Subject",
+            "Body",
+            "https://app.aeqi.example/verify?token=t",
+            "t",
+        )
+    t.join(timeout=2)
+
+
+@pytest.mark.unit
+def test_smtp_starttls_rejects_bad_certificate(tmp_path: Path) -> None:
+    cert_path, key_path = _write_self_signed_cert(tmp_path)
+    srv_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    srv_ctx.load_cert_chain(certfile=str(cert_path), keyfile=str(key_path))
+
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.bind(("127.0.0.1", 0))
+    sock.listen(1)
+    port = sock.getsockname()[1]
+
+    def _serve() -> None:
+        try:
+            conn, _ = sock.accept()
+            with conn:
+                conn.sendall(b"220 127.0.0.1 ESMTP\r\n")
+                conn.recv(1024)  # EHLO
+                conn.sendall(b"250-127.0.0.1\r\n250 STARTTLS\r\n")
+                conn.recv(1024)  # STARTTLS
+                conn.sendall(b"220 Ready to start TLS\r\n")
+                try:
+                    with srv_ctx.wrap_socket(conn, server_side=True) as tls_conn:
+                        tls_conn.recv(1024)
+                except ssl.SSLError:
+                    pass
+        finally:
+            sock.close()
+
+    t = threading.Thread(target=_serve, daemon=True)
+    t.start()
+
+    cfg = Settings(
+        mail_backend="smtp",
+        smtp_host="127.0.0.1",
+        smtp_port=port,
+        smtp_use_ssl=False,
+        smtp_use_tls=True,
+        smtp_from_email="noreply@aeqi.example",
+    )
+    mailer = SMTPMailer(cfg)
+    with pytest.raises(ssl.SSLCertVerificationError):
+        mailer.send_mail(
+            "user@example.com",
+            "Subject",
+            "Body",
+            "https://app.aeqi.example/verify?token=t",
+            "t",
+        )
+    t.join(timeout=2)

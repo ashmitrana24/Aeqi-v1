@@ -162,6 +162,7 @@ class Settings(BaseSettings):
     smtp_username: str | None = Field(default=None, description="SMTP username")
     smtp_password: str | None = Field(default=None, description="SMTP password")
     smtp_use_tls: bool = Field(default=True, description="Use STARTTLS for SMTP")
+    smtp_use_ssl: bool = Field(default=False, description="Use implicit TLS (SMTP_SSL, typically port 465)")
     smtp_from_email: str = Field(default="noreply@clauseguard.local", description="Sender address for outgoing emails")
     smtp_from_name: str = Field(default="Aeqi", description="Display name for outgoing emails")
     smtp_reply_to: str | None = Field(default=None, description="Optional Reply-To address for outgoing emails")
