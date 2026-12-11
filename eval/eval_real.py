@@ -91,7 +91,7 @@ def get_git_commit_hash(repo_root: Path | None = None) -> str:
             text=True,
             stderr=subprocess.DEVNULL,
         ).strip()
-    except Exception:
+    except (subprocess.SubprocessError, OSError):
         return "unknown"
 
 
@@ -105,7 +105,7 @@ def is_git_dirty(repo_root: Path | None = None) -> bool:
             stderr=subprocess.DEVNULL,
         ).strip()
         return bool(out)
-    except Exception:
+    except (subprocess.SubprocessError, OSError):
         return False
 
 
@@ -361,7 +361,7 @@ def run_eval(
             proc_status = "timeout"
             proc_error = f"Processing timed out after {contract_timeout_seconds}s"
             logger.error("Timeout processing %s", cid)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             proc_status = "failed"
             proc_error = str(exc)
             logger.error("Failed processing %s: %s", cid, exc)
@@ -446,44 +446,74 @@ def run_eval(
             })
 
             for q in questions_by_contract.get(cid, []):
-                res = execute_ask(doc_id, q.question, session=session, cfg=cfg, provider=provider)
-                abstained = (
-                    res.status == "insufficient_evidence"
-                    or res.verification.kind == "abstention"
-                    or is_abstention_answer(res.answer)
-                )
-                kp_hit, kp_total = match_key_phrases(res.answer, q.key_phrases)
-                auto_flag = compute_auto_flag(q.type, abstained)
-                question_results.append({
-                    "contract_id": cid,
-                    "question_id": q.question_id,
-                    "bucket": bucket,
-                    "split": sp_name,
-                    "question": q.question,
-                    "type": q.type,
-                    "expected_answer": q.expected_answer,
-                    "source_clause_or_page": q.source_clause_or_page,
-                    "answer_text": res.answer,
-                    "cited_clause_ids": [c.clause_id for c in res.citations if c.clause_id],
-                    "verification_result": {
-                        "is_grounded": res.verification.is_grounded,
-                        "kind": res.verification.kind,
-                        "unverified_clause_ids": list(res.verification.unverified_clause_ids),
-                        "unverified_quotes": list(res.verification.unverified_quotes),
-                        "unverified_monetary_amounts": list(res.verification.unverified_monetary_amounts),
-                        "warnings": list(res.verification.warnings),
-                    },
-                    "first_pass_citation_valid": res.first_pass_citation_valid,
-                    "citation_valid": res.verification.is_grounded,
-                    "retried": res.retried,
-                    "abstained": abstained,
-                    "latency_ms": res.latency_ms,
-                    "tokens": res.token_count,
-                    "key_phrases_hit": kp_hit,
-                    "key_phrases_total": kp_total,
-                    "auto_flag": auto_flag,
-                    "human_grade": "",
-                })
+                try:
+                    res = execute_ask(doc_id, q.question, session=session, cfg=cfg, provider=provider)
+                    abstained = (
+                        res.status == "insufficient_evidence"
+                        or res.verification.kind == "abstention"
+                        or is_abstention_answer(res.answer)
+                    )
+                    kp_hit, kp_total = match_key_phrases(res.answer, q.key_phrases)
+                    auto_flag = compute_auto_flag(q.type, abstained)
+                    question_results.append({
+                        "contract_id": cid,
+                        "question_id": q.question_id,
+                        "bucket": bucket,
+                        "split": sp_name,
+                        "question": q.question,
+                        "type": q.type,
+                        "expected_answer": q.expected_answer,
+                        "source_clause_or_page": q.source_clause_or_page,
+                        "status": res.status,
+                        "error": None,
+                        "answer_text": res.answer,
+                        "cited_clause_ids": [c.clause_id for c in res.citations if c.clause_id],
+                        "verification_result": {
+                            "is_grounded": res.verification.is_grounded,
+                            "kind": res.verification.kind,
+                            "unverified_clause_ids": list(res.verification.unverified_clause_ids),
+                            "unverified_quotes": list(res.verification.unverified_quotes),
+                            "unverified_monetary_amounts": list(res.verification.unverified_monetary_amounts),
+                            "warnings": list(res.verification.warnings),
+                        },
+                        "first_pass_citation_valid": res.first_pass_citation_valid,
+                        "citation_valid": res.verification.is_grounded,
+                        "retried": res.retried,
+                        "abstained": abstained,
+                        "latency_ms": res.latency_ms,
+                        "tokens": res.token_count,
+                        "key_phrases_hit": kp_hit,
+                        "key_phrases_total": kp_total,
+                        "auto_flag": auto_flag,
+                        "human_grade": "",
+                    })
+                except Exception as exc:  # noqa: BLE001
+                    logger.error("Failed question %s on %s: %s", q.question_id, cid, exc)
+                    question_results.append({
+                        "contract_id": cid,
+                        "question_id": q.question_id,
+                        "bucket": bucket,
+                        "split": sp_name,
+                        "question": q.question,
+                        "type": q.type,
+                        "expected_answer": q.expected_answer,
+                        "source_clause_or_page": q.source_clause_or_page,
+                        "status": "error",
+                        "error": str(exc),
+                        "answer_text": "",
+                        "cited_clause_ids": [],
+                        "verification_result": {"is_grounded": False, "kind": "error"},
+                        "first_pass_citation_valid": False,
+                        "citation_valid": False,
+                        "retried": False,
+                        "abstained": False,
+                        "latency_ms": None,
+                        "tokens": 0,
+                        "key_phrases_hit": 0,
+                        "key_phrases_total": len(q.key_phrases),
+                        "auto_flag": "",
+                        "human_grade": "",
+                    })
 
     payload: dict[str, Any] = {
         "run_id": run_id,
