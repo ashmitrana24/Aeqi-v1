@@ -275,7 +275,7 @@ def _get_or_create_eval_user(session: Any) -> uuid.UUID:
         id=uuid.uuid4(),
         email=email,
         password_hash="eval_not_for_login",
-        role="user",
+        full_name="REAL-1 Eval",
     )
     session.add(user)
     session.flush()
