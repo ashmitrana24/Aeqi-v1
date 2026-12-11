@@ -13,7 +13,10 @@ venv/
 env/
 
 # Data & Storage – never commit generated data, raw datasets, or uploaded files
-data/
+data/*
+!data/real_contracts/
+data/real_contracts/*
+!data/real_contracts/README.md
 datagen/data/
 storage/
 scratch/
