@@ -38,6 +38,9 @@ htmlcov/
 .coverage
 *.cover
 eval/results/*partial*.json
+eval/results/real_contracts_*.json
+eval/results/answers_review_*.csv
+eval/results/findings_review_*.csv
 
 # Misc
 *.log

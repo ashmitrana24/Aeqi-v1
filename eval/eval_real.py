@@ -305,6 +305,206 @@ def _create_document_record(
     return doc_id
 
 
+def write_answers_review_csv(path: Path, question_results: list[dict[str, Any]]) -> None:
+    """Write answers_review_<split>_<timestamp>.csv with a blank human_grade column."""
+    fieldnames = [
+        "contract_id",
+        "question_id",
+        "bucket",
+        "type",
+        "question",
+        "expected_answer",
+        "answer_text",
+        "cited_clause_ids",
+        "first_pass_citation_valid",
+        "citation_valid",
+        "retried",
+        "abstained",
+        "key_phrases_hit",
+        "key_phrases_total",
+        "auto_flag",
+        "human_grade",
+    ]
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=fieldnames)
+        writer.writeheader()
+        for q in question_results:
+            writer.writerow({
+                "contract_id": q["contract_id"],
+                "question_id": q["question_id"],
+                "bucket": q["bucket"],
+                "type": q["type"],
+                "question": q["question"],
+                "expected_answer": q["expected_answer"],
+                "answer_text": q["answer_text"],
+                "cited_clause_ids": ";".join(str(c) for c in q.get("cited_clause_ids", [])),
+                "first_pass_citation_valid": q["first_pass_citation_valid"],
+                "citation_valid": q["citation_valid"],
+                "retried": q["retried"],
+                "abstained": q["abstained"],
+                "key_phrases_hit": q["key_phrases_hit"],
+                "key_phrases_total": q["key_phrases_total"],
+                "auto_flag": q.get("auto_flag", ""),
+                "human_grade": q.get("human_grade", ""),
+            })
+
+
+def write_findings_review_csv(path: Path, contract_profiles: list[dict[str, Any]]) -> None:
+    """Write findings_review_<split>_<timestamp>.csv with a blank human_verdict column."""
+    fieldnames = [
+        "contract",
+        "bucket",
+        "severity",
+        "type",
+        "page",
+        "clause_ref",
+        "evidence_snippet",
+        "explanation",
+        "confidence",
+        "human_verdict",
+    ]
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=fieldnames)
+        writer.writeheader()
+        for c in contract_profiles:
+            for f in c.get("forensic_findings", []):
+                writer.writerow({
+                    "contract": c["id"],
+                    "bucket": c["bucket"],
+                    "severity": f.get("severity", ""),
+                    "type": f.get("type", ""),
+                    "page": f.get("page", ""),
+                    "clause_ref": f.get("clause_ref", ""),
+                    "evidence_snippet": f.get("evidence", ""),
+                    "explanation": f.get("explanation", ""),
+                    "confidence": f.get("confidence", ""),
+                    "human_verdict": "",
+                })
+
+
+def _safe_rate(num: int | float, den: int | float) -> float | None:
+    return round(num / den, 4) if den else None
+
+
+def _summarize_questions(qs: list[dict[str, Any]]) -> dict[str, Any]:
+    kp_hits = sum(q.get("key_phrases_hit", 0) for q in qs)
+    kp_total = sum(q.get("key_phrases_total", 0) for q in qs)
+    first_valid = sum(1 for q in qs if q.get("first_pass_citation_valid"))
+    final_valid = sum(1 for q in qs if q.get("citation_valid"))
+    abst_targets = [q for q in qs if q.get("type") in ("unanswerable", "near_miss")]
+    abst_hits = sum(1 for q in abst_targets if q.get("abstained"))
+    all_abst_hits = sum(1 for q in qs if q.get("abstained"))
+    latencies = [float(q["latency_ms"]) for q in qs if q.get("latency_ms") is not None]
+    return {
+        "questions": len(qs),
+        "key_phrase_hit_rate": _safe_rate(kp_hits, kp_total),
+        "first_pass_citation_validity": _safe_rate(first_valid, len(qs)),
+        "final_citation_validity": _safe_rate(final_valid, len(qs)),
+        "abstention_rate_unanswerable_near_miss": _safe_rate(abst_hits, len(abst_targets)),
+        "abstention_rate_all": _safe_rate(all_abst_hits, len(qs)),
+        "median_latency_ms": round(statistics.median(latencies), 1) if latencies else None,
+    }
+
+
+def compute_summary(
+    contract_profiles: list[dict[str, Any]],
+    question_results: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Compute summary metrics overall, by bucket, and by question type."""
+    total_contracts = len(contract_profiles)
+    total_failures = sum(1 for c in contract_profiles if c.get("status") != "ok")
+    total_empty = sum(1 for c in contract_profiles if c.get("empty_extraction"))
+    total_flags = sum(len(c.get("forensic_findings", [])) for c in contract_profiles)
+
+    overall = {
+        "contracts": total_contracts,
+        "failures": total_failures,
+        "empty_extractions": total_empty,
+        "forensic_flags_total": total_flags,
+        "forensic_flags_per_contract": _safe_rate(total_flags, total_contracts),
+        **_summarize_questions(question_results),
+    }
+
+    buckets = sorted({c["bucket"] for c in contract_profiles} | {q["bucket"] for q in question_results})
+    by_bucket: dict[str, Any] = {}
+    for b in buckets:
+        b_contracts = [c for c in contract_profiles if c["bucket"] == b]
+        b_questions = [q for q in question_results if q["bucket"] == b]
+        b_flags = sum(len(c.get("forensic_findings", [])) for c in b_contracts)
+        by_bucket[b] = {
+            "contracts": len(b_contracts),
+            "failures": sum(1 for c in b_contracts if c.get("status") != "ok"),
+            "empty_extractions": sum(1 for c in b_contracts if c.get("empty_extraction")),
+            "forensic_flags_per_contract": _safe_rate(b_flags, len(b_contracts)),
+            **_summarize_questions(b_questions),
+        }
+
+    q_types = sorted({q["type"] for q in question_results})
+    by_question_type: dict[str, Any] = {}
+    for qt in q_types:
+        qt_questions = [q for q in question_results if q["type"] == qt]
+        by_question_type[qt] = _summarize_questions(qt_questions)
+
+    return {
+        "overall": overall,
+        "by_bucket": by_bucket,
+        "by_question_type": by_question_type,
+    }
+
+
+def _fmt_pct(val: float | None) -> str:
+    return f"{val * 100:.1f}%" if val is not None else "n/a"
+
+
+def _fmt_num(val: float | None) -> str:
+    return f"{val:.2f}" if val is not None else "n/a"
+
+
+def format_summary_table(summary: dict[str, Any]) -> str:
+    """Format summary tables by bucket and question type for console output."""
+    lines: list[str] = []
+    ov = summary["overall"]
+    lines.append("=== REAL-1 Summary (Overall) ===")
+    lines.append(
+        f"Contracts: {ov['contracts']} | Failures: {ov['failures']} | "
+        f"Empty extractions: {ov['empty_extractions']} | "
+        f"Forensic flags/contract: {_fmt_num(ov['forensic_flags_per_contract'])}"
+    )
+    lines.append(
+        f"Questions: {ov['questions']} | Key-phrase hit: {_fmt_pct(ov['key_phrase_hit_rate'])} | "
+        f"1st-pass cite: {_fmt_pct(ov['first_pass_citation_validity'])} | "
+        f"Final cite: {_fmt_pct(ov['final_citation_validity'])} | "
+        f"Unans/NearMiss abst: {_fmt_pct(ov['abstention_rate_unanswerable_near_miss'])} | "
+        f"Median latency: {ov['median_latency_ms'] if ov['median_latency_ms'] is not None else 'n/a'} ms"
+    )
+    lines.append("")
+    lines.append("=== By Bucket ===")
+    lines.append(
+        f"{'Bucket':<18} {'Qs':>4} {'KPHit':>7} {'1stCite':>8} {'FinCite':>8} {'Abst(U/NM)':>11} {'MedMs':>7} {'Fail':>5} {'Empty':>6} {'Flags/Doc':>10}"
+    )
+    for b, m in summary["by_bucket"].items():
+        med = f"{m['median_latency_ms']:.0f}" if m["median_latency_ms"] is not None else "n/a"
+        lines.append(
+            f"{b:<18} {m['questions']:>4} {_fmt_pct(m['key_phrase_hit_rate']):>7} "
+            f"{_fmt_pct(m['first_pass_citation_validity']):>8} {_fmt_pct(m['final_citation_validity']):>8} "
+            f"{_fmt_pct(m['abstention_rate_unanswerable_near_miss']):>11} {med:>7} "
+            f"{m['failures']:>5} {m['empty_extractions']:>6} {_fmt_num(m['forensic_flags_per_contract']):>10}"
+        )
+    lines.append("")
+    lines.append("=== By Question Type ===")
+    lines.append(
+        f"{'Type':<18} {'Qs':>4} {'KPHit':>7} {'1stCite':>8} {'FinCite':>8} {'Abst':>8} {'MedMs':>7}"
+    )
+    for qt, m in summary["by_question_type"].items():
+        med = f"{m['median_latency_ms']:.0f}" if m["median_latency_ms"] is not None else "n/a"
+        lines.append(
+            f"{qt:<18} {m['questions']:>4} {_fmt_pct(m['key_phrase_hit_rate']):>7} "
+            f"{_fmt_pct(m['first_pass_citation_validity']):>8} {_fmt_pct(m['final_citation_validity']):>8} "
+            f"{_fmt_pct(m['abstention_rate_all']):>8} {med:>7}"
+        )
+    return "\n".join(lines)
+
+
 def run_eval(
     *,
     split: str,
@@ -515,6 +715,8 @@ def run_eval(
                         "human_grade": "",
                     })
 
+    summary = compute_summary(contract_profiles, question_results)
+
     payload: dict[str, Any] = {
         "run_id": run_id,
         "timestamp": timestamp,
@@ -526,18 +728,26 @@ def run_eval(
         "provider": cfg.llm_provider,
         "model": cfg.llm_model,
         "system_prompt_hash": get_system_prompt_hash(),
+        "summary": summary,
         "contracts": contract_profiles,
         "questions": question_results,
     }
 
     output_dir.mkdir(parents=True, exist_ok=True)
     json_path = output_dir / f"real_contracts_{split}_{timestamp}.json"
+    answers_csv_path = output_dir / f"answers_review_{split}_{timestamp}.csv"
+    findings_csv_path = output_dir / f"findings_review_{split}_{timestamp}.csv"
+
     with open(json_path, "w", encoding="utf-8") as fh:
         json.dump(payload, fh, indent=2)
+    write_answers_review_csv(answers_csv_path, question_results)
+    write_findings_review_csv(findings_csv_path, contract_profiles)
 
     return {
         "payload": payload,
         "json_path": json_path,
+        "answers_csv_path": answers_csv_path,
+        "findings_csv_path": findings_csv_path,
     }
 
 
@@ -592,7 +802,10 @@ def main(argv: list[str] | None = None) -> int:
         contract_timeout_seconds=args.timeout_seconds,
         provider_override=args.provider,
     )
-    print(f"Results written to: {res['json_path']}")
+    print(format_summary_table(res["payload"]["summary"]))
+    print(f"\nJSON written to:            {res['json_path']}")
+    print(f"Answers review CSV written: {res['answers_csv_path']}")
+    print(f"Findings review CSV written:{res['findings_csv_path']}")
     return 0
 
 
