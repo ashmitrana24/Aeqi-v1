@@ -29,12 +29,10 @@ _BACKEND_SRC = _REPO_ROOT / "backend" / "src"
 if str(_BACKEND_SRC) not in sys.path:
     sys.path.insert(0, str(_BACKEND_SRC))
 
-from sqlalchemy import select  # noqa: E402
-
-from clauseguard.ask.answer import execute_ask, is_abstention_answer  # noqa: E402
-from clauseguard.ask.privacy import AEQI_SYSTEM_PROMPT  # noqa: E402
-from clauseguard.config import Settings, get_settings  # noqa: E402
-from clauseguard.db.models import (  # noqa: E402
+from clauseguard.ask.answer import execute_ask, is_abstention_answer
+from clauseguard.ask.privacy import AEQI_SYSTEM_PROMPT
+from clauseguard.config import get_settings
+from clauseguard.db.models import (
     Clause,
     Document,
     FindingRow,
@@ -42,11 +40,12 @@ from clauseguard.db.models import (  # noqa: E402
     RiskSummaryRow,
     User,
 )
-from clauseguard.db.session import get_session  # noqa: E402
-from clauseguard.llm import get_provider  # noqa: E402
-from clauseguard.parsing import PARSER_VERSION  # noqa: E402
-from clauseguard.storage.file_store import FileStore  # noqa: E402
-from clauseguard.worker.processor import _execute_parsing  # noqa: E402
+from clauseguard.db.session import get_session
+from clauseguard.llm import get_provider
+from clauseguard.parsing import PARSER_VERSION
+from clauseguard.storage.file_store import FileStore
+from clauseguard.worker.processor import _execute_parsing
+from sqlalchemy import select
 
 logger = logging.getLogger("eval_real")
 
@@ -184,6 +183,27 @@ def parse_key_phrases(raw: str) -> list[str]:
     if not raw:
         return []
     return [p.strip() for p in raw.split(";") if p.strip()]
+
+
+def normalize_for_phrase_match(text: str) -> str:
+    """Collapse whitespace and lowercase for case/whitespace-insensitive matching."""
+    return " ".join(text.split()).lower()
+
+
+def match_key_phrases(answer_text: str, key_phrases: list[str]) -> tuple[int, int]:
+    """Return (key_phrases_hit, key_phrases_total) using case/whitespace-insensitive matching."""
+    if not key_phrases:
+        return 0, 0
+    norm_answer = normalize_for_phrase_match(answer_text)
+    hits = sum(1 for phrase in key_phrases if normalize_for_phrase_match(phrase) in norm_answer)
+    return hits, len(key_phrases)
+
+
+def compute_auto_flag(question_type: str, abstained: bool) -> str:
+    """Auto-flag unanswerable/near_miss questions that did not abstain."""
+    if question_type in ("unanswerable", "near_miss") and not abstained:
+        return "did_not_abstain"
+    return ""
 
 
 def load_questions_csv(csv_path: Path) -> list[QuestionEntry]:
@@ -432,6 +452,8 @@ def run_eval(
                     or res.verification.kind == "abstention"
                     or is_abstention_answer(res.answer)
                 )
+                kp_hit, kp_total = match_key_phrases(res.answer, q.key_phrases)
+                auto_flag = compute_auto_flag(q.type, abstained)
                 question_results.append({
                     "contract_id": cid,
                     "question_id": q.question_id,
@@ -457,6 +479,9 @@ def run_eval(
                     "abstained": abstained,
                     "latency_ms": res.latency_ms,
                     "tokens": res.token_count,
+                    "key_phrases_hit": kp_hit,
+                    "key_phrases_total": kp_total,
+                    "auto_flag": auto_flag,
                     "human_grade": "",
                 })
 
