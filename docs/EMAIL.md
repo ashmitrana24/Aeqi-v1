@@ -44,7 +44,7 @@ Early-stage mail sent from a personal or test account may land in a recipient's 
 
 ## End-to-End Test Override
 
-Playwright end-to-end tests read verification and password-reset tokens from console mail files and must never send real email. Start the `api` service with the E2E override before running Playwright:
+Playwright end-to-end tests read verification and password-reset tokens from console mail files and must never send real email. The suite refuses to run unless the `api` reports the `console` mail backend, including when the backend cannot be determined. Start the `api` service with the E2E override before running Playwright:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --force-recreate api
