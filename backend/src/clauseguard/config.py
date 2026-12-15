@@ -271,7 +271,7 @@ class Settings(BaseSettings):
     def cookie_secure(self) -> bool:
         if self.session_cookie_secure is not None:
             return self.session_cookie_secure
-        return self.is_production
+        return self.is_shared_deployment
 
 
 _settings: Settings | None = None
