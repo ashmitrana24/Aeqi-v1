@@ -382,7 +382,7 @@ def write_findings_review_csv(path: Path, contract_profiles: list[dict[str, Any]
                 })
 
 
-def _safe_rate(num: int | float, den: int | float) -> float | None:
+def _safe_rate(num: float, den: float) -> float | None:
     return round(num / den, 4) if den else None
 
 
