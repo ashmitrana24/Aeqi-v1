@@ -54,10 +54,15 @@ def create_app() -> FastAPI:
 
     validate_mail_startup(cfg)
 
+    # Interactive docs and the schema map every endpoint: dev only.
+    docs_on = not cfg.is_shared_deployment
     app = FastAPI(
         title="Aeqi",
         description="Contract integrity and risk analysis platform",
         version="0.3.0",
+        docs_url="/docs" if docs_on else None,
+        redoc_url="/redoc" if docs_on else None,
+        openapi_url="/openapi.json" if docs_on else None,
     )
 
     # Middleware execution order in Starlette:
