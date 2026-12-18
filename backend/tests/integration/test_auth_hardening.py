@@ -107,3 +107,102 @@ def test_account_deletion_clears_session_and_csrf_cookies(test_cfg: Settings) ->
     set_cookie = " ".join(res.headers.get_list("set-cookie"))
     assert "cg_session=" in set_cookie and "cg_csrf=" in set_cookie
     assert not _session_valid(token)
+
+
+# --- CSRF coverage ----------------------------------------------------------
+
+
+def _state_changing_routes() -> list[tuple[str, str]]:
+    from fastapi.routing import APIRoute
+
+    def walk(items: list, prefix: str = "") -> list[tuple[str, str]]:
+        found = []
+        for route in items:
+            if isinstance(route, APIRoute):
+                for method in route.methods & {"POST", "PUT", "PATCH", "DELETE"}:
+                    # Placeholder ids are fine: CSRF middleware runs before routing.
+                    found.append((method, (prefix + route.path).replace("{", "").replace("}", "")))
+            elif hasattr(route, "original_router"):  # FastAPI's lazily included router
+                ctx = getattr(route, "include_context", None)
+                found += walk(route.original_router.routes, prefix + (getattr(ctx, "prefix", "") or ""))
+        return found
+
+    return sorted(set(walk(create_app().routes)))
+
+
+@pytest.mark.integration
+def test_every_state_changing_route_rejects_missing_or_foreign_origin(test_cfg: Settings) -> None:
+    from clauseguard.auth.csrf import CSRF_EXEMPT_PATHS
+
+    token = _new_session(_user("origin_sweep@example.com"))
+    routes = _state_changing_routes()
+    assert len(routes) >= 15, routes  # guard against the sweep silently finding nothing
+
+    for headers in ({}, {"Origin": "https://evil.example"}):
+        client = TestClient(create_app(), base_url=ORIGIN)
+        csrf = generate_csrf_token()
+        client.cookies.set("cg_session", token)
+        client.cookies.set("cg_csrf", csrf)
+        for method, path in routes:
+            res = client.request(method, path, headers={**headers, "X-CSRF-Token": csrf}, json={})
+            assert res.status_code == 403, f"{method} {path} with {headers or 'no Origin'} -> {res.status_code}"
+            assert res.json()["error"] == "csrf_failed"
+
+    # Double-submit token: every non-exempt route also needs the header.
+    client = TestClient(create_app(), base_url=ORIGIN)
+    client.cookies.set("cg_session", token)
+    client.cookies.set("cg_csrf", generate_csrf_token())
+    for method, path in routes:
+        if path.rstrip("/") in CSRF_EXEMPT_PATHS:
+            continue
+        res = client.request(method, path, headers={"Origin": ORIGIN}, json={})
+        assert res.status_code == 403, f"{method} {path} without X-CSRF-Token -> {res.status_code}"
+
+
+# --- Email tokens -----------------------------------------------------------
+
+
+def _email_token(user_id: uuid.UUID, purpose: str) -> str:
+    from datetime import timedelta
+
+    from clauseguard.auth.security import generate_secure_token
+    from clauseguard.db.models import EmailToken
+
+    raw, token_hash = generate_secure_token()
+    with get_session() as s:
+        s.add(
+            EmailToken(
+                id=uuid.uuid4(), user_id=user_id, purpose=purpose, token_hash=token_hash,
+                expires_at=datetime.now(UTC) + timedelta(hours=1),
+            )
+        )
+        s.commit()
+    return raw
+
+
+@pytest.mark.integration
+def test_reset_token_cannot_verify_email_and_verify_token_cannot_reset(test_cfg: Settings) -> None:
+    user_id = _user("purpose@example.com", verified=False)
+    reset_token = _email_token(user_id, "reset")
+    verify_token = _email_token(user_id, "verify")
+    client = _client()
+
+    assert client.post("/v1/auth/verify-email", json={"token": reset_token}).status_code == 400
+    res = client.post("/v1/auth/reset-password", json={"token": verify_token, "new_password": "AnotherStrongPass2027!"})
+    assert res.status_code == 400
+    with get_session() as s:
+        user = s.get(User, user_id)
+        assert user.email_verified_at is None
+        from clauseguard.auth.passwords import verify_password
+
+        assert verify_password(PASSWORD, user.password_hash), "password must be unchanged"
+
+
+@pytest.mark.integration
+def test_resend_verification_invalidates_the_previous_link(test_cfg: Settings) -> None:
+    user_id = _user("resend_old@example.com", verified=False)
+    old_token = _email_token(user_id, "verify")
+
+    res = _client().post("/v1/auth/resend-verification", json={"email": "resend_old@example.com"})
+    assert res.status_code == 200
+    assert _client().post("/v1/auth/verify-email", json={"token": old_token}).status_code == 400
