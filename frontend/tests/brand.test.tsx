@@ -22,3 +22,11 @@ describe("Aeqi brand marks", () => {
     expect(container.innerHTML).toContain('fill="currentColor"');
   });
 });
+
+describe("decorative lockup", () => {
+  it("is hidden from assistive tech so a labelled link is not named twice", () => {
+    const { container } = render(<AeqiLogo decorative />);
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+});

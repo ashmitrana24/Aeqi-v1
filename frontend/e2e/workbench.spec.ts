@@ -33,8 +33,8 @@ test.describe("Aeqi Workbench E2E & Visual Verification", () => {
   });
 
   test("Home screen accessibility and visual presentation", async ({ page }) => {
-    // Verify wordmark and theme toggle
-    await expect(page.getByText("Aeqi", { exact: true })).toBeVisible();
+    // Verify the logo (an SVG wordmark, named for assistive tech) links home
+    await expect(page.getByRole("link", { name: /Aeqi workbench home/ })).toBeVisible();
     await expect(
       page.getByRole("heading", {
         name: "Review contracts for tampering, contradictions and key terms",
@@ -206,8 +206,8 @@ test.describe("Aeqi Workbench E2E & Visual Verification", () => {
     await page.waitForURL(/\/app\/documents\/.+/);
     await expect(page.getByTestId("risk-badge")).toBeVisible({ timeout: 35000 });
 
-    // Verify Primary Review Items list at top of page
-    await expect(page.getByText("Primary Review Items:")).toBeVisible();
+    // Verify the "Start with" list of primary review items at top of page
+    await expect(page.getByText("Start with", { exact: true })).toBeVisible();
     const topMonthly = page.locator("button", { hasText: "Monthly retainer: figure and words disagree" });
     const topGst = page.locator("button", { hasText: "GST: percentage calculation mismatch" });
     await expect(topMonthly.first()).toBeVisible();

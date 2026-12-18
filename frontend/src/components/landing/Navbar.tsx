@@ -27,6 +27,7 @@ export function Navbar() {
         <div className="flex items-center shrink-0">
           <Link href="/" aria-label="Aeqi" className="flex items-center">
             <AeqiLogo
+              decorative
               animated
               logoClassName="h-7 sm:h-8 w-auto"
               className="text-stone-900"

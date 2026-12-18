@@ -294,7 +294,7 @@ export default function HomePage() {
       <div className="mb-6 sm:mb-8">
         <Kicker>Documents</Kicker>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-          Review a contract
+          Review contracts for tampering, contradictions and key terms
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
           Upload a PDF. Aeqi checks the file for tampering, the text for contradictions, and pulls out key

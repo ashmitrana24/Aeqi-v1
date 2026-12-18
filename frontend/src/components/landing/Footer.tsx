@@ -21,6 +21,7 @@ export function Footer() {
               {/* Brand Logo */}
               <Link href="/" aria-label="Aeqi" className="inline-flex items-center">
                 <AeqiLogo
+              decorative
               logoClassName="h-8 w-auto"
                   className="text-stone-900"
                 />

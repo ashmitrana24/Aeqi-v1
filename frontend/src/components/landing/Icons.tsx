@@ -349,11 +349,14 @@ export function AeqiLogo({
   logoClassName = "h-8 w-auto",
   title = "Aeqi",
   animated = false,
+  decorative = false,
 }: {
   className?: string;
   logoClassName?: string;
   title?: string;
   animated?: boolean;
+  /** Set when the logo sits inside an element that already has an accessible name, such as a labelled link. */
+  decorative?: boolean;
 }) {
   return (
     <span className={`inline-flex items-center leading-none ${animated ? "aeqi-logo-animated " : ""}${className}`}>
@@ -362,8 +365,9 @@ export function AeqiLogo({
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className={`${logoClassName} aspect-[331/96] shrink-0`}
-        role="img"
-        aria-label={title}
+        role={decorative ? undefined : "img"}
+        aria-label={decorative ? undefined : title}
+        aria-hidden={decorative ? true : undefined}
       >
         <StackMarkPaths animated={animated} />
         <g className={animated ? "aeqi-word" : undefined} transform="translate(134,25) scale(0.46)">

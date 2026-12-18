@@ -245,7 +245,7 @@ export function FindingsTab({
                 <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--text-muted)]">
-                      {verdict === "confirmed" ? "Confirmed" : verdict === "dismissed" ? "Dismissed" : "Unreviewed"}
+                      {verdict === "confirmed" ? "Issue confirmed" : verdict === "dismissed" ? "Not an issue" : "Unreviewed"}
                     </span>
                     {onAskAboutFinding && (
                       <button
