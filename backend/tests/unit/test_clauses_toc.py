@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from itertools import pairwise
+
 import pytest
 
 from clauseguard.parsing.clauses import segment_clauses
@@ -34,7 +36,7 @@ def test_leading_toc_without_leaders_is_dropped_into_preamble() -> None:
     assert all(c.text for c in clauses)
     assert cl[0].kind == "preamble" and "Definitions" in cl[0].text
     # offsets stay contiguous
-    for a, b in zip(cl, cl[1:]):
+    for a, b in pairwise(cl):
         assert a.char_end == b.char_start
 
 

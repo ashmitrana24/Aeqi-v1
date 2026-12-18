@@ -353,7 +353,7 @@ def _split_run_in_heading(remainder: str) -> tuple[str, str]:
 def _is_sentence(text: str) -> bool:
     """Prose rather than a title: 6+ words with a lowercase non-minor word, ending like a sentence."""
     words = text.split()
-    if len(words) < 6 or not text.rstrip().endswith((".", ";", ":")) and len(words) < 12:
+    if len(words) < 6 or (not text.rstrip().endswith((".", ";", ":")) and len(words) < 12):
         return False
     return any(w[:1].islower() and w.lower() not in _TITLE_MINOR_WORDS for w in words[1:])
 
