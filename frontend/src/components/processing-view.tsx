@@ -2,8 +2,10 @@
 
 import React from "react";
 import Link from "next/link";
-import { CheckCircle2, Clock, AlertTriangle, XCircle, ArrowLeft, Loader2 } from "lucide-react";
+import { CheckCircle2, AlertTriangle, XCircle, ArrowLeft, Loader2, RotateCw } from "lucide-react";
 import type { JobStatusResponse, JobStageItem } from "@/lib/api";
+import { Frame, Kicker, tactileButtonClasses } from "@/components/ui";
+import { cn } from "@/lib/utils";
 
 interface ProcessingViewProps {
   job: JobStatusResponse | null | undefined;
@@ -11,146 +13,173 @@ interface ProcessingViewProps {
   onRefresh?: () => void;
 }
 
+const STAGE_STATE: Record<string, { label: string; tone: string }> = {
+  done: { label: "Done", tone: "text-emerald-700 dark:text-emerald-400" },
+  running: { label: "Running", tone: "text-[var(--accent)]" },
+  error: { label: "Failed", tone: "text-red-700 dark:text-red-400" },
+  skipped: { label: "Skipped", tone: "text-amber-700 dark:text-amber-400" },
+};
+const PENDING = { label: "Waiting", tone: "text-[var(--text-muted)]" };
+
+export function friendlyJobError(errorMsg?: string | null): string {
+  if (!errorMsg) return "Analysis could not be completed for this document.";
+  const lower = errorMsg.toLowerCase();
+  if (lower.includes("password") || lower.includes("encrypt")) {
+    return "This PDF is password-protected or encrypted. Unlock the file, then upload it again.";
+  }
+  if (lower.includes("corrupt") || lower.includes("damaged") || lower.includes("eof marker")) {
+    return "The PDF structure is damaged or unreadable. Re-export the file and upload it again.";
+  }
+  if (lower.includes("not a pdf") || lower.includes("magic byte")) {
+    return "The uploaded file is not a valid PDF document.";
+  }
+  if (lower.includes("page limit") || lower.includes("max pages")) {
+    return "The document has more pages than the upload limit allows.";
+  }
+  return errorMsg;
+}
+
+function StageIcon({ status }: { status: string }) {
+  const cls = "size-4";
+  if (status === "done") return <CheckCircle2 className={cn(cls, "text-emerald-600 dark:text-emerald-400")} aria-hidden="true" />;
+  if (status === "running") return <Loader2 className={cn(cls, "animate-spin text-[var(--accent)]")} aria-hidden="true" />;
+  if (status === "error") return <XCircle className={cn(cls, "text-red-600 dark:text-red-400")} aria-hidden="true" />;
+  if (status === "skipped") return <AlertTriangle className={cn(cls, "text-amber-600 dark:text-amber-400")} aria-hidden="true" />;
+  return <span className="size-1.5 rounded-full bg-[var(--border-hover)]" aria-hidden="true" />;
+}
+
 export function ProcessingView({ job, filename }: ProcessingViewProps) {
   const isDead = job?.status === "dead";
+  const isRetrying = job?.status === "retry_wait";
   const stages = job?.stages || [];
+  const doneCount = stages.filter((s) => s.status === "done" || s.status === "skipped").length;
+  const current = stages.find((s) => s.status === "running");
 
-  const getFriendlyErrorMessage = (errorMsg?: string | null) => {
-    if (!errorMsg) return "Analysis could not be completed for this document.";
-    const lower = errorMsg.toLowerCase();
-    if (lower.includes("password") || lower.includes("encrypt")) {
-      return "This PDF is password-protected or encrypted. Please unlock the file before uploading.";
-    }
-    if (lower.includes("corrupt") || lower.includes("damaged") || lower.includes("eof marker")) {
-      return "The PDF structure is corrupted or unreadable. Please re-export or check the file.";
-    }
-    if (lower.includes("not a pdf") || lower.includes("magic byte")) {
-      return "The uploaded file is not a valid PDF document.";
-    }
-    if (lower.includes("page limit") || lower.includes("max pages")) {
-      return "The document exceeds the safety page limit (maximum 100 pages).";
-    }
-    return errorMsg;
-  };
+  const announcement = isDead
+    ? "Analysis failed."
+    : isRetrying
+      ? "Analysis hit a problem and will retry automatically."
+      : current
+        ? `${current.label}: step ${stages.indexOf(current) + 1} of ${stages.length}.`
+        : "Waiting to start.";
 
   return (
-    <div className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center px-4 py-12">
-      <div className="w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 sm:p-8 shadow-sm">
-        {/* Header */}
-        <div className="mb-6 text-center">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Contract Verification Pipeline
-          </span>
-          <h2 className="mt-1 text-lg font-semibold text-[var(--text-primary)] truncate max-w-md mx-auto">
-            {filename || "Analyzing Contract"}
-          </h2>
-          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+    <div className="mx-auto flex min-h-[60vh] w-full max-w-xl flex-col justify-center px-4 py-10 sm:py-14">
+      <Frame
+        kicker="Analysis pipeline"
+        actions={
+          stages.length > 0 ? (
+            <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+              {doneCount}/{stages.length}
+            </span>
+          ) : null
+        }
+      >
+        <div className="mb-6">
+          <h1 className="truncate text-lg font-semibold text-[var(--text-primary)]" title={filename}>
+            {filename || "Analysing contract"}
+          </h1>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
             {isDead
-              ? "Analysis halted due to an issue with the document"
-              : "Running integrity checks, cross-references, and term extraction"}
+              ? "Analysis stopped because of a problem with this document."
+              : "Checking the file for tampering, the text for contradictions, and extracting key terms."}
           </p>
         </div>
 
-        {/* Dead Job Banner */}
+        <p className="sr-only" role="status" aria-live="polite">
+          {announcement}
+        </p>
+
         {isDead && (
           <div
             role="alert"
-            className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+            className="mb-6 rounded-xs border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300"
           >
             <div className="flex items-start gap-2.5">
-              <XCircle className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400 mt-0.5" />
+              <XCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <div>
-                <p className="font-semibold text-sm">Analysis Failed</p>
-                <p className="mt-1 leading-relaxed">{getFriendlyErrorMessage(job?.last_error)}</p>
+                <p className="font-semibold">Analysis failed</p>
+                <p className="mt-1 leading-relaxed">{friendlyJobError(job?.last_error)}</p>
               </div>
-            </div>
-            <div className="mt-4 flex justify-end">
-              <Link
-                href="/"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-red-700 transition-colors"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>Upload another contract</span>
-              </Link>
             </div>
           </div>
         )}
 
-        {/* Vertical Stepper */}
-        <div className="space-y-4 my-4" role="status" aria-live="polite">
+        {isRetrying && (
+          <div className="mb-6 flex items-start gap-2.5 rounded-xs border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+            <RotateCw className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <p>
+              Attempt {job?.attempts ?? 1} of {job?.max_attempts ?? "?"} hit a problem. Aeqi will retry
+              automatically; you can leave this page.
+            </p>
+          </div>
+        )}
+
+        {stages.length > 0 && (
+          <div
+            className="mb-5 h-1 w-full overflow-hidden rounded-full bg-[var(--bg-card-muted)]"
+            role="progressbar"
+            aria-label="Analysis progress"
+            aria-valuemin={0}
+            aria-valuemax={stages.length}
+            aria-valuenow={doneCount}
+          >
+            <div
+              className={cn("h-full transition-[width] duration-500", isDead ? "bg-red-600" : "bg-[var(--accent)]")}
+              style={{ width: `${(doneCount / stages.length) * 100}%` }}
+            />
+          </div>
+        )}
+
+        <ol className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
           {stages.map((stage: JobStageItem, index: number) => {
-            const isLast = index === stages.length - 1;
-            const status = stage.status;
-
-            let icon = (
-              <Clock className="h-4 w-4 text-[var(--text-muted)]" />
-            );
-            let iconBg = "bg-[var(--bg-card-muted)] border-[var(--border-subtle)]";
-            let statusText = "Pending";
-
-            if (status === "done") {
-              icon = <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />;
-              iconBg = "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/50 dark:border-emerald-800";
-              statusText = "Completed";
-            } else if (status === "running") {
-              icon = <Loader2 className="h-4 w-4 text-[var(--accent)] animate-spin" />;
-              iconBg = "bg-[var(--accent-subtle)] border-[var(--accent)]/40";
-              statusText = "In progress...";
-            } else if (status === "error") {
-              icon = <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />;
-              iconBg = "bg-red-50 border-red-200 dark:bg-red-950/50 dark:border-red-800";
-              statusText = "Failed";
-            } else if (status === "skipped") {
-              icon = <AlertTriangle className="h-4 w-4 text-amber-500" />;
-              iconBg = "bg-amber-50 border-amber-200 dark:bg-amber-950/50 dark:border-amber-800";
-              statusText = "Skipped";
-            }
-
+            const state = STAGE_STATE[stage.status] ?? PENDING;
+            const active = stage.status === "running";
             return (
-              <div key={stage.key} className="relative flex items-start gap-3.5">
-                {!isLast && (
-                  <span
-                    className={`absolute left-4 top-8 -bottom-4 w-0.5 ${
-                      status === "done"
-                        ? "bg-emerald-500/50"
-                        : "bg-[var(--border-subtle)]"
-                    }`}
-                    aria-hidden="true"
-                  />
-                )}
-
-                <div
-                  className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${iconBg}`}
+              <li
+                key={stage.key}
+                aria-current={active ? "step" : undefined}
+                className={cn("flex items-center gap-3 py-3", active && "bg-[var(--accent-subtle)]/50 -mx-6 px-6")}
+              >
+                <span className="w-6 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span className="flex size-5 items-center justify-center">
+                  <StageIcon status={stage.status} />
+                </span>
+                <span
+                  className={cn(
+                    "flex-1 text-sm",
+                    stage.status === "done" || active ? "text-[var(--text-primary)]" : "text-[var(--text-secondary)]",
+                    active && "font-medium",
+                  )}
                 >
-                  {icon}
-                </div>
-
-                <div className="flex-1 pt-1">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-medium text-[var(--text-primary)]">
-                      {stage.label}
-                    </p>
-                    <span className="text-[11px] text-[var(--text-muted)] font-normal">
-                      {statusText}
-                    </span>
-                  </div>
-                </div>
-              </div>
+                  {stage.label}
+                </span>
+                <span className={cn("font-mono text-[10.5px] uppercase tracking-[1.2px]", state.tone)}>{state.label}</span>
+              </li>
             );
           })}
-        </div>
+        </ol>
 
-        {/* Action Link */}
-        <div className="mt-8 border-t border-[var(--border-subtle)] pt-4 text-center">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+            href="/app"
+            className="inline-flex items-center gap-1.5 rounded-xs text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Return to document list</span>
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
+            Back to documents
           </Link>
+          {isDead && (
+            <Link href="/app" className={tactileButtonClasses("primary", "sm")}>
+              Upload another contract
+            </Link>
+          )}
         </div>
-      </div>
+      </Frame>
+      {!isDead && (
+        <Kicker className="mt-4 text-center">You can leave this page. Analysis continues in the background.</Kicker>
+      )}
     </div>
   );
 }
