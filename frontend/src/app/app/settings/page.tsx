@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   ShieldAlert,
   User,
+  LogOut,
 } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { api, ApiError } from "@/lib/api";
@@ -61,6 +62,26 @@ export default function SettingsPage() {
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+
+  // Sign out other sessions
+  const [isRevoking, setIsRevoking] = useState(false);
+  const [revokeResult, setRevokeResult] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+
+  const handleRevokeOthers = async () => {
+    setIsRevoking(true);
+    setRevokeResult(null);
+    try {
+      const { revoked } = await api.revokeOtherSessions();
+      setRevokeResult({
+        tone: "success",
+        text: revoked === 0 ? "No other devices were signed in." : `Signed out ${revoked} other ${revoked === 1 ? "device" : "devices"}.`,
+      });
+    } catch (err: unknown) {
+      setRevokeResult({ tone: "error", text: err instanceof Error ? err.message : "Could not sign out other devices." });
+    } finally {
+      setIsRevoking(false);
+    }
+  };
 
   // Delete All Documents State
   const [isDeleteDocsOpen, setIsDeleteDocsOpen] = useState(false);
@@ -298,6 +319,29 @@ export default function SettingsPage() {
               {isChangingPassword ? "Updating…" : "Update Password"}
             </TactileButton>
           </form>
+        </Frame>
+
+        <Frame
+          aria-labelledby="sessions-heading"
+          kicker={
+            <span id="sessions-heading" className="inline-flex items-center gap-1.5">
+              <LogOut className="size-3.5" aria-hidden="true" />
+              Signed-in devices
+            </span>
+          }
+        >
+          <p className="mb-4 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
+            Lost a device or signed in on a shared computer? Sign out everywhere except this browser.
+          </p>
+          {revokeResult && (
+            <div className="mb-4">
+              <Notice tone={revokeResult.tone}>{revokeResult.text}</Notice>
+            </div>
+          )}
+          <TactileButton variant="secondary" size="sm" onClick={handleRevokeOthers} disabled={isRevoking}>
+            {isRevoking && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
+            {isRevoking ? "Signing out…" : "Sign out other devices"}
+          </TactileButton>
         </Frame>
 
         <Frame

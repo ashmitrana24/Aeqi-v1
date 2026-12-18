@@ -408,6 +408,28 @@
         }
       }
     },
+    "/v1/auth/sessions/revoke-others": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Revoke Other Sessions",
+        "description": "Sign out every other device; the session making this request stays signed in.",
+        "operationId": "revoke_other_sessions_v1_auth_sessions_revoke_others_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokeSessionsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/documents": {
       "post": {
         "summary": "Upload Document",
@@ -3906,6 +3928,20 @@
           "new_password"
         ],
         "title": "ResetPasswordRequest"
+      },
+      "RevokeSessionsResponse": {
+        "properties": {
+          "revoked": {
+            "type": "integer",
+            "title": "Revoked",
+            "description": "Number of other sessions signed out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revoked"
+        ],
+        "title": "RevokeSessionsResponse"
       },
       "RiskSummary": {
         "properties": {

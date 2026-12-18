@@ -122,6 +122,15 @@ def revoke_session_by_token(db: DBSession, raw_token: str) -> bool:
     return res.rowcount > 0
 
 
+def revoke_other_user_sessions(db: DBSession, user_id: uuid.UUID, keep_raw_token: str) -> int:
+    """Revoke every session of a user except the one identified by ``keep_raw_token``."""
+    res = db.execute(
+        delete(Session).where(Session.user_id == user_id, Session.token_hash != hash_token(keep_raw_token))
+    )
+    db.flush()
+    return res.rowcount
+
+
 def revoke_all_user_sessions(db: DBSession, user_id: uuid.UUID) -> int:
     """Revoke all sessions for a user (e.g. on password reset or change)."""
     res = db.execute(delete(Session).where(Session.user_id == user_id))

@@ -32,6 +32,10 @@ class GenericMessageResponse(BaseModel):
     message: str = Field(..., description="Status or acknowledgment message")
 
 
+class RevokeSessionsResponse(BaseModel):
+    revoked: int = Field(..., description="Number of other sessions signed out")
+
+
 class CSRFResponse(BaseModel):
     csrf_token: str = Field(..., description="Double-submit CSRF token")
 

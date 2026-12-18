@@ -34,6 +34,7 @@ from clauseguard.auth.schemas import (
     RequestPasswordResetRequest,
     ResendVerificationRequest,
     ResetPasswordRequest,
+    RevokeSessionsResponse,
     SignupRequest,
     UserResponse,
     VerifyEmailRequest,
@@ -44,6 +45,7 @@ from clauseguard.auth.sessions import (
     create_session,
     get_session_and_user_by_token,
     revoke_all_user_sessions,
+    revoke_other_user_sessions,
     revoke_session_by_token,
     rotate_session,
     set_session_cookie,
@@ -253,6 +255,11 @@ def login(
         user.password_hash = hash_password(req.password)
 
     # Create session
+    # Never leave a previously presented session alive next to the new one
+    # (session fixation / orphaned stolen cookie).
+    previous_token = request.cookies.get(cfg.cookie_name)
+    if previous_token:
+        revoke_session_by_token(db, previous_token)
     _sess, raw_token = create_session(db, user, user_agent=ua, ip=ip)
     limiter.reset_login_failures(clean_email, ip)
     db.commit()
@@ -675,4 +682,25 @@ def delete_account(
     db.commit()
     res = Response(status_code=204)
     clear_session_cookie(res, cfg)
+    clear_csrf_cookie(res, cfg)
     return res
+
+
+# ---------------------------------------------------------------------------
+# POST /v1/auth/sessions/revoke-others
+# ---------------------------------------------------------------------------
+
+
+@auth_router.post("/sessions/revoke-others", response_model=RevokeSessionsResponse)
+def revoke_other_sessions(
+    request: Request,
+    db: Annotated[DBSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+    cfg: Annotated[Settings, Depends(get_cfg)],
+) -> RevokeSessionsResponse:
+    """Sign out every other device; the session making this request stays signed in."""
+    current_token = request.cookies.get(cfg.cookie_name, "")
+    revoked = revoke_other_user_sessions(db, current_user.id, current_token)
+    db.commit()
+    logger.info("Revoked %d other sessions for user %s", revoked, current_user.id)
+    return RevokeSessionsResponse(revoked=revoked)

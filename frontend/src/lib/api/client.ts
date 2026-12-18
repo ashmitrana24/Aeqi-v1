@@ -287,6 +287,11 @@ export class AeqiClient {
     });
   }
 
+  /** Sign out every other device; returns how many sessions were revoked. */
+  public async revokeOtherSessions(): Promise<{ revoked: number }> {
+    return this.request("/v1/auth/sessions/revoke-others", { method: "POST" });
+  }
+
   public async deleteAccount(password: string): Promise<{ message: string }> {
     return this.request("/v1/auth/account", {
       method: "DELETE",
