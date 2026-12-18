@@ -173,24 +173,24 @@ className="flex w-full gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,11
 
 ## 4. Shape, Depth, Borders & Glassmorphism
 
-### 4.1 Border Radius Tokens
+### 4.1 Border Radius
 
-| Class Name | Value | Component Application |
-| :--- | :--- | :--- |
-| `rounded-xs` | `2px` | Architectural frame boxes, terminal command box, corner marks, PDF bounding box overlays |
-| `rounded-sm` | `4px` | Dropdown menu items, clause tag badges, corner dots |
-| `rounded-md` | `6px` | Auth text inputs, primary submit buttons, tactile CTAs |
-| `rounded-lg` | `8px` | Workbench sample cards, alert banners, header app logo icon |
-| `rounded-xl` | `12px` | Finding cards, dropzone border, modal dialog content, toast containers |
-| `rounded-2xl` | `16px` | Executive summary cards, processing view pipeline container |
-| `rounded-full` | `9999px` | Severity pills, risk band badges, status indicators, theme toggle |
+The whole product uses square, drafted corners. Use `rounded-xs` (2px) for every card, frame, input, button, badge, chip, dialog and toast. The one exception is tactile buttons, which keep `rounded-md` to match the landing page CTAs. Use `rounded-full` only for status dots, corner registration dots and the progress bar. Do not use `rounded-lg`, `rounded-xl` or `rounded-2xl` in the workbench.
 
 ---
 
 ### 4.2 Elevation, Depth & Shadow Tokens
 
-| Shadow Class | Exact Value / CSS | Usage |
-| :--- | :--- | :--- |
+| Shadow | Usage |
+| :--- | :--- |
+| `shadow-xs` | Tactile buttons |
+| `shadow-[0_1px_3px_rgba(0,0,0,0.03)]` | `Frame` cards |
+| `shadow-[0_8px_24px_rgba(12,10,9,0.12)]` | Dropdown menus, toasts |
+| `shadow-[0_16px_48px_rgba(12,10,9,0.18)]` | Dialogs |
+
+Depth comes mostly from 1px borders and hairline grids, not shadows.
+
+--- | :--- | :--- |
 | `shadow-xs` | `0 1px 2px 0 rgba(0, 0, 0, 0.05)` | Tactile buttons, architectural card surfaces |
 | `shadow-sm` | `0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)` | App header icon, card panels |
 | `shadow-md` | `0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)` | Selected finding card, floating elements |
@@ -239,106 +239,46 @@ transition: all 0.15s ease;
 
 ## 5. Component Implementations & States
 
+Build workbench screens from the primitives in `frontend/src/components/ui/` (section 1.3) and the shared components below. Each section names the source file; read it for exact classes rather than copying class strings from this guide.
+
 ### 5.1 Buttons
+- **Tactile buttons** (`TactileButton`, `tactileButtonClasses()`): mono caps label, 2px bottom edge that compresses on press, visible focus ring. Variants `primary` (stone-900 fill, inverts in dark mode), `secondary` (stone-50 fill), `danger` (red-700). Sizes `sm` (32px) and `md` (40px). Use the class helper on links.
+- **Destructive secondary action** (for example *Delete* in the report toolbar): `tactileButtonClasses("secondary", "sm")` plus red text.
+- **Icon-only buttons**: `rounded-xs`, an `aria-label`, and the icon marked `aria-hidden`.
+- Text on an `--accent` fill uses `text-[var(--accent-fg)]`, never `text-white` (dark mode's accent is light blue).
 
-#### Primary Tactile Button (Landing / Auth)
-- **Path**: [`frontend/src/app/globals.css`](../frontend/src/app/globals.css) (`.btn-primary`) or Tailwind equivalent in [`frontend/src/components/landing/HeroSection.tsx`](../frontend/src/components/landing/HeroSection.tsx)
-- **Classes**: `flex h-12 items-center justify-center rounded-md border-x border-t border-b-2 border-stone-950 bg-stone-900 px-5 font-mono text-[13px] uppercase tracking-[0.84px] text-stone-50 shadow-xs transition-all hover:bg-stone-800 hover:text-stone-200 active:translate-y-[1px] active:border-b`
-- **Focus**: `focus-visible:outline focus-visible:outline-2 focus-visible:outline-stone-900`
+### 5.2 Inputs
+`h-10 rounded-xs border-[var(--border-subtle)] bg-[var(--bg-card)]`, focus `border-[var(--accent)] ring-1 ring-[var(--accent)]`. Labels are mono caps (`font-mono text-[10.5px] uppercase tracking-[1.2px]`). Every input has a `<label>` or `aria-label`; placeholders are never the only name. Password fields set `autocomplete`.
 
-#### Secondary Tactile Button
-- **Path**: [`frontend/src/app/globals.css`](../frontend/src/app/globals.css) (`.btn-secondary`)
-- **Classes**: `flex h-12 items-center justify-center rounded-md border-x border-t border-b-2 border-stone-600 bg-stone-50 px-5 font-mono text-[13px] uppercase tracking-[0.84px] text-stone-800 shadow-xs transition-all hover:bg-stone-100 hover:text-stone-700 active:translate-y-[1px] active:border-b`
+### 5.3 Tags, pills and chips
+- **Severity**: `SeverityPill` (`severity-pill.tsx`), mono caps on the `--sev-*` tokens.
+- **Risk band**: `RiskBadge` (`risk-badge.tsx`), mono caps, red / amber / emerald.
+- **Job status** (home table): Queued, Analysing, Retrying, Complete, Failed. Never show raw job states.
+- **Filter chips** (findings, clauses): mono caps; active chips invert to `--text-primary` fill. Every toggle sets `aria-pressed`.
+- **Page and clause references**: `p. 3`, `cl. 10`, `§ 4.2` in mono. Show a page only when it is known; never default to page 1.
 
-#### Workbench Primary Button
-- **Classes**: `inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]`
+### 5.4 Cards, frames and empty states
+- `Frame` for sections: bordered card, corner dots, optional kicker header strip.
+- Hairline grids (`gap-px` over `--border-subtle`) for stat tiles and definition lists (`StatGrid`, key terms, compare metrics).
+- Selected list item: accent border plus `shadow-[inset_3px_0_0_var(--accent)]`.
+- `EmptyState` for empty lists: dashed border, stone grid, one action.
+- Clickable cards are real `<a>` or `<button>` elements, never `div` with `onClick`.
 
-#### Destructive Action Button
-- **Path**: [`frontend/src/components/delete-dialog.tsx`](../frontend/src/components/delete-dialog.tsx)
-- **Classes**: `inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-600`
+### 5.5 Notices
+Square notices with a 1px border: amber for caveats and retries, red for errors (`role="alert"`), emerald for success (`role="status"`), blueprint accent (`--accent-subtle`) for neutral information. Show an error where the user is looking: inside an open dialog, not behind it.
 
----
+### 5.6 Dialogs and toasts
+- Dialogs (`DeleteDialog`, compare picker, settings): `rounded-xs`, stone overlay `bg-stone-950/40`, body then a `--bg-card-muted` footer with tactile buttons. Block dismissal while a destructive action runs. `DeleteDialog` takes optional `title` and `description`.
+- Toasts (`toast-context.tsx`): one polite live region for the stack; individual toasts are not live regions.
 
-### 5.2 Input Fields
+### 5.7 PDF highlight overlays
+Amber for findings (dashed when the location is approximate), blueprint `blue-03` when selected. Overlays are keyboard buttons named by finding title and page. Jumping to a page scrolls only the PDF pane.
 
-#### Auth Form Inputs
-- **Path**: [`frontend/src/app/login/page.tsx`](../frontend/src/app/login/page.tsx)
-- **Default Classes**: `h-11 w-full rounded-md border border-stone-300 bg-white px-3.5 text-[14px] text-stone-900 placeholder:text-stone-400 transition-colors focus:outline-none focus:border-stone-900 focus:ring-1 focus:ring-stone-900`
-- **Error State**: `border-red-400 focus:border-red-500 focus:ring-red-500`
-- **Password Action**: Absolute button on right (`size-4 text-stone-400 hover:text-stone-700 rounded p-1`)
-
-#### Search / Filter Inputs
-- **Path**: [`frontend/src/components/clauses-tab.tsx`](../frontend/src/components/clauses-tab.tsx)
-- **Classes**: `w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] py-1.5 pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none`
-
----
-
-### 5.3 Badges, Pills & Chips
-
-#### Severity Pill
-- **Path**: [`frontend/src/components/severity-pill.tsx`](../frontend/src/components/severity-pill.tsx)
-- **Classes**: `inline-flex items-center font-medium rounded-full border tracking-normal select-none`
-- **Sizes**:
-  - `sm`: `text-[11px] px-2 py-0.5 gap-1` (Icon: `size-3`)
-  - `md`: `text-xs px-2.5 py-1 gap-1.5` (Icon: `size-3.5`)
-
-#### Risk Assessment Badge
-- **Path**: [`frontend/src/components/risk-badge.tsx`](../frontend/src/components/risk-badge.tsx)
-- **Classes**: `inline-flex items-center gap-1.5 font-medium rounded-full border select-none tabular-nums`
-- **Sizes**:
-  - `sm`: `text-xs px-2 py-0.5`
-  - `md`: `text-xs px-2.5 py-1`
-  - `lg`: `text-sm px-3.5 py-1.5`
-
-#### Filter Chips
-- **Path**: [`frontend/src/components/findings-tab.tsx`](../frontend/src/components/findings-tab.tsx)
-- **Active State**: `rounded-full px-2.5 py-1 text-xs font-medium bg-[var(--accent)] text-white`
-- **Inactive State**: `rounded-full px-2.5 py-1 text-xs font-medium bg-[var(--bg-card-muted)] text-[var(--text-secondary)] hover:bg-[var(--border-subtle)]`
-
----
-
-### 5.4 Cards & Dropzones
-
-#### Finding Card
-- **Path**: [`frontend/src/components/findings-tab.tsx`](../frontend/src/components/findings-tab.tsx)
-- **Default**: `group relative rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 transition-all cursor-pointer hover:border-[var(--border-hover)] hover:bg-[var(--bg-card-muted)]/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]`
-- **Selected**: `border-[var(--accent)] bg-[var(--bg-card)] shadow-md ring-1 ring-[var(--accent)]/50`
-- **Dismissed**: `opacity-60`
-
-#### Document Upload Dropzone
-- **Path**: [`frontend/src/app/app/page.tsx`](../frontend/src/app/app/page.tsx)
-- **Default**: `rounded-xl border-2 border-dashed border-[var(--border-subtle)] bg-[var(--bg-card)] p-8 sm:p-12 text-center hover:border-[var(--border-hover)] hover:bg-[var(--bg-card-muted)] cursor-pointer`
-- **Drag Active**: `border-[var(--accent)] bg-[var(--accent-subtle)] scale-[1.01]`
-- **Disabled / Unverified**: `border-[var(--border-subtle)] bg-[var(--bg-card-muted)]/50 opacity-70 cursor-not-allowed`
-
----
-
-### 5.5 Alert Banners
-
-- **Coverage Caveats Banner**:
-  - Path: [`frontend/src/components/summary-card.tsx`](../frontend/src/components/summary-card.tsx)
-  - Styling: `rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300`
-- **Duplicate Upload Notification**:
-  - Path: [`frontend/src/app/app/page.tsx`](../frontend/src/app/app/page.tsx)
-  - Styling: `rounded-lg border border-blue-300 bg-blue-50 p-4 text-xs sm:text-sm text-blue-950 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-200`
-- **Unverified Email Banner**:
-  - Path: [`frontend/src/app/app/page.tsx`](../frontend/src/app/app/page.tsx)
-  - Styling: `rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs sm:text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200`
-
----
-
-### 5.6 Dialogs & Modals
-- **Path**: [`frontend/src/components/delete-dialog.tsx`](../frontend/src/components/delete-dialog.tsx)
-- **Overlay**: `fixed inset-0 z-50 bg-black/40 backdrop-blur-sm transition-opacity`
-- **Content**: `fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-xl focus:outline-none`
-
----
-
-### 5.7 PDF Bounding Box Highlight Overlays
-- **Path**: [`frontend/src/components/pdf-viewer.tsx`](../frontend/src/components/pdf-viewer.tsx)
-- **Standard Box**: `border border-amber-500/80 bg-amber-300/30 hover:bg-amber-300/50 rounded-xs z-10 pointer-events-auto`
-- **Approximate/Caveat Box**: `border-2 border-dashed border-amber-500 bg-amber-400/20 hover:bg-amber-400/35 rounded-xs`
-- **Selected Finding Box**: `z-20 border-indigo-600 bg-indigo-500/35 ring-2 ring-indigo-500/80 highlight-selected`
+### 5.8 Scrolling and focus rules
+- Never call `scrollIntoView` inside the report: the page scrolls the window, so it also moves the page. Scroll the pane (`container.scrollTo`) instead.
+- Don't wrap sticky toolbars in `overflow-hidden`; that breaks their offset.
+- Keyboard shortcuts (findings Up/Down) are scoped to their list, never `window`.
+- Don't use `focus:outline-none` without a visible replacement.
 
 ---
 
@@ -468,5 +408,5 @@ The application standardizes on **Lucide React** icons with custom architectural
 - **DON'T** use the deprecated name `ClauseGuard` in any user-facing text, page title, or aria label—always use `Aeqi`.
 - **DON'T** create standalone scroll containers on login/signup auth screens; auth cards must sit framed and centered in a fixed `overflow-hidden` viewport.
 - **DON'T** use floating arbitrary RGB/HEX colors outside of the `@theme` stone palette and semantic CSS variables.
-- **DON'T** use Tailwind's default rounded values inconsistently; adhere strictly to Section 4.1 (`rounded-md` for inputs/buttons, `rounded-xl` for cards, `rounded-full` for pills/badges).
+- **DON'T** use rounded corners beyond `rounded-xs` in the workbench (Section 4.1).
 - **DON'T** remove `active:translate-y-[1px]` from tactile buttons; this physical feedback is an essential brand characteristic.

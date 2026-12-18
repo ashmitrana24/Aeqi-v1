@@ -21,6 +21,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { tactileButtonClasses } from "@/components/ui";
 import {
   api,
   type Citation,
@@ -860,7 +861,7 @@ export function AskTab({
                     setConsentModalDismissed(true);
                     declineConsent();
                   }}
-                  className="rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  className={tactileButtonClasses("secondary", "sm")}
                 >
                   Cancel
                 </button>
@@ -871,7 +872,7 @@ export function AskTab({
                   acceptConsent();
                   setConsentModalDismissed(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xs bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                className={tactileButtonClasses("primary", "sm")}
               >
                 <span>Use anyway</span>
               </button>
@@ -911,7 +912,7 @@ export function AskTab({
               <Dialog.Close asChild>
                 <button
                   type="button"
-                  className="rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  className={tactileButtonClasses("secondary", "sm")}
                 >
                   Cancel
                 </button>
@@ -922,7 +923,7 @@ export function AskTab({
                   clearChat();
                   setShowClearConfirmDialog(false);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xs bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                className={tactileButtonClasses("primary", "sm")}
               >
                 <span>Clear conversation</span>
               </button>
