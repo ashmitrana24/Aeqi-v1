@@ -942,7 +942,7 @@ def execute_ask(
             model_ms=0.0,
         )
     except Exception as exc:
-        logger.error("LLM generation error: %s", exc)
+        logger.error("LLM generation error: %s", exc, exc_info=True)
         elapsed_ms = int((time.perf_counter() - t0) * 1000)
         return AnswerExecutionResult(
             question=question,
@@ -954,7 +954,7 @@ def execute_ask(
                 unverified_clause_ids=[],
                 unverified_quotes=[],
                 unverified_monetary_amounts=[],
-                warnings=[f"LLM generation failed: {exc}"],
+                warnings=["The AI model could not generate an answer. Showing the relevant clauses instead."],
             ),
             token_count=0,
             latency_ms=elapsed_ms,

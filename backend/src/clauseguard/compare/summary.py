@@ -381,7 +381,7 @@ def explain_changes(
                 )
             return _make_error_response(
                 "provider_error",
-                f"Provider error: {exc}",
+                "The AI model could not summarise these changes. The list of changes below is complete; please retry.",
                 material_changes,
                 provider_name,
             )
@@ -422,7 +422,7 @@ def explain_changes(
                     )
                 return _make_error_response(
                     "provider_error",
-                    f"Provider error on retry: {exc}",
+                    "The AI model could not summarise these changes. The list of changes below is complete; please retry.",
                     material_changes,
                     provider_name,
                 )

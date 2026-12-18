@@ -505,9 +505,10 @@ async def _stream_ask_generator(
             yield f"event: delta\ndata: {json.dumps({'text': err_msg})}\n\n"
             full_content.append(err_msg)
         except Exception as exc:
-            logger.error("Error during streaming generation: %s", exc)
+            # Provider errors can carry endpoints and auth details: log them, never show them.
+            logger.error("Error during streaming generation: %s", exc, exc_info=True)
             status = "retrieve_only"
-            err_msg = f"\n[Generation halted: {exc}]"
+            err_msg = "\n[The AI model could not finish this answer. The relevant clauses are listed below; please retry.]"
             yield f"event: delta\ndata: {json.dumps({'text': err_msg})}\n\n"
             full_content.append(err_msg)
 
