@@ -21,10 +21,11 @@ from clauseguard.storage.file_store import FileStore
 @pytest.fixture(scope="session", autouse=True)
 def _test_database() -> None:
     """Create the dedicated test database if missing and migrate it to head."""
-    from alembic import command
     from alembic.config import Config
     from sqlalchemy import create_engine
     from sqlalchemy.engine import make_url
+
+    from alembic import command
 
     url = make_url(get_settings().database_url)
     assert url.database and url.database.endswith("_test"), f"not a test database: {url.database}"
