@@ -40,17 +40,32 @@ The design system implements a dual-layer color architecture:
 #### Surface & Text Tokens
 | Token Name | Light Mode (`:root`) | Dark Mode (`.dark`) | Semantic Role |
 | :--- | :--- | :--- | :--- |
-| `--bg-app` | `#fcfcfd` | `#09090b` | Base application canvas background |
-| `--bg-card` | `#ffffff` | `#121215` | Default card, modal, and panel background |
-| `--bg-card-muted` | `#f8fafc` | `#18181b` | Secondary/subtle card, header, and input fill |
-| `--border-subtle` | `#e2e8f0` | `#27272a` | Default 1px borders and dividers |
-| `--border-hover` | `#cbd5e1` | `#3f3f46` | Interactive hover borders |
-| `--text-primary` | `#0f172a` | `#fafafa` | Primary headings, table text, high-emphasis copy |
-| `--text-secondary` | `#475569` | `#a1a1aa` | Explanations, subtitles, secondary metadata |
-| `--text-muted` | `#64748b` | `#71717a` | Captions, dates, timestamps, table column headers |
-| `--accent` | `#4f46e5` | `#6366f1` | Primary action button, active tab indicator, focus ring |
-| `--accent-hover` | `#4338ca` | `#4f46e5` | Accent hover state |
-| `--accent-subtle` | `#eef2ff` | `#1e1b4b` | Accent background tints, active finding highlight ring |
+| `--bg-app` | `#fafaf9` | `#0c0a09` | Base application canvas background |
+| `--bg-card` | `#ffffff` | `#1c1917` | Default card, modal, and panel background |
+| `--bg-card-muted` | `#f5f5f4` | `#292524` | Secondary/subtle card, header, and input fill |
+| `--border-subtle` | `#e7e5e4` | `#34302c` | Default 1px borders and dividers |
+| `--border-hover` | `#d6d3d1` | `#57534d` | Interactive hover borders |
+| `--text-primary` | `#1c1917` | `#fafaf9` | Primary headings, table text, high-emphasis copy |
+| `--text-secondary` | `#57534d` | `#d6d3d1` | Explanations, subtitles, secondary metadata |
+| `--text-muted` | `#6f6862` | `#a6a09b` | Captions, dates, timestamps, table column headers |
+| `--accent` | `#1252a1` | `#8fbaf3` | Primary action button, active tab indicator, focus ring |
+| `--accent-hover` | `#0a3a74` | `#b0cff6` | Accent hover state |
+| `--accent-subtle` | `#ddebfc` | `#172b4a` | Accent background tints, active finding highlight ring |
+| `--accent-fg` | `#ffffff` | `#0c0a09` | Text and icons placed on an `--accent` fill (use instead of `text-white`) |
+
+Every text/surface pair above is checked for WCAG AA (4.5:1) in both modes by `frontend/tests/theme-tokens.test.ts`, which also rejects slate, zinc and indigo values.
+
+### 1.3 Workbench Primitives (`frontend/src/components/ui/`)
+
+| Primitive | Use |
+| :--- | :--- |
+| `Frame` | Bordered card with `CornerDots`; optional `kicker` header strip and `actions`; `flush` for edge-to-edge tables |
+| `Kicker` | Mono uppercase label above a heading or naming a panel |
+| `TactileButton` / `tactileButtonClasses()` | Pressable mono-caps button (`primary`, `secondary`, `danger`; `sm`, `md`); the class helper styles links |
+| `StatTile` / `StatGrid` | One measured number with a mono label, in a hairline grid |
+| `EmptyState` | Dashed stone-grid placeholder with title, description and one action |
+
+Import from `@/components/ui`. Severity and risk colors stay red/amber/emerald for meaning.
 
 #### Severity Grading Tokens (Audit & Risk Engine)
 Defined in [`frontend/src/app/globals.css`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/app/globals.css) and consumed by [`frontend/src/components/severity-pill.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/severity-pill.tsx):
@@ -69,10 +84,10 @@ Defined in [`frontend/src/app/globals.css`](file:///c:/Users/Loq/Desktop/Project
 | | Background | `#fffbeb` | `#451a03` | Pill container background |
 | | Border | `#fde68a` | `#78350f` | Pill container border |
 | | Text | `#b45309` | `#fcd34d` | Pill label text |
-| **Low** | Icon / Base | `#64748b` | `#94a3b8` | Info icon |
-| | Background | `#f8fafc` | `#0f172a` | Pill container background |
-| | Border | `#e2e8f0` | `#1e293b` | Pill container border |
-| | Text | `#334155` | `#cbd5e1` | Pill label text |
+| **Low** | Icon / Base | `#79716b` | `#a6a09b` | Info icon |
+| | Background | `#fafaf9` | `#1c1917` | Pill container background |
+| | Border | `#e7e5e4` | `#34302c` | Pill container border |
+| | Text | `#44403b` | `#d6d3d1` | Pill label text |
 
 #### Risk Assessment Band Colors
 Consumed by [`frontend/src/components/risk-badge.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/risk-badge.tsx):
