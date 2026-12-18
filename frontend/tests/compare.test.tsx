@@ -483,7 +483,9 @@ describe("Compare Frontend Components", () => {
         expect(screen.getByText("alpha.pdf")).toBeInTheDocument();
       });
       expect(screen.getByText("beta.pdf")).toBeInTheDocument();
-      expect(screen.getByText("View Diff")).toBeInTheDocument();
+      expect(screen.getByText("View changes")).toBeInTheDocument();
+      // The card is a real link, so keyboard users can open it.
+      expect(screen.getByText("View changes").closest("a")).toHaveAttribute("href", expect.stringMatching(/^\/app\/compare\//));
     });
   });
 });

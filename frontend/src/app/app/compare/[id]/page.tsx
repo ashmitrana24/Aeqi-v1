@@ -24,6 +24,7 @@ import {
   type DiffSegment,
   type ExplainSummaryResponse,
 } from "@/lib/api";
+import { tactileButtonClasses } from "@/components/ui";
 import { SeverityPill } from "@/components/severity-pill";
 
 export const dynamic = "force-dynamic";
@@ -95,7 +96,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
   if (isError || !comp) {
     return (
       <div className="mx-auto max-w-4xl p-6">
-        <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 p-6 text-center">
+        <div className="rounded-xs border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 p-6 text-center">
           <AlertCircle className="mx-auto h-8 w-8 text-red-600 mb-2" />
           <h2 className="text-base font-semibold text-red-800 dark:text-red-300">
             Failed to load comparison
@@ -106,7 +107,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
           <div className="mt-4">
             <Link
               href="/app/compare"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-card-muted)]"
+              className="inline-flex items-center gap-1.5 rounded-xs bg-[var(--bg-card)] border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-card-muted)]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to comparisons</span>
@@ -147,7 +148,8 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
     setHighlightedChangeId(cid);
     const el = document.getElementById(`change-${cid}`);
     if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
     }
   };
 
@@ -159,7 +161,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
           <div className="flex items-center gap-3">
             <Link
               href="/app/compare"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-muted)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="flex h-8 w-8 items-center justify-center rounded-xs border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-muted)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
               aria-label="Back to comparisons list"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -182,7 +184,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
             <button
               onClick={handleExplainClick}
               disabled={summaryMutation.isPending}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-fg)] shadow-sm hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className={tactileButtonClasses("primary", "sm")}
             >
               {summaryMutation.isPending ? (
                 <>
@@ -203,7 +205,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 space-y-6">
         {/* Warning Banners */}
         {result.too_different && (
-          <div className="rounded-xl border border-amber-300 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 p-4 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3">
+          <div className="rounded-xs border border-amber-300 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 p-4 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3">
             <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
             <div>
               <div className="font-semibold text-sm">Caution: High Structural Divergence</div>
@@ -215,7 +217,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
         )}
 
         {isNoDifferences && (
-          <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 p-5 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-3">
+          <div className="rounded-xs border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 p-5 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-3">
             <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 mt-0.5" />
             <div>
               <div className="font-semibold text-sm">No differences found</div>
@@ -227,52 +229,52 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
         )}
 
         {/* Metrics Grid */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 text-center shadow-sm">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xs border border-[var(--border-subtle)] bg-[var(--border-subtle)] sm:grid-cols-3 lg:grid-cols-6">
+          <div className="bg-[var(--bg-card)] p-3.5">
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-[1.2px] text-[var(--text-muted)]">
               Material Changes
             </div>
-            <div className="mt-1 text-2xl font-bold text-[var(--accent)] tabular-nums">
+            <div className="mt-1.5 font-mono text-2xl font-medium text-[var(--accent)] tabular-nums">
               {counts.material_changes}
             </div>
           </div>
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 text-center shadow-sm">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="bg-[var(--bg-card)] p-3.5">
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-[1.2px] text-[var(--text-muted)]">
               Modified Clauses
             </div>
-            <div className="mt-1 text-2xl font-bold text-[var(--text-primary)] tabular-nums">
+            <div className="mt-1.5 font-mono text-2xl font-medium text-[var(--text-primary)] tabular-nums">
               {counts.modified}
             </div>
           </div>
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 text-center shadow-sm">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="bg-[var(--bg-card)] p-3.5">
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-[1.2px] text-[var(--text-muted)]">
               Added Clauses
             </div>
-            <div className="mt-1 text-2xl font-bold text-emerald-600 tabular-nums">
+            <div className="mt-1.5 font-mono text-2xl font-medium text-emerald-700 dark:text-emerald-400 tabular-nums">
               {counts.added}
             </div>
           </div>
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 text-center shadow-sm">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="bg-[var(--bg-card)] p-3.5">
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-[1.2px] text-[var(--text-muted)]">
               Removed Clauses
             </div>
-            <div className="mt-1 text-2xl font-bold text-red-600 tabular-nums">
+            <div className="mt-1.5 font-mono text-2xl font-medium text-red-700 dark:text-red-400 tabular-nums">
               {counts.removed}
             </div>
           </div>
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 text-center shadow-sm">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="bg-[var(--bg-card)] p-3.5">
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-[1.2px] text-[var(--text-muted)]">
               Moved / Renumbered
             </div>
-            <div className="mt-1 text-2xl font-bold text-blue-600 tabular-nums">
+            <div className="mt-1.5 font-mono text-2xl font-medium text-[var(--accent)] tabular-nums">
               {counts.moved}
             </div>
           </div>
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 text-center shadow-sm">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="bg-[var(--bg-card)] p-3.5">
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-[1.2px] text-[var(--text-muted)]">
               Unchanged
             </div>
-            <div className="mt-1 text-2xl font-bold text-[var(--text-muted)] tabular-nums">
+            <div className="mt-1.5 font-mono text-2xl font-medium text-[var(--text-muted)] tabular-nums">
               {counts.unchanged}
             </div>
           </div>
@@ -282,7 +284,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
         {summaryMutation.isPending && (
           <div
             data-testid="summary-loading-card"
-            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm space-y-2 animate-pulse"
+            className="rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-2 animate-pulse"
           >
             <div className="flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin text-[var(--accent)]" />
@@ -300,7 +302,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
         {summaryMutation.isError && (
           <div
             data-testid="summary-error-card"
-            className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 p-4 text-xs flex items-start justify-between gap-3 shadow-sm"
+            className="rounded-xs border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 p-4 text-xs flex items-start justify-between gap-3"
           >
             <div className="flex items-start gap-2.5 text-red-800 dark:text-red-300">
               <AlertCircle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
@@ -315,7 +317,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
             <button
               type="button"
               onClick={handleExplainClick}
-              className="inline-flex items-center gap-1.5 shrink-0 rounded-lg bg-red-100 dark:bg-red-900/60 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500"
+              className="inline-flex items-center gap-1.5 shrink-0 rounded-xs bg-red-100 dark:bg-red-900/60 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500"
             >
               <RotateCcw className="h-3 w-3" />
               <span>Retry</span>
@@ -327,18 +329,18 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
         {!summaryMutation.isPending && summary && (
           <div
             data-testid="summary-card"
-            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm space-y-3"
+            className="rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-3"
           >
             <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2">
-                <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--accent)]/10 text-[var(--accent)]">
+                <div className="flex h-6 w-6 items-center justify-center rounded-xs bg-[var(--accent)]/10 text-[var(--accent)]">
                   <Sparkles className="h-3.5 w-3.5" />
                 </div>
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
                   AI Summary of Changes
                 </h2>
               </div>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--bg-card-muted)] text-[var(--text-muted)] font-mono">
+              <span className="text-[10px] px-2 py-0.5 rounded-xs bg-[var(--bg-card-muted)] text-[var(--text-muted)] font-mono">
                 provider: {summary.provider}
               </span>
             </div>
@@ -347,7 +349,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
             {summary.error_reason && (
               <div
                 data-testid="summary-error-banner"
-                className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 p-3 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3"
+                className="rounded-xs border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 p-3 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3"
               >
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
@@ -369,7 +371,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
                   onClick={handleExplainClick}
                   disabled={summaryMutation.isPending}
                   aria-label="Retry explaining changes"
-                  className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-fg)] shadow-sm hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50"
+                  className="shrink-0 inline-flex items-center gap-1.5 rounded-xs bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50"
                 >
                   <RotateCcw className="h-3 w-3" />
                   <span>Retry</span>
@@ -379,7 +381,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
 
             {/* Amber unverified note */}
             {!summary.verified && !summary.error_reason && (
-              <div className="rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
+              <div className="rounded-xs border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
                 <div>
                   <span className="font-semibold">Couldn&apos;t verify AI summary; displaying verified change list.</span>
@@ -392,7 +394,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
 
             {/* Note when verified but some unverified sentences were removed */}
             {summary.verified && summary.verification_note && (
-              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] p-2.5 text-xs text-[var(--text-secondary)] flex items-center gap-2">
+              <div className="rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] p-2.5 text-xs text-[var(--text-secondary)] flex items-center gap-2">
                 <Info className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                 <span>{summary.verification_note}</span>
               </div>
@@ -417,7 +419,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
                               type="button"
                               onClick={() => scrollToChange(cid)}
                               aria-label={`Jump to change ${cid}`}
-                              className="inline-flex items-center mx-1 px-1.5 py-0.5 rounded bg-[var(--accent)]/10 text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] font-mono text-[11px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                              className="inline-flex items-center mx-1 px-1.5 py-0.5 rounded-xs bg-[var(--accent)]/10 text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] font-mono text-[11px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                               title={`Jump to change ${cid}`}
                             >
                               [{cid}]
@@ -441,7 +443,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
         {/* Filter Controls */}
         <div className="flex items-center justify-between pt-2">
           <div className="flex items-center gap-2">
-            <h2 className="text-base font-bold text-[var(--text-primary)]">
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
               Clause Differences
             </h2>
             <span className="text-xs text-[var(--text-muted)]">
@@ -454,7 +456,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
               type="checkbox"
               checked={materialOnly}
               onChange={(e) => setMaterialOnly(e.target.checked)}
-              className="h-4 w-4 rounded border-[var(--border-subtle)] text-[var(--accent)] focus:ring-[var(--accent)]"
+              className="h-4 w-4 rounded-xs border-[var(--border-subtle)] text-[var(--accent)] focus:ring-[var(--accent)]"
             />
             <span>Material only</span>
           </label>
@@ -470,14 +472,14 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
             return (
               <div
                 key={pIdx}
-                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] overflow-hidden shadow-sm"
+                className="rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] overflow-hidden"
               >
                 {/* Clause Header Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-card-muted)]/50 px-4 py-2.5 text-xs">
                   <div className="flex items-center gap-2 flex-wrap">
                     {/* Status Badge */}
                     <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+                      className={`inline-flex items-center rounded-xs border border-transparent px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider ${
                         pair.status === "added"
                           ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                           : pair.status === "removed"
@@ -491,19 +493,19 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
                     </span>
 
                     {pair.moved && (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 text-[10px] font-medium">
+                      <span className="inline-flex items-center rounded-xs border border-[var(--accent)]/30 bg-[var(--accent-subtle)] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)]">
                         Moved / Renumbered
                       </span>
                     )}
 
                     {pair.retitled && (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 text-[10px] font-medium">
+                      <span className="inline-flex items-center rounded-xs border border-dashed border-[var(--border-hover)] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
                         Retitled
                       </span>
                     )}
 
                     {pair.rewritten && (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 text-[10px] font-medium">
+                      <span className="inline-flex items-center rounded-xs border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300">
                         Rewritten
                       </span>
                     )}
@@ -518,23 +520,27 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
                   <div className="flex items-center gap-3 text-[11px]">
                     {cidA && (
                       <Link
-                        href={`/app/documents/${comp.doc_a_id}#clause-${cidA}`}
+                        href={`/app/documents/${comp.doc_a_id}`}
                         target="_blank"
-                        className="inline-flex items-center gap-1 text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors"
+                        rel="noopener"
+                        className="inline-flex items-center gap-1 rounded-xs font-mono text-[var(--text-muted)] transition-colors hover:text-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                       >
-                        <span>Clause {cidA} (v1)</span>
-                        <ExternalLink className="h-3 w-3" />
+                        <span>A § {cidA}</span>
+                        <ExternalLink className="size-3" aria-hidden="true" />
+                        <span className="sr-only"> (opens version A report in a new tab)</span>
                       </Link>
                     )}
                     {cidA && cidB && <span className="text-[var(--text-muted)]">→</span>}
                     {cidB && (
                       <Link
-                        href={`/app/documents/${comp.doc_b_id}#clause-${cidB}`}
+                        href={`/app/documents/${comp.doc_b_id}`}
                         target="_blank"
-                        className="inline-flex items-center gap-1 text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors"
+                        rel="noopener"
+                        className="inline-flex items-center gap-1 rounded-xs font-mono text-[var(--text-muted)] transition-colors hover:text-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                       >
-                        <span>Clause {cidB} (v2)</span>
-                        <ExternalLink className="h-3 w-3" />
+                        <span>B § {cidB}</span>
+                        <ExternalLink className="size-3" aria-hidden="true" />
+                        <span className="sr-only"> (opens version B report in a new tab)</span>
                       </Link>
                     )}
                   </div>
@@ -542,7 +548,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
 
                 {/* Module 5 Type change indicator if available */}
                 {(pair.type_a || pair.type_b) && pair.type_a !== pair.type_b && (
-                  <div className="px-4 py-1.5 bg-blue-50/50 dark:bg-blue-950/20 text-[11px] text-blue-700 dark:text-blue-300 border-b border-[var(--border-subtle)] flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--accent-subtle)] px-4 py-1.5 text-[11px] text-[var(--text-primary)]">
                     <Info className="h-3.5 w-3.5 shrink-0" />
                     <span>Clause Type Classification:</span>
                     <span className="font-semibold">{pair.type_a || "None"}</span>
@@ -560,7 +566,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
                           return (
                             <span
                               key={sIdx}
-                              className="inline-flex items-baseline bg-red-100 text-red-900 dark:bg-red-950/60 dark:text-red-200 line-through rounded px-1 py-0.5"
+                              className="inline-flex items-baseline bg-red-100 text-red-900 dark:bg-red-950/60 dark:text-red-200 line-through rounded-xs px-1 py-0.5"
                               title="Deleted in Version B"
                             >
                               <span className="select-none font-bold mr-0.5 text-red-600 dark:text-red-400">[-]</span>
@@ -572,7 +578,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
                           return (
                             <span
                               key={sIdx}
-                              className="inline-flex items-baseline bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200 underline decoration-emerald-500 rounded px-1 py-0.5 font-medium"
+                              className="inline-flex items-baseline bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200 underline decoration-emerald-500 rounded-xs px-1 py-0.5 font-medium"
                               title="Added in Version B"
                             >
                               <span className="select-none font-bold mr-0.5 text-emerald-600 dark:text-emerald-400">[+]</span>
@@ -604,9 +610,9 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
                           <div
                             key={cid}
                             id={`change-${cid}`}
-                            className={`rounded-lg border p-2.5 text-xs transition-colors ${
+                            className={`rounded-xs border p-2.5 text-xs transition-colors ${
                               isHighlighted
-                                ? "border-[var(--accent)] bg-[var(--accent)]/5 shadow-sm ring-1 ring-[var(--accent)]"
+                                ? "border-[var(--accent)] bg-[var(--accent)]/5 ring-1 ring-[var(--accent)]"
                                 : "border-[var(--border-subtle)] bg-[var(--bg-card)]"
                             }`}
                           >
@@ -614,7 +620,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
                               <span className="font-mono font-bold text-[var(--accent)] text-[11px]">
                                 [{ch.id}]
                               </span>
-                              <span className="rounded bg-stone-100 dark:bg-stone-800 px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)] capitalize">
+                              <span className="rounded-xs bg-stone-100 dark:bg-stone-800 px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)] capitalize">
                                 {ch.kind.replace(/_/g, " ")}
                               </span>
                             </div>
@@ -643,7 +649,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
         </div>
 
         {/* Findings Delta Section */}
-        <div className="mt-8 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm space-y-4">
+        <div className="mt-8 rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
             <div>
               <div className="flex items-center gap-2">
@@ -658,13 +664,14 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
             </div>
 
             {/* Segmented Filter */}
-            <div className="inline-flex rounded-lg border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-card-muted)] text-xs">
+            <div className="inline-flex rounded-xs border border-[var(--border-subtle)] p-0.5 bg-[var(--bg-card-muted)] text-xs">
               <button
                 type="button"
+                aria-pressed={findingsTab === "new"}
                 onClick={() => setFindingsTab("new")}
-                className={`rounded-md px-3 py-1 font-medium transition-colors ${
+                className={`rounded-xs px-3 py-1 font-medium transition-colors ${
                   findingsTab === "new"
-                    ? "bg-[var(--bg-card)] text-red-600 shadow-sm"
+                    ? "bg-[var(--bg-card)] text-red-600"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -672,10 +679,11 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
               </button>
               <button
                 type="button"
+                aria-pressed={findingsTab === "resolved"}
                 onClick={() => setFindingsTab("resolved")}
-                className={`rounded-md px-3 py-1 font-medium transition-colors ${
+                className={`rounded-xs px-3 py-1 font-medium transition-colors ${
                   findingsTab === "resolved"
-                    ? "bg-[var(--bg-card)] text-emerald-600 shadow-sm"
+                    ? "bg-[var(--bg-card)] text-emerald-600"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -683,10 +691,11 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
               </button>
               <button
                 type="button"
+                aria-pressed={findingsTab === "unchanged"}
                 onClick={() => setFindingsTab("unchanged")}
-                className={`rounded-md px-3 py-1 font-medium transition-colors ${
+                className={`rounded-xs px-3 py-1 font-medium transition-colors ${
                   findingsTab === "unchanged"
-                    ? "bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm"
+                    ? "bg-[var(--bg-card)] text-[var(--text-primary)]"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -705,7 +714,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
               findingsDelta[findingsTab].map((f, idx) => (
                 <div
                   key={idx}
-                  className="rounded-lg border border-[var(--border-subtle)] p-3 text-xs space-y-1.5 hover:border-[var(--border-hover)] transition-colors"
+                  className="rounded-xs border border-[var(--border-subtle)] p-3 text-xs space-y-1.5 hover:border-[var(--border-hover)] transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -714,7 +723,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
                         {f.title || f.type.replace(/_/g, " ")}
                       </span>
                       {f.clause_ref && (
-                        <span className="rounded bg-[var(--bg-card-muted)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--text-muted)]">
+                        <span className="rounded-xs bg-[var(--bg-card-muted)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--text-muted)]">
                           Clause {f.clause_ref}
                         </span>
                       )}
@@ -731,13 +740,13 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
       {/* AI Consent Dialog */}
       <Dialog.Root open={showConsentModal} onOpenChange={setShowConsentModal}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200" />
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-stone-950/40 backdrop-blur-sm animate-in fade-in duration-200" />
           <Dialog.Content
             aria-describedby="ai-consent-description"
-            className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-xl animate-in zoom-in-95 duration-200 focus:outline-none"
+            className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 animate-in zoom-in-95 duration-200 focus:outline-none"
           >
             <div className="flex items-center gap-2 pb-3 border-b border-[var(--border-subtle)]">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)]/10 text-[var(--accent)]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xs bg-[var(--accent)]/10 text-[var(--accent)]">
                 <Sparkles className="h-4 w-4" />
               </div>
               <Dialog.Title className="text-base font-semibold text-[var(--text-primary)]">
@@ -749,7 +758,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
               <p>
                 To generate a plain-English explanation of changes, material change excerpts (numbers, dates, clauses) are sent to the configured AI provider.
               </p>
-              <p className="rounded-lg bg-[var(--bg-card-muted)] p-3 border border-[var(--border-subtle)] text-[11px]">
+              <p className="rounded-xs bg-[var(--bg-card-muted)] p-3 border border-[var(--border-subtle)] text-[11px]">
                 <strong>Privacy Guarantee:</strong> Full contract documents are never sent. No user contract text is used for model training.
               </p>
             </div>
@@ -758,7 +767,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
               <Dialog.Close asChild>
                 <button
                   type="button"
-                  className="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)]"
+                  className="rounded-xs border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)]"
                 >
                   Decline
                 </button>
@@ -766,7 +775,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
               <button
                 type="button"
                 onClick={handleAcceptConsent}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                className="inline-flex items-center gap-1.5 rounded-xs bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
               >
                 <Check className="h-3.5 w-3.5" />
                 <span>Agree &amp; Summarise</span>

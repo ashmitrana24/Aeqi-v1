@@ -8,6 +8,11 @@ import * as Dialog from "@radix-ui/react-dialog";
 
 import { api, type DocumentListItem } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
+import { Kicker, tactileButtonClasses } from "@/components/ui";
+
+const SELECT =
+  "h-10 w-full cursor-pointer rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-primary)] " +
+  "focus:border-[var(--accent)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]";
 
 interface ComparePickerDialogProps {
   open: boolean;
@@ -69,63 +74,69 @@ export function ComparePickerDialog({
     compareMutation.mutate();
   };
 
+  const otherDocs = completedDocs.filter((d) => d.id !== docAId);
+  const noOtherVersion = !isLoadingDocs && Boolean(docAId) && otherDocs.length === 0;
+
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-stone-950/40 backdrop-blur-sm" />
         <Dialog.Content
           aria-describedby="compare-dialog-description"
-          className="fixed left-1/2 top-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-xl animate-in zoom-in-95 duration-200 focus:outline-none"
+          className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-[0_16px_48px_rgba(12,10,9,0.18)] focus:outline-none"
         >
-          <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)]/10 text-[var(--accent)]">
-                <GitCompare className="h-4 w-4" />
-              </div>
-              <Dialog.Title className="text-base font-semibold text-[var(--text-primary)]">
+          <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-6 py-4">
+            <div>
+              <Kicker>Compare</Kicker>
+              <Dialog.Title className="mt-1 text-base font-semibold text-[var(--text-primary)]">
                 Compare Document Versions
               </Dialog.Title>
             </div>
             <Dialog.Close asChild>
               <button
+                type="button"
                 aria-label="Close dialog"
-                className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--bg-card-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                className="cursor-pointer rounded-xs p-1 text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
               >
-                <X className="h-4 w-4" />
+                <X className="size-4" aria-hidden="true" />
               </button>
             </Dialog.Close>
           </div>
 
-          <p id="compare-dialog-description" className="mt-3 text-xs text-[var(--text-secondary)]">
-            Select two processed contracts to identify modifications, clause renumbering, and material differences.
-          </p>
+          <div className="space-y-5 px-6 py-5">
+            <p id="compare-dialog-description" className="text-sm leading-relaxed text-[var(--text-secondary)]">
+              Pick two processed versions. Aeqi aligns clauses through renumbering and moves, then lists material changes.
+            </p>
 
-          {errorMsg && (
-            <div className="mt-4 rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 p-3 text-xs text-red-700 dark:text-red-400 flex items-start gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
+            {errorMsg && (
+              <div role="alert" className="flex items-start gap-2 rounded-xs border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300">
+                <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
 
-          <div className="mt-5 space-y-4">
-            {/* Version A Selector */}
             <div>
-              <label htmlFor="select-version-a" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
-                Version A (Baseline / Older Version)
+              <label
+                htmlFor="select-version-a"
+                id="label-version-a"
+                className="mb-1.5 flex items-center gap-2 font-mono text-[10.5px] font-semibold uppercase tracking-[1.2px] text-[var(--text-muted)]"
+              >
+                <span className="text-[var(--text-primary)]">A</span> Older version
               </label>
               {currentDocId && currentDocName ? (
-                <div className="flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] px-3 py-2 text-xs font-medium text-[var(--text-primary)]">
-                  <FileText className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
+                <div
+                  id="select-version-a"
+                  role="textbox"
+                  aria-readonly="true"
+                  aria-labelledby="label-version-a"
+                  className="flex h-10 items-center gap-2 rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] px-3 text-sm font-medium text-[var(--text-primary)]"
+                >
+                  <FileText className="size-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
                   <span className="truncate">{currentDocName}</span>
                 </div>
               ) : (
-                <select
-                  id="select-version-a"
-                  value={docAId}
-                  onChange={(e) => setDocAId(e.target.value)}
-                  className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-xs text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                >
-                  <option value="">Select Version A...</option>
+                <select id="select-version-a" value={docAId} onChange={(e) => setDocAId(e.target.value)} className={SELECT}>
+                  <option value="">Select version A…</option>
                   {completedDocs.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.filename} ({formatDate(d.uploaded_at)})
@@ -135,62 +146,53 @@ export function ComparePickerDialog({
               )}
             </div>
 
-            {/* Version B Selector */}
             <div>
-              <label htmlFor="select-version-b" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
-                Version B (Modified / Newer Version)
+              <label
+                htmlFor="select-version-b"
+                className="mb-1.5 flex items-center gap-2 font-mono text-[10.5px] font-semibold uppercase tracking-[1.2px] text-[var(--text-muted)]"
+              >
+                <span className="text-[var(--accent)]">B</span> Newer version
               </label>
               {isLoadingDocs ? (
-                <div className="flex items-center gap-2 py-2 text-xs text-[var(--text-muted)]">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />
-                  <span>Loading available completed documents...</span>
-                </div>
+                <p className="flex h-10 items-center gap-2 text-sm text-[var(--text-muted)]" role="status">
+                  <Loader2 className="size-3.5 animate-spin text-[var(--accent)]" aria-hidden="true" />
+                  Loading processed documents…
+                </p>
+              ) : noOtherVersion ? (
+                <p className="rounded-xs border border-dashed border-[var(--border-hover)] px-3 py-2.5 text-sm text-[var(--text-secondary)]">
+                  No other processed document yet. Upload the other version first, then compare.
+                </p>
               ) : (
-                <select
-                  id="select-version-b"
-                  value={docBId}
-                  onChange={(e) => setDocBId(e.target.value)}
-                  className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-xs text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                >
-                  <option value="">Select Version B...</option>
-                  {completedDocs
-                    .filter((d) => d.id !== docAId)
-                    .map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.filename} ({formatDate(d.uploaded_at)})
-                      </option>
-                    ))}
+                <select id="select-version-b" value={docBId} onChange={(e) => setDocBId(e.target.value)} className={SELECT}>
+                  <option value="">Select version B…</option>
+                  {otherDocs.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.filename} ({formatDate(d.uploaded_at)})
+                    </option>
+                  ))}
                 </select>
               )}
             </div>
           </div>
 
-          <div className="mt-6 flex items-center justify-end gap-3 pt-4 border-t border-[var(--border-subtle)]">
+          <div className="flex items-center justify-end gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-card-muted)] px-6 py-3">
             <Dialog.Close asChild>
-              <button
-                type="button"
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-              >
+              <button type="button" className={tactileButtonClasses("secondary", "sm")}>
                 Cancel
               </button>
             </Dialog.Close>
             <button
               type="button"
               onClick={handleStartCompare}
-              disabled={!docAId || !docBId || compareMutation.isPending}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50 disabled:pointer-events-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              disabled={!docAId || !docBId || docAId === docBId || compareMutation.isPending}
+              className={tactileButtonClasses("primary", "sm")}
             >
               {compareMutation.isPending ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>Comparing...</span>
-                </>
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
               ) : (
-                <>
-                  <GitCompare className="h-3.5 w-3.5" />
-                  <span>Compare Versions</span>
-                </>
+                <GitCompare className="size-3.5" aria-hidden="true" />
               )}
+              {compareMutation.isPending ? "Comparing…" : "Compare Versions"}
             </button>
           </div>
         </Dialog.Content>
