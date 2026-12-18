@@ -99,7 +99,9 @@ _SCHEDULE_RE = re.compile(
 )
 
 # Table of Contents lines with dot leaders: "24. ACKNOWLEDGMENTS..............70"
-_TOC_LINE_RE = re.compile(r"\.{3,}\s*\d+\s*$")
+# Dot leaders, with or without the page number on the same line (PDF extraction often
+# moves it to its own line): "Term ....... 4", "Term ..........", "Term . . . . ."
+_TOC_LINE_RE = re.compile(r"(?:\.{3,}\s*\d+|\.{5,}|(?:\.\s){4,}\.?|\u2026{2,}\s*\d*)\s*$")
 
 # Lettered sub-items: "(a)" "(i)" "(ii)" "(1)" at line start
 _LETTER_ITEM_RE = re.compile(r"^\([a-z]{1,4}\)\s", re.IGNORECASE)
@@ -468,6 +470,27 @@ def _split_embedded_headings(text: str) -> list[str]:
     return [ln for ln in t.split("\n") if ln.strip()]
 
 
+def _drop_toc_entries(drafts: list[_ClauseDraft], preamble_lines: list[str]) -> list[_ClauseDraft]:
+    """Drop table-of-contents entries: empty clauses whose id reappears later with a body.
+
+    Entries before the first real clause are kept as preamble text. A parent
+    heading followed by its own sub-clauses is not affected: its id does not
+    reappear.
+    """
+    with_body: dict[str, int] = {}
+    for idx, d in enumerate(drafts):
+        if any(ln.strip() for ln in d.lines):
+            with_body[d.clause_id] = idx
+    kept: list[_ClauseDraft] = []
+    for idx, d in enumerate(drafts):
+        is_toc = not any(ln.strip() for ln in d.lines) and with_body.get(d.clause_id, -1) > idx
+        if not is_toc:
+            kept.append(d)
+        elif not kept:
+            preamble_lines.append(f"{d.clause_id} {d.heading}".strip())
+    return kept
+
+
 # ---------------------------------------------------------------------------
 # Main segmentation function
 # ---------------------------------------------------------------------------
@@ -818,6 +841,8 @@ def segment_clauses(
             preamble_lines.append(f"{pid}.")
     if current is not None:
         drafts.append(current)
+
+    drafts = _drop_toc_entries(drafts, preamble_lines)
 
     # ---------------------------------------------------------------------------
     # Check: if fewer than 2 clause headings, return unsegmented
