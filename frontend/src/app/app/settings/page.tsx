@@ -17,6 +17,33 @@ import {
 import * as Dialog from "@radix-ui/react-dialog";
 import { api, ApiError } from "@/lib/api";
 import { getPasswordReasonMessage, formatDate } from "@/lib/utils";
+import { Frame, Kicker, TactileButton, tactileButtonClasses } from "@/components/ui";
+
+const INPUT =
+  "h-10 w-full rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-primary)] " +
+  "focus:border-[var(--accent)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]";
+const LABEL = "mb-1.5 block font-mono text-[10.5px] font-semibold uppercase tracking-[1.2px] text-[var(--text-muted)]";
+const DIALOG =
+  "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xs border bg-[var(--bg-card)] " +
+  "text-[var(--text-primary)] shadow-[0_16px_48px_rgba(12,10,9,0.18)] focus:outline-none";
+
+function Notice({ tone, children }: { tone: "success" | "error"; children: React.ReactNode }) {
+  const success = tone === "success";
+  const Icon = success ? CheckCircle2 : AlertTriangle;
+  return (
+    <div
+      role={success ? "status" : "alert"}
+      className={
+        success
+          ? "flex items-center gap-2 rounded-xs border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+          : "flex items-center gap-2 rounded-xs border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300"
+      }
+    >
+      <Icon className="size-4 shrink-0" aria-hidden="true" />
+      <span>{children}</span>
+    </div>
+  );
+}
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -104,6 +131,7 @@ export default function SettingsPage() {
     try {
       await api.deleteAllDocuments();
       queryClient.invalidateQueries({ queryKey: ["documents"] });
+      queryClient.invalidateQueries({ queryKey: ["comparisons"] });
       setDeleteDocsSuccess("All your contracts and analysis findings have been permanently deleted.");
       setIsDeleteDocsOpen(false);
     } catch (err: unknown) {
@@ -114,7 +142,8 @@ export default function SettingsPage() {
     }
   };
 
-  const handleDeleteAccount = async () => {
+  const handleDeleteAccount = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!deleteAccountPassword) {
       setDeleteAccountError("Please enter your account password to confirm deletion.");
       return;
@@ -141,108 +170,84 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-10 font-sans">
+    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
       <Link
         href="/app"
-        className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] mb-6 transition-colors"
+        className="mb-6 inline-flex items-center gap-1.5 rounded-xs text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
       >
-        <ArrowLeft className="size-3.5" />
-        <span>Return to Workbench</span>
+        <ArrowLeft className="size-3.5" aria-hidden="true" />
+        Return to Workbench
       </Link>
 
       <div className="mb-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-          Account Settings
-        </h1>
-        <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">
-          Manage your credentials, security preferences, and contract data retention.
-        </p>
+        <Kicker>Settings</Kicker>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">Account Settings</h1>
+        <p className="mt-2 text-sm text-[var(--text-secondary)]">Your profile, password and stored contract data.</p>
       </div>
 
-      <div className="space-y-8">
-        {/* Profile Card */}
-        <section aria-labelledby="profile-heading" className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs">
-          <h2 id="profile-heading" className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2 mb-4">
-            <User className="size-4 text-[var(--accent)]" />
-            <span>Profile Information</span>
-          </h2>
-
+      <div className="space-y-6">
+        <Frame
+          aria-labelledby="profile-heading"
+          kicker={
+            <span id="profile-heading" className="inline-flex items-center gap-1.5">
+              <User className="size-3.5" aria-hidden="true" />
+              Profile Information
+            </span>
+          }
+        >
           {isUserLoading ? (
-            <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] py-4">
-              <Loader2 className="size-4 animate-spin text-[var(--accent)]" />
-              <span>Loading user profile...</span>
-            </div>
+            <p className="flex items-center gap-2 text-sm text-[var(--text-muted)]" role="status">
+              <Loader2 className="size-4 animate-spin text-[var(--accent)]" aria-hidden="true" />
+              Loading profile…
+            </p>
           ) : user ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <dl className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div>
-                <span className="text-[var(--text-muted)] block mb-0.5">Full name</span>
-                <span className="font-medium text-[var(--text-primary)] text-sm">
-                  {user.full_name || "—"}
-                </span>
+                <dt className={LABEL}>Full name</dt>
+                <dd className="text-sm font-medium text-[var(--text-primary)]">{user.full_name || "—"}</dd>
               </div>
               <div>
-                <span className="text-[var(--text-muted)] block mb-0.5">Email address</span>
-                <span className="font-medium text-[var(--text-primary)] text-sm">
-                  {user.email}
-                </span>
+                <dt className={LABEL}>Email address</dt>
+                <dd className="break-all text-sm font-medium text-[var(--text-primary)]">{user.email}</dd>
               </div>
               <div>
-                <span className="text-[var(--text-muted)] block mb-0.5">Verification status</span>
-                <span className="font-medium">
+                <dt className={LABEL}>Verification status</dt>
+                <dd>
                   {user.email_verified ? (
-                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                    <span className="inline-flex items-center gap-1 rounded-xs border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[10.5px] uppercase tracking-wider text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                      <CheckCircle2 className="size-3" aria-hidden="true" />
                       Verified
                     </span>
                   ) : (
-                    <span className="text-amber-600 dark:text-amber-400 font-semibold">
+                    <span className="inline-flex items-center gap-1 rounded-xs border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[10.5px] uppercase tracking-wider text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300">
+                      <AlertTriangle className="size-3" aria-hidden="true" />
                       Unverified
                     </span>
                   )}
-                </span>
+                </dd>
               </div>
               <div>
-                <span className="text-[var(--text-muted)] block mb-0.5">Member since</span>
-                <span className="font-medium text-[var(--text-secondary)]">
-                  {formatDate(user.created_at)}
-                </span>
+                <dt className={LABEL}>Member since</dt>
+                <dd className="font-mono text-sm tabular-nums text-[var(--text-secondary)]">{formatDate(user.created_at)}</dd>
               </div>
-            </div>
+            </dl>
           ) : null}
-        </section>
+        </Frame>
 
-        {/* Change Password Card */}
-        <section aria-labelledby="password-heading" className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs">
-          <h2 id="password-heading" className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2 mb-4">
-            <KeyRound className="size-4 text-[var(--accent)]" />
-            <span>Change Password</span>
-          </h2>
-
-          {passwordSuccess && (
-            <div
-              role="status"
-              className="mb-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300"
-            >
-              <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
-              <span>{passwordSuccess}</span>
-            </div>
-          )}
-
-          {passwordError && (
-            <div
-              role="alert"
-              className="mb-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
-            >
-              <AlertTriangle className="size-4 shrink-0 text-red-600" />
-              <span>{passwordError}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleChangePassword} className="space-y-4 max-w-md">
+        <Frame
+          aria-labelledby="password-heading"
+          kicker={
+            <span id="password-heading" className="inline-flex items-center gap-1.5">
+              <KeyRound className="size-3.5" aria-hidden="true" />
+              Change Password
+            </span>
+          }
+        >
+          <form onSubmit={handleChangePassword} className="max-w-md space-y-4">
+            {passwordSuccess && <Notice tone="success">{passwordSuccess}</Notice>}
+            {passwordError && <Notice tone="error">{passwordError}</Notice>}
             <div>
-              <label
-                htmlFor="currentPassword"
-                className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
-              >
+              <label htmlFor="currentPassword" className={LABEL}>
                 Current password
               </label>
               <input
@@ -252,36 +257,30 @@ export default function SettingsPage() {
                 autoComplete="current-password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className="h-10 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] px-3 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                className={INPUT}
               />
             </div>
-
             <div>
-              <label
-                htmlFor="newPassword"
-                className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
-              >
+              <label htmlFor="newPassword" className={LABEL}>
                 New password (12+ characters)
               </label>
               <input
                 id="newPassword"
                 type="password"
                 required
+                minLength={12}
                 autoComplete="new-password"
+                aria-describedby="newPasswordHint"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="h-10 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] px-3 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                className={INPUT}
               />
-              <p className="mt-1 text-[11px] text-[var(--text-muted)] font-mono">
+              <p id="newPasswordHint" className="mt-1.5 text-xs text-[var(--text-muted)]">
                 Must not match common passwords or contain your name/email.
               </p>
             </div>
-
             <div>
-              <label
-                htmlFor="confirmNewPassword"
-                className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
-              >
+              <label htmlFor="confirmNewPassword" className={LABEL}>
                 Confirm new password
               </label>
               <input
@@ -291,79 +290,69 @@ export default function SettingsPage() {
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="h-10 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] px-3 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                className={INPUT}
               />
             </div>
-
-            <button
-              type="submit"
-              disabled={isChangingPassword}
-              className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] shadow-xs hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer"
-            >
-              {isChangingPassword && <Loader2 className="size-3.5 animate-spin" />}
-              <span>{isChangingPassword ? "Updating..." : "Update Password"}</span>
-            </button>
+            <TactileButton type="submit" size="sm" disabled={isChangingPassword}>
+              {isChangingPassword && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
+              {isChangingPassword ? "Updating…" : "Update Password"}
+            </TactileButton>
           </form>
-        </section>
+        </Frame>
 
-        {/* Data & Privacy: Delete All Contracts */}
-        <section aria-labelledby="data-heading" className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs">
-          <h2 id="data-heading" className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2 mb-2">
-            <Trash2 className="size-4 text-amber-600" />
-            <span>Purge Document Storage</span>
-          </h2>
-          <p className="text-xs text-[var(--text-secondary)] mb-4 max-w-xl leading-relaxed">
-            Permanently delete all contracts, OCR extractions, and findings uploaded to your account.
-            Files are safely unlinked and shared reference counts are released.
+        <Frame
+          aria-labelledby="data-heading"
+          kicker={
+            <span id="data-heading" className="inline-flex items-center gap-1.5">
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              Stored documents
+            </span>
+          }
+        >
+          <p className="mb-4 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
+            Permanently delete every contract you uploaded, with its clauses, findings, comparisons and risk
+            summaries. Your account stays open.
           </p>
-
           {deleteDocsSuccess && (
-            <div
-              role="status"
-              className="mb-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300"
-            >
-              <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
-              <span>{deleteDocsSuccess}</span>
+            <div className="mb-4">
+              <Notice tone="success">{deleteDocsSuccess}</Notice>
             </div>
           )}
 
-          {deleteDocsError && (
-            <div
-              role="alert"
-              className="mb-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
-            >
-              <AlertTriangle className="size-4 shrink-0 text-red-600" />
-              <span>{deleteDocsError}</span>
-            </div>
-          )}
-
-          <Dialog.Root open={isDeleteDocsOpen} onOpenChange={setIsDeleteDocsOpen}>
+          <Dialog.Root
+            open={isDeleteDocsOpen}
+            onOpenChange={(open) => {
+              if (isDeletingDocs) return;
+              setIsDeleteDocsOpen(open);
+              if (open) setDeleteDocsError(null);
+            }}
+          >
             <Dialog.Trigger asChild>
-              <button
-                type="button"
-                className="inline-flex h-9 items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-4 text-xs font-medium text-amber-900 hover:bg-amber-100 transition-colors dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200 cursor-pointer"
-              >
+              <button type="button" className={tactileButtonClasses("secondary", "sm", "text-red-700 dark:text-red-400")}>
                 Delete all my documents
               </button>
             </Dialog.Trigger>
             <Dialog.Portal>
-              <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs" />
-              <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-2xl text-[var(--text-primary)]">
-                <Dialog.Title className="text-base font-semibold text-amber-600 flex items-center gap-2">
-                  <AlertTriangle className="size-5" />
-                  <span>Confirm Bulk Deletion</span>
-                </Dialog.Title>
-                <Dialog.Description className="mt-2 text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-                  Are you sure you want to delete <strong>all uploaded contracts</strong>?
-                  This action cannot be undone. All extracted clauses, findings, and risk analyses will be erased.
-                </Dialog.Description>
-                <div className="mt-6 flex items-center justify-end gap-3">
+              <Dialog.Overlay className="fixed inset-0 z-50 bg-stone-950/40 backdrop-blur-sm" />
+              <Dialog.Content className={`${DIALOG} border-[var(--border-subtle)]`}>
+                <div className="p-6">
+                  <Dialog.Title className="flex items-center gap-2 text-base font-semibold">
+                    <AlertTriangle className="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                    Confirm Bulk Deletion
+                  </Dialog.Title>
+                  <Dialog.Description className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                    Delete <strong className="text-[var(--text-primary)]">all uploaded contracts</strong>? This cannot be
+                    undone. All extracted clauses, findings, comparisons and risk analyses will be erased.
+                  </Dialog.Description>
+                  {deleteDocsError && (
+                    <div className="mt-4">
+                      <Notice tone="error">{deleteDocsError}</Notice>
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center justify-end gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-card-muted)] px-6 py-3">
                   <Dialog.Close asChild>
-                    <button
-                      type="button"
-                      disabled={isDeletingDocs}
-                      className="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)]"
-                    >
+                    <button type="button" disabled={isDeletingDocs} className={tactileButtonClasses("secondary", "sm")}>
                       Cancel
                     </button>
                   </Dialog.Close>
@@ -371,99 +360,107 @@ export default function SettingsPage() {
                     type="button"
                     onClick={handleDeleteAllDocuments}
                     disabled={isDeletingDocs}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-amber-700 transition-colors disabled:opacity-50"
+                    className={tactileButtonClasses("danger", "sm")}
                   >
-                    {isDeletingDocs && <Loader2 className="size-3.5 animate-spin" />}
-                    <span>{isDeletingDocs ? "Deleting..." : "Confirm Delete All"}</span>
+                    {isDeletingDocs && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
+                    {isDeletingDocs ? "Deleting…" : "Confirm Delete All"}
                   </button>
                 </div>
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>
-        </section>
+        </Frame>
 
-        {/* Danger Zone: Delete Account */}
-        <section aria-labelledby="danger-heading" className="rounded-xl border border-red-200 bg-red-50/40 p-5 sm:p-6 dark:border-red-950/60 dark:bg-red-950/20 shadow-xs">
-          <h2 id="danger-heading" className="text-sm font-semibold text-red-700 dark:text-red-400 flex items-center gap-2 mb-2">
-            <ShieldAlert className="size-4" />
-            <span>Danger Zone: Delete Account</span>
-          </h2>
-          <p className="text-xs text-[var(--text-secondary)] mb-4 max-w-xl leading-relaxed">
-            Permanently close your account, invalidate all sessions, cascade delete all documents,
-            and purge all personal data. This cannot be undone.
-          </p>
+        <section
+          aria-labelledby="danger-heading"
+          className="relative rounded-xs border border-red-200 bg-red-50/50 dark:border-red-900/60 dark:bg-red-950/20"
+        >
+          <div className="flex min-h-11 items-center border-b border-red-200 px-6 py-2.5 dark:border-red-900/60">
+            <h2
+              id="danger-heading"
+              className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[1.4px] text-red-800 dark:text-red-400"
+            >
+              <ShieldAlert className="size-3.5" aria-hidden="true" />
+              Danger Zone: Delete Account
+            </h2>
+          </div>
+          <div className="p-6">
+            <p className="mb-4 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
+              Close your account, sign out every session, delete all documents and remove your personal data. This
+              cannot be undone.
+            </p>
 
-          <Dialog.Root open={isDeleteAccountOpen} onOpenChange={setIsDeleteAccountOpen}>
-            <Dialog.Trigger asChild>
-              <button
-                type="button"
-                className="inline-flex h-9 items-center justify-center rounded-md bg-red-600 px-4 text-xs font-medium text-white hover:bg-red-700 transition-colors cursor-pointer"
-              >
-                Delete Account
-              </button>
-            </Dialog.Trigger>
-            <Dialog.Portal>
-              <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs" />
-              <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-red-300 bg-[var(--bg-card)] p-6 shadow-2xl text-[var(--text-primary)]">
-                <Dialog.Title className="text-base font-semibold text-red-600 flex items-center gap-2">
-                  <ShieldAlert className="size-5" />
-                  <span>Permanently Delete Account</span>
-                </Dialog.Title>
-                <Dialog.Description className="mt-2 text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-                  To confirm account deletion, please enter your current account password.
-                  All associated contracts and analytical models will be immediately destroyed.
-                </Dialog.Description>
+            <Dialog.Root
+              open={isDeleteAccountOpen}
+              onOpenChange={(open) => {
+                if (isDeletingAccount) return;
+                setIsDeleteAccountOpen(open);
+                if (!open) {
+                  setDeleteAccountPassword("");
+                  setDeleteAccountError(null);
+                }
+              }}
+            >
+              <Dialog.Trigger asChild>
+                <button type="button" className={tactileButtonClasses("danger", "sm")}>
+                  Delete Account
+                </button>
+              </Dialog.Trigger>
+              <Dialog.Portal>
+                <Dialog.Overlay className="fixed inset-0 z-50 bg-stone-950/50 backdrop-blur-sm" />
+                <Dialog.Content className={`${DIALOG} border-red-300 dark:border-red-900`}>
+                  <form onSubmit={handleDeleteAccount}>
+                    <div className="p-6">
+                      <Dialog.Title className="flex items-center gap-2 text-base font-semibold text-red-700 dark:text-red-400">
+                        <ShieldAlert className="size-4" aria-hidden="true" />
+                        Permanently Delete Account
+                      </Dialog.Title>
+                      <Dialog.Description className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                        Enter your current password to confirm. All of your contracts and analysis will be deleted
+                        immediately.
+                      </Dialog.Description>
 
-                {deleteAccountError && (
-                  <div
-                    role="alert"
-                    className="mt-3 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 p-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
-                  >
-                    <AlertTriangle className="size-4 shrink-0 text-red-600" />
-                    <span>{deleteAccountError}</span>
-                  </div>
-                )}
+                      {deleteAccountError && (
+                        <div className="mt-4">
+                          <Notice tone="error">{deleteAccountError}</Notice>
+                        </div>
+                      )}
 
-                <div className="mt-4">
-                  <label
-                    htmlFor="deleteAccountPassword"
-                    className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
-                  >
-                    Confirm your password
-                  </label>
-                  <input
-                    id="deleteAccountPassword"
-                    type="password"
-                    value={deleteAccountPassword}
-                    onChange={(e) => setDeleteAccountPassword(e.target.value)}
-                    placeholder="••••••••••••"
-                    className="h-10 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] px-3 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-red-500"
-                  />
-                </div>
+                      <div className="mt-4">
+                        <label htmlFor="deleteAccountPassword" className={LABEL}>
+                          Confirm your password
+                        </label>
+                        <input
+                          id="deleteAccountPassword"
+                          type="password"
+                          autoComplete="current-password"
+                          value={deleteAccountPassword}
+                          onChange={(e) => setDeleteAccountPassword(e.target.value)}
+                          className={`${INPUT} focus:border-red-600 focus:ring-red-600`}
+                        />
+                      </div>
+                    </div>
 
-                <div className="mt-6 flex items-center justify-end gap-3">
-                  <Dialog.Close asChild>
-                    <button
-                      type="button"
-                      disabled={isDeletingAccount}
-                      className="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)]"
-                    >
-                      Cancel
-                    </button>
-                  </Dialog.Close>
-                  <button
-                    type="button"
-                    onClick={handleDeleteAccount}
-                    disabled={Boolean(isDeletingAccount || !deleteAccountPassword)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-red-700 transition-colors disabled:opacity-50"
-                  >
-                    {isDeletingAccount && <Loader2 className="size-3.5 animate-spin" />}
-                    <span>{isDeletingAccount ? "Deleting..." : "Permanently Delete"}</span>
-                  </button>
-                </div>
-              </Dialog.Content>
-            </Dialog.Portal>
-          </Dialog.Root>
+                    <div className="flex items-center justify-end gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-card-muted)] px-6 py-3">
+                      <Dialog.Close asChild>
+                        <button type="button" disabled={isDeletingAccount} className={tactileButtonClasses("secondary", "sm")}>
+                          Cancel
+                        </button>
+                      </Dialog.Close>
+                      <button
+                        type="submit"
+                        disabled={Boolean(isDeletingAccount || !deleteAccountPassword)}
+                        className={tactileButtonClasses("danger", "sm")}
+                      >
+                        {isDeletingAccount && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
+                        {isDeletingAccount ? "Deleting…" : "Permanently Delete"}
+                      </button>
+                    </div>
+                  </form>
+                </Dialog.Content>
+              </Dialog.Portal>
+            </Dialog.Root>
+          </div>
         </section>
       </div>
     </div>

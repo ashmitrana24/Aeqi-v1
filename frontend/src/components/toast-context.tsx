@@ -35,35 +35,39 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
+      {/* One polite live region for all toasts; items are not live regions themselves. */}
       <div
-        className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"
+        role="region"
+        aria-label="Notifications"
         aria-live="polite"
+        className="pointer-events-none fixed bottom-4 right-4 z-50 flex max-w-[calc(100%-2rem)] flex-col gap-2"
       >
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            role="status"
-            className="pointer-events-auto flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-3 text-xs text-[var(--text-primary)] shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-150"
+            className="pointer-events-auto flex items-center gap-3 rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] py-2.5 pl-3.5 pr-2 text-sm text-[var(--text-primary)] shadow-[0_8px_24px_rgba(12,10,9,0.14)]"
           >
-            <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span className="font-medium">{toast.message}</span>
+            <CheckCircle2 className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+            <span className="min-w-0 flex-1 font-medium">{toast.message}</span>
             {toast.onUndo && (
               <button
+                type="button"
                 onClick={() => {
                   toast.onUndo?.();
                   dismissToast(toast.id);
                 }}
-                className="ml-2 font-semibold text-[var(--accent)] hover:underline focus:outline-none"
+                className="cursor-pointer rounded-xs px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
               >
                 Undo
               </button>
             )}
             <button
+              type="button"
               onClick={() => dismissToast(toast.id)}
-              className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-0.5"
+              className="cursor-pointer rounded-xs p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
               aria-label="Dismiss notification"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="size-3.5" aria-hidden="true" />
             </button>
           </div>
         ))}
