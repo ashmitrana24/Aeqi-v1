@@ -366,6 +366,15 @@ def summarize(
         counts_by_severity,
         minor_notes_count,
     )
+    if needs_ocr:
+        # Unreadable text means "not analysed", never "no risks found".
+        if scored_findings:
+            headline = f"{headline} The text could not be read (scanned document), so contract terms were not analysed."
+        else:
+            headline = (
+                "This appears to be a scanned document: its text could not be read, so the contract "
+                "terms were not analysed. Upload a text-based PDF or run OCR first for a full review."
+            )
 
     return RiskSummary(
         score=score,

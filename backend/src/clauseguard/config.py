@@ -186,7 +186,7 @@ class Settings(BaseSettings):
     risk_high_threshold: int = Field(default=60, description="Score threshold for high risk band")
     risk_medium_threshold: int = Field(default=8, description="Score threshold for medium risk band")
     risk_tampering_high_escalation: bool = Field(default=True, description="Whether high severity tampering findings escalate to high band")
-    risk_version: str = Field(default="1.0.0", description="Risk summary engine version")
+    risk_version: str = Field(default="1.1.0", description="Risk summary engine version")
 
     # --- Module 6: Ask ClauseGuard & LLM Provider ---
     llm_provider: str = Field(
