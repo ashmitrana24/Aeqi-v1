@@ -1,7 +1,9 @@
 "use client";
 
 import React from "react";
-import { Scale, Clock, RefreshCw, Shield, DollarSign, ExternalLink, Calendar } from "lucide-react";
+import { Scale, Clock, RefreshCw, Shield, DollarSign, ArrowRight, Calendar } from "lucide-react";
+import { Kicker } from "@/components/ui";
+import { cn } from "@/lib/utils";
 import type { DocumentAttributesResponse, ClauseResponse } from "@/lib/api";
 
 interface KeyTermsTabProps {
@@ -28,13 +30,13 @@ export function KeyTermsTab({ attributes, clauses, onSelectPage }: KeyTermsTabPr
   const terms = [
     {
       title: "Governing Law",
-      icon: <Scale className="h-4 w-4 text-[var(--accent)]" />,
+      icon: <Scale className="size-3.5" aria-hidden="true" />,
       value: attributes?.governing_law_jurisdiction || "Not found",
       clause: govLawClause,
     },
     {
       title: "Termination Notice",
-      icon: <Clock className="h-4 w-4 text-[var(--accent)]" />,
+      icon: <Clock className="size-3.5" aria-hidden="true" />,
       value:
         attributes?.termination_notice_days !== null && attributes?.termination_notice_days !== undefined
           ? `${attributes.termination_notice_days} days`
@@ -43,7 +45,7 @@ export function KeyTermsTab({ attributes, clauses, onSelectPage }: KeyTermsTabPr
     },
     {
       title: "Auto-renews",
-      icon: <RefreshCw className="h-4 w-4 text-[var(--accent)]" />,
+      icon: <RefreshCw className="size-3.5" aria-hidden="true" />,
       value:
         attributes?.auto_renews === true
           ? "Yes (Automatic)"
@@ -54,7 +56,7 @@ export function KeyTermsTab({ attributes, clauses, onSelectPage }: KeyTermsTabPr
     },
     {
       title: "Renewal Term",
-      icon: <Calendar className="h-4 w-4 text-[var(--accent)]" />,
+      icon: <Calendar className="size-3.5" aria-hidden="true" />,
       value:
         attributes?.renewal_term_months !== null && attributes?.renewal_term_months !== undefined
           ? `${attributes.renewal_term_months} months`
@@ -63,7 +65,7 @@ export function KeyTermsTab({ attributes, clauses, onSelectPage }: KeyTermsTabPr
     },
     {
       title: "Non-renewal Notice",
-      icon: <Clock className="h-4 w-4 text-[var(--accent)]" />,
+      icon: <Clock className="size-3.5" aria-hidden="true" />,
       value:
         attributes?.non_renewal_notice_days !== null && attributes?.non_renewal_notice_days !== undefined
           ? `${attributes.non_renewal_notice_days} days`
@@ -72,7 +74,7 @@ export function KeyTermsTab({ attributes, clauses, onSelectPage }: KeyTermsTabPr
     },
     {
       title: "Liability Cap",
-      icon: <Shield className="h-4 w-4 text-[var(--accent)]" />,
+      icon: <Shield className="size-3.5" aria-hidden="true" />,
       value: attributes?.liability_cap
         ? typeof attributes.liability_cap === "object"
           ? (attributes.liability_cap as { description?: string; amount?: string }).description ||
@@ -84,7 +86,7 @@ export function KeyTermsTab({ attributes, clauses, onSelectPage }: KeyTermsTabPr
     },
     {
       title: "Non-compete Duration",
-      icon: <Clock className="h-4 w-4 text-[var(--accent)]" />,
+      icon: <Clock className="size-3.5" aria-hidden="true" />,
       value:
         attributes?.non_compete_duration_months !== null &&
         attributes?.non_compete_duration_months !== undefined
@@ -94,7 +96,7 @@ export function KeyTermsTab({ attributes, clauses, onSelectPage }: KeyTermsTabPr
     },
     {
       title: "Payment Terms",
-      icon: <DollarSign className="h-4 w-4 text-[var(--accent)]" />,
+      icon: <DollarSign className="size-3.5" aria-hidden="true" />,
       value:
         attributes?.payment_terms_days !== null && attributes?.payment_terms_days !== undefined
           ? `Net ${attributes.payment_terms_days} days`
@@ -103,62 +105,63 @@ export function KeyTermsTab({ attributes, clauses, onSelectPage }: KeyTermsTabPr
     },
   ];
 
+  const foundCount = terms.filter((t) => t.value !== "Not found").length;
+
   return (
-    <div className="flex-1 overflow-y-auto p-4 space-y-3">
-      <div className="mb-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-          Contractual Terms & Obligations
+    <div className="h-full overflow-y-auto p-4">
+      <div className="mb-4 flex items-end justify-between gap-3">
+        <div>
+          <Kicker>Key terms</Kicker>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">Business and legal terms extracted from the contract.</p>
+        </div>
+        <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+          {foundCount}/{terms.length} found
         </span>
-        <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-          Extracted standard business parameters and legal provisions.
-        </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {terms.map((term, idx) => {
+      <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-xs border border-[var(--border-subtle)] bg-[var(--border-subtle)] sm:grid-cols-2">
+        {terms.map((term) => {
           const isFound = term.value !== "Not found";
-          const page = term.clause?.page_start || 1;
+          const page = term.clause?.page_start ?? null;
 
           return (
-            <div
-              key={idx}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3.5 text-xs transition-colors hover:border-[var(--border-hover)]"
-            >
-              <div className="flex items-center justify-between text-[var(--text-muted)]">
-                <div className="flex items-center gap-1.5">
+            <div key={term.title} className="flex flex-col gap-2 bg-[var(--bg-card)] p-4">
+              <dt className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[1.2px] text-[var(--text-muted)]">
                   {term.icon}
-                  <span className="font-medium text-[var(--text-secondary)]">{term.title}</span>
-                </div>
+                  {term.title}
+                </span>
                 {term.clause && (
-                  <span className="text-[10px] font-mono">
-                    Clause {term.clause.clause_id || term.clause.order_idx + 1}
+                  <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
+                    § {term.clause.clause_id || term.clause.order_idx + 1}
                   </span>
                 )}
-              </div>
-
-              <div className="mt-2 flex items-baseline justify-between">
+              </dt>
+              <dd className="flex items-baseline justify-between gap-2">
                 <span
-                  className={`text-sm font-semibold tracking-tight ${
-                    isFound ? "text-[var(--text-primary)]" : "text-[var(--text-muted)] font-normal italic"
-                  }`}
+                  className={cn(
+                    "text-sm",
+                    isFound ? "font-semibold text-[var(--text-primary)]" : "italic text-[var(--text-muted)]",
+                  )}
                 >
                   {term.value}
                 </span>
-
-                {isFound && term.clause && (
+                {isFound && page && (
                   <button
+                    type="button"
                     onClick={() => onSelectPage(page)}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent)] hover:underline focus-visible:outline focus-visible:outline-1"
+                    aria-label={`Show ${term.title} on page ${page}`}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xs font-mono text-[10.5px] uppercase tracking-wider text-[var(--accent)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                   >
-                    <span>View in contract</span>
-                    <ExternalLink className="h-3 w-3" />
+                    p. {page}
+                    <ArrowRight className="size-3" aria-hidden="true" />
                   </button>
                 )}
-              </div>
+              </dd>
             </div>
           );
         })}
-      </div>
+      </dl>
     </div>
   );
 }

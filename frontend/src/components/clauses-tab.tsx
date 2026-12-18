@@ -1,7 +1,22 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Search, Tag, FileText, Sparkles } from "lucide-react";
+import { Search, FileText, Sparkles } from "lucide-react";
+import { EmptyState, Kicker } from "@/components/ui";
+import { cn } from "@/lib/utils";
+
+const PREVIEW_CHARS = 160;
+const CHIP =
+  "cursor-pointer rounded-xs border px-2 py-1 font-mono text-[10.5px] uppercase tracking-wider transition-colors " +
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]";
+const CHIP_ON = "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-card)]";
+const CHIP_OFF = "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-muted)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)]";
+
+/** Collapsed single-line preview; adds an ellipsis only when text was cut. */
+export function clausePreview(text: string | null | undefined): string {
+  const flat = (text || "").replace(/\s+/g, " ").trim();
+  return flat.length > PREVIEW_CHARS ? `${flat.slice(0, PREVIEW_CHARS).trimEnd()}…` : flat;
+}
 import type { ClauseResponse } from "@/lib/api";
 
 interface ClausesTabProps {
@@ -53,45 +68,37 @@ export function ClausesTab({
 
   return (
     <div className="flex h-full flex-col">
-      {/* Search & Label Filter Bar */}
-      <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 space-y-2.5 text-xs">
-        {/* Search Input */}
+      <div className="space-y-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-3">
         <div className="relative">
-          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
           <input
-            type="text"
+            type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search clauses or headings..."
-            className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] py-1.5 pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+            aria-label="Search clauses"
+            className="h-9 w-full rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] pl-8 pr-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
           />
         </div>
 
-        {/* Labels Filter Chips */}
         {availableLabels.length > 0 && (
-          <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mr-1">
-              Filter:
-            </span>
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by clause type">
+            <Kicker className="mr-1">Type</Kicker>
             <button
+              type="button"
+              aria-pressed={selectedLabel === null}
               onClick={() => setSelectedLabel(null)}
-              className={`rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                selectedLabel === null
-                  ? "bg-[var(--accent)] text-[var(--accent-fg)]"
-                  : "bg-[var(--bg-card-muted)] text-[var(--text-secondary)] hover:bg-[var(--border-subtle)]"
-              }`}
+              className={cn(CHIP, selectedLabel === null ? CHIP_ON : CHIP_OFF)}
             >
-              All ({clauses.length})
+              All <span className="tabular-nums">{clauses.length}</span>
             </button>
             {availableLabels.map((label) => (
               <button
                 key={label}
+                type="button"
+                aria-pressed={selectedLabel === label}
                 onClick={() => setSelectedLabel(selectedLabel === label ? null : label)}
-                className={`rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                  selectedLabel === label
-                    ? "bg-[var(--accent)] text-[var(--accent-fg)]"
-                    : "bg-[var(--bg-card-muted)] text-[var(--text-secondary)] hover:bg-[var(--border-subtle)]"
-                }`}
+                className={cn(CHIP, selectedLabel === label ? CHIP_ON : CHIP_OFF)}
               >
                 {label.replace(/_/g, " ")}
               </button>
@@ -100,98 +107,100 @@ export function ClausesTab({
         )}
       </div>
 
-      {/* Clauses List */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-2.5" role="list">
+      <div className="flex-1 overflow-y-auto p-4">
+        <p className="sr-only" role="status" aria-live="polite">
+          {filteredClauses.length} of {clauses.length} clauses shown
+        </p>
         {filteredClauses.length === 0 && (
-          <div className="rounded-xl border border-dashed border-[var(--border-subtle)] p-8 text-center text-xs text-[var(--text-muted)]">
-            <FileText className="mx-auto h-8 w-8 opacity-40 mb-2" />
-            <p className="font-medium text-[var(--text-secondary)]">No clauses found</p>
-            <p className="mt-1">Try another search query or clear the label filter.</p>
-          </div>
+          <EmptyState
+            icon={<FileText className="size-5" />}
+            title="No clauses found"
+            description="Try another search, or clear the type filter."
+          />
         )}
 
-        {filteredClauses.map((c) => {
-          const preview = (c.text || "").replace(/\s+/g, " ").slice(0, 140);
-          const labelsToShow = (c.labels || []).slice(0, 3);
-          const page = c.page_start || 1;
+        <ul className="space-y-2" aria-label="Clauses">
+          {filteredClauses.map((c) => {
+            const preview = clausePreview(c.text);
+            const labelsToShow = (c.labels || []).slice(0, 3);
+            const page = c.page_start ?? null;
+            const select = () => page && onSelectPage(page);
 
-          return (
-            <div
-              key={c.clause_id || c.order_idx}
-              role="listitem"
-              tabIndex={0}
-              onClick={() => onSelectPage(page)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onSelectPage(page);
-                }
-              }}
-              className="group cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 text-xs transition-colors hover:border-[var(--border-hover)] hover:bg-[var(--bg-card-muted)]/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono font-semibold text-[var(--accent)]">
-                    {c.clause_id ? `§ ${c.clause_id}` : `¶ ${c.order_idx + 1}`}
-                  </span>
-                  <span className="font-semibold text-[var(--text-primary)]">
-                    {c.heading || "Untitled Section"}
-                  </span>
-                </div>
-
-                <span className="text-[10px] text-[var(--text-muted)] font-mono shrink-0">
-                  Page {page}
-                </span>
-              </div>
-
-              {/* Labels Chips */}
-              {labelsToShow.length > 0 && (
-                <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
-                  {labelsToShow.map((l, i) => (
-                    <span
-                      key={i}
-                      className="inline-flex items-center gap-1 rounded bg-[var(--bg-card-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)] border border-[var(--border-subtle)]"
-                    >
-                      <Tag className="h-2.5 w-2.5 text-[var(--text-muted)]" />
-                      <span>{l.label.replace(/_/g, " ")}</span>
+            return (
+              <li
+                key={c.clause_id || c.order_idx}
+                tabIndex={page ? 0 : -1}
+                onClick={select}
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    select();
+                  }
+                }}
+                className={cn(
+                  "group rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3.5 transition-colors",
+                  page && "cursor-pointer hover:border-[var(--border-hover)]",
+                  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]",
+                )}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-baseline gap-2">
+                    <span className="shrink-0 font-mono text-xs font-semibold text-[var(--accent)]">
+                      {c.clause_id ? `§ ${c.clause_id}` : `¶ ${c.order_idx + 1}`}
                     </span>
-                  ))}
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">{c.heading || "Untitled section"}</h3>
+                  </div>
+                  {page && (
+                    <span className="shrink-0 rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-[var(--text-muted)]">
+                      p. {page}
+                    </span>
+                  )}
                 </div>
-              )}
 
-              {/* One-line Preview */}
-              <p className="mt-2 text-[11px] text-[var(--text-secondary)] line-clamp-1 leading-normal font-sans">
-                {preview}...
-              </p>
+                {labelsToShow.length > 0 && (
+                  <ul className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Clause types">
+                    {labelsToShow.map((l, i) => (
+                      <li
+                        key={i}
+                        className="rounded-xs border border-[var(--border-subtle)] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]"
+                      >
+                        {l.label.replace(/_/g, " ")}
+                      </li>
+                    ))}
+                  </ul>
+                )}
 
-              {/* Explain in plain English entry point */}
-              {onAskAboutClause && (
-                <div className="mt-2.5 pt-2 border-t border-[var(--border-subtle)] flex justify-end">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onAskAboutClause(c);
-                    }}
-                    disabled={!isAskAvailable || !isUserVerified}
-                    title={
-                      !isUserVerified
-                        ? "Email verification required to use the assistant"
-                        : !isAskAvailable
-                        ? "Assistant is currently unavailable"
-                        : `Explain clause ${c.clause_id || c.heading} in plain English`
-                    }
-                    aria-label="Explain in plain English"
-                    className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-subtle)] px-2 py-1 text-[11px] font-medium text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition-colors border border-[var(--accent)]/20 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                  >
-                    <Sparkles className="h-3 w-3" />
-                    <span>Explain in plain English</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          );
-        })}
+                {preview && <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">{preview}</p>}
+
+                {onAskAboutClause && (
+                  <div className="mt-3 flex justify-end border-t border-[var(--border-subtle)] pt-2.5">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onAskAboutClause(c);
+                      }}
+                      disabled={!isAskAvailable || !isUserVerified}
+                      title={
+                        !isUserVerified
+                          ? "Email verification required to use the assistant"
+                          : !isAskAvailable
+                            ? "Assistant is currently unavailable"
+                            : `Explain clause ${c.clause_id || c.heading} in plain English`
+                      }
+                      aria-label="Explain in plain English"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-xs border border-[var(--accent)]/30 bg-[var(--accent-subtle)] px-2 py-1 text-xs font-medium text-[var(--accent)] transition-colors hover:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]"
+                    >
+                      <Sparkles className="size-3" aria-hidden="true" />
+                      Explain in plain English
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </div>
   );
