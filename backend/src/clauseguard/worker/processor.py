@@ -39,7 +39,7 @@ from clauseguard.db.models import (
     RiskSummaryRow,
 )
 from clauseguard.db.session import get_session
-from clauseguard.forensics.models import ForensicsSettings
+from clauseguard.forensics.models import FORENSICS_VERSION, ForensicsSettings
 from clauseguard.forensics.run import analyze
 from clauseguard.parsing.parse_document import ParseError, parse_document
 from clauseguard.queue import backoff as qb
@@ -193,12 +193,14 @@ def _execute_parsing(
 
     # Structure forensics (Module 3)
     forensics_report = None
+    forensics_error = None
     if cfg.forensics_enabled:
         try:
             f_settings = ForensicsSettings(budget_seconds=cfg.forensics_budget_seconds)
             forensics_report = analyze(pdf_bytes, f_settings)
         except Exception as exc:
-            logger.warning("Forensics analysis failed on document %s: %s", document_id, exc)
+            logger.warning("Forensics analysis failed on document %s: %s", document_id, exc, exc_info=True)
+            forensics_error = str(exc) or type(exc).__name__
 
     # Consistency checks (Module 4)
     consistency_report = None
@@ -327,6 +329,17 @@ def _execute_parsing(
                 detector_status={"detectors": [d.model_dump() for d in forensics_report.detectors]},
             )
             session.add(run_entity)
+        elif forensics_error is not None:
+            # Record the failure so coverage and job stages show it instead of a silent "skipped".
+            session.add(AnalysisRun(
+                document_id=document_id,
+                module="pdf_forensics",
+                version=FORENSICS_VERSION,
+                status="error",
+                duration_ms=0,
+                error=forensics_error[:2048],
+                detector_status={"error": forensics_error},
+            ))
 
         # Insert consistency findings and analysis run
         if consistency_report is not None:
@@ -432,6 +445,12 @@ def _execute_parsing(
                 "module": "pdf_forensics",
                 "status": forensics_report.status,
                 "detector_status": {"detectors": [d.model_dump() for d in forensics_report.detectors]},
+            })
+        elif forensics_error is not None:
+            cov_runs.append({
+                "module": "pdf_forensics",
+                "status": "error",
+                "error": forensics_error,
             })
         if consistency_report is not None:
             cov_runs.append({
