@@ -60,8 +60,8 @@ test.describe("Ask Aeqi (Module 6) E2E Workflows", () => {
     // Wait for processing to complete
     await expect(page.getByTestId("risk-badge")).toBeVisible({ timeout: 25000 });
 
-    // On mobile viewports, open Analysis & Tabs pane
-    const analysisTabBtn = page.getByRole("button", { name: "Analysis & Tabs" });
+    // On mobile viewports, open Analysis pane
+    const analysisTabBtn = page.getByRole("button", { name: "Analysis", exact: true });
     if (await analysisTabBtn.isVisible()) {
       await analysisTabBtn.click();
     }
@@ -156,7 +156,7 @@ test.describe("Ask Aeqi (Module 6) E2E Workflows", () => {
     // Wait for analysis completion
     await expect(page.getByTestId("risk-badge")).toBeVisible({ timeout: 25000 });
 
-    const analysisTabBtn = page.getByRole("button", { name: "Analysis & Tabs" });
+    const analysisTabBtn = page.getByRole("button", { name: "Analysis", exact: true });
     if (await analysisTabBtn.isVisible()) {
       await analysisTabBtn.click();
     }
@@ -187,7 +187,7 @@ test.describe("Ask Aeqi (Module 6) E2E Workflows", () => {
     await page.waitForURL(/\/app\/documents\/.+/);
     await expect(page.getByTestId("risk-badge")).toBeVisible({ timeout: 25000 });
 
-    const analysisTabBtn = page.getByRole("button", { name: "Analysis & Tabs" });
+    const analysisTabBtn = page.getByRole("button", { name: "Analysis", exact: true });
     if (await analysisTabBtn.isVisible()) {
       await analysisTabBtn.click();
     }

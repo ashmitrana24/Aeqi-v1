@@ -51,7 +51,7 @@ async function uploadSampleAndOpenAsk(page: Page, autoAcceptConsent = true) {
   await expect(page.getByTestId("risk-badge")).toBeVisible({ timeout: 45000 });
 
   // Mobile switch
-  const mobileTabs = page.getByRole("button", { name: "Analysis & Tabs" });
+  const mobileTabs = page.getByRole("button", { name: "Analysis", exact: true });
   if (await mobileTabs.isVisible()) {
     await mobileTabs.click();
   }
@@ -263,7 +263,7 @@ test.describe("Part 2.2: Ask Tab Comprehensive E2E Verification", () => {
     await expect(page.getByTestId("risk-badge")).toBeVisible({ timeout: 25000 });
 
     // Reopen Ask tab
-    const mobileTabs = page.getByRole("button", { name: "Analysis & Tabs" });
+    const mobileTabs = page.getByRole("button", { name: "Analysis", exact: true });
     if (await mobileTabs.isVisible()) {
       await mobileTabs.click();
     }

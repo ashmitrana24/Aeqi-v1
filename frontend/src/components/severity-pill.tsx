@@ -8,40 +8,49 @@ interface SeverityPillProps {
   size?: "sm" | "md";
 }
 
+// Full class strings, so Tailwind's scanner can see them.
+const SEVERITY = {
+  critical: {
+    label: "Critical",
+    Icon: ShieldAlert,
+    box: "border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)]",
+    icon: "text-[var(--sev-critical)]",
+  },
+  high: {
+    label: "High",
+    Icon: AlertTriangle,
+    box: "border-[var(--sev-high-border)] bg-[var(--sev-high-bg)] text-[var(--sev-high-text)]",
+    icon: "text-[var(--sev-high)]",
+  },
+  medium: {
+    label: "Medium",
+    Icon: AlertCircle,
+    box: "border-[var(--sev-medium-border)] bg-[var(--sev-medium-bg)] text-[var(--sev-medium-text)]",
+    icon: "text-[var(--sev-medium)]",
+  },
+  low: {
+    label: "Low",
+    Icon: Info,
+    box: "border-[var(--sev-low-border)] bg-[var(--sev-low-bg)] text-[var(--sev-low-text)]",
+    icon: "text-[var(--sev-low)]",
+  },
+} as const;
+
 export function SeverityPill({ severity, className, size = "md" }: SeverityPillProps) {
-  const sev = (severity || "low").toLowerCase();
-
-  let icon = <Info className={size === "sm" ? "h-3 w-3" : "h-3.5 w-3.5"} />;
-  let label = "Low";
-  let bgClass = "bg-[var(--sev-low-bg)] text-[var(--sev-low-text)] border-[var(--sev-low-border)]";
-
-  if (sev === "critical") {
-    icon = <ShieldAlert className={size === "sm" ? "h-3 w-3 text-[var(--sev-critical)]" : "h-3.5 w-3.5 text-[var(--sev-critical)]"} />;
-    label = "Critical";
-    bgClass = "bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border-[var(--sev-critical-border)]";
-  } else if (sev === "high") {
-    icon = <AlertTriangle className={size === "sm" ? "h-3 w-3 text-[var(--sev-high)]" : "h-3.5 w-3.5 text-[var(--sev-high)]"} />;
-    label = "High";
-    bgClass = "bg-[var(--sev-high-bg)] text-[var(--sev-high-text)] border-[var(--sev-high-border)]";
-  } else if (sev === "medium") {
-    icon = <AlertCircle className={size === "sm" ? "h-3 w-3 text-[var(--sev-medium)]" : "h-3.5 w-3.5 text-[var(--sev-medium)]"} />;
-    label = "Medium";
-    bgClass = "bg-[var(--sev-medium-bg)] text-[var(--sev-medium-text)] border-[var(--sev-medium-border)]";
-  }
-
-  const sizeClasses = size === "sm" ? "text-[11px] px-2 py-0.5 gap-1" : "text-xs px-2.5 py-1 gap-1.5";
+  const sev = SEVERITY[(severity || "low").toLowerCase() as keyof typeof SEVERITY] ?? SEVERITY.low;
+  const { Icon } = sev;
 
   return (
     <span
       className={cn(
-        "inline-flex items-center font-medium rounded-full border tracking-normal select-none",
-        bgClass,
-        sizeClasses,
-        className
+        "inline-flex shrink-0 select-none items-center rounded-xs border font-mono uppercase tracking-wider",
+        sev.box,
+        size === "sm" ? "gap-1 px-1.5 py-0.5 text-[10px]" : "gap-1.5 px-2 py-0.5 text-[10.5px]",
+        className,
       )}
     >
-      {icon}
-      <span>{label}</span>
+      <Icon className={cn(size === "sm" ? "size-3" : "size-3.5", sev.icon)} aria-hidden="true" />
+      <span>{sev.label}</span>
     </span>
   );
 }

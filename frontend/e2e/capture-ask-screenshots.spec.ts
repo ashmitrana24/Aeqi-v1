@@ -33,8 +33,8 @@ test.describe("Capture Ask Aeqi Screenshots", () => {
     await page.waitForURL(/\/app\/documents\/.+/);
     await expect(page.getByTestId("risk-badge")).toBeVisible({ timeout: 25000 });
 
-    // Open Analysis & Tabs pane on mobile viewports
-    const initAnalysisBtn = page.getByRole("button", { name: "Analysis & Tabs" });
+    // Open Analysis pane on mobile viewports
+    const initAnalysisBtn = page.getByRole("button", { name: "Analysis", exact: true });
     if (await initAnalysisBtn.isVisible()) {
       await initAnalysisBtn.click();
     }
@@ -49,7 +49,7 @@ test.describe("Capture Ask Aeqi Screenshots", () => {
     });
     await page.reload();
     await expect(page.getByTestId("risk-badge")).toBeVisible({ timeout: 25000 });
-    const reloadAnalysisBtn = page.getByRole("button", { name: "Analysis & Tabs" });
+    const reloadAnalysisBtn = page.getByRole("button", { name: "Analysis", exact: true });
     if (await reloadAnalysisBtn.isVisible()) {
       await reloadAnalysisBtn.click();
     }
@@ -97,7 +97,7 @@ test.describe("Capture Ask Aeqi Screenshots", () => {
 
     // 4. 390px Mobile light empty state
     await page.setViewportSize({ width: 390, height: 844 });
-    const analysisTabBtn = page.getByRole("button", { name: "Analysis & Tabs" });
+    const analysisTabBtn = page.getByRole("button", { name: "Analysis", exact: true });
     if (await analysisTabBtn.isVisible()) {
       await analysisTabBtn.click();
     }

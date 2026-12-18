@@ -90,7 +90,7 @@ test.describe("Aeqi Workbench E2E & Visual Verification", () => {
     expect(badgeText?.includes("MEDIUM") || badgeText?.includes("HIGH")).toBe(true);
 
     // 3. Highlight selection and bounding box verification
-    const analysisTabBtn = page.getByRole("button", { name: "Analysis & Tabs" });
+    const analysisTabBtn = page.getByRole("button", { name: "Analysis", exact: true });
     if (await analysisTabBtn.isVisible()) {
       await analysisTabBtn.click();
     }
@@ -144,7 +144,7 @@ test.describe("Aeqi Workbench E2E & Visual Verification", () => {
     // Reload page and assert confirmed verdict persists
     await page.reload();
     await page.waitForLoadState("networkidle");
-    const reloadAnalysisBtn = page.getByRole("button", { name: "Analysis & Tabs" });
+    const reloadAnalysisBtn = page.getByRole("button", { name: "Analysis", exact: true });
     if (await reloadAnalysisBtn.isVisible()) {
       await reloadAnalysisBtn.click();
     }
@@ -213,7 +213,7 @@ test.describe("Aeqi Workbench E2E & Visual Verification", () => {
     await expect(topMonthly.first()).toBeVisible();
     await expect(topGst.first()).toBeVisible();
 
-    const analysisTabBtn = page.getByRole("button", { name: "Analysis & Tabs" });
+    const analysisTabBtn = page.getByRole("button", { name: "Analysis", exact: true });
     if (await analysisTabBtn.isVisible()) {
       await analysisTabBtn.click();
     }

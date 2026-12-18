@@ -23,7 +23,8 @@ import {
   type FindingResponse,
   type FindingHighlightItem,
 } from "@/lib/api";
-import { formatBytes, formatDate } from "@/lib/utils";
+import { cn, formatBytes, formatDate } from "@/lib/utils";
+import { tactileButtonClasses } from "@/components/ui";
 import { ProcessingView } from "@/components/processing-view";
 import { SummaryCard } from "@/components/summary-card";
 import { FindingsTab } from "@/components/findings-tab";
@@ -37,15 +38,27 @@ import { useToast } from "@/components/toast-context";
 
 export const dynamic = "force-dynamic";
 
+const TAB_TRIGGER =
+  "flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-3 py-3 font-mono text-[11px] uppercase tracking-[0.84px] transition-colors " +
+  "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] " +
+  "data-[state=active]:border-[var(--accent)] data-[state=active]:text-[var(--text-primary)] " +
+  "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]";
+
+const TAB_COUNT =
+  "rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] px-1.5 font-mono text-[10px] tabular-nums";
+
+const SPLIT_MIN = 30;
+const SPLIT_MAX = 75;
+
 // Dynamic import for PDF viewer with ssr: false
 const DynamicPdfViewer = nextDynamic(
   () => import("@/components/pdf-viewer").then((mod) => mod.PdfViewer),
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full min-h-[400px] w-full flex-col items-center justify-center bg-stone-100 dark:bg-stone-900 text-xs text-[var(--text-muted)] gap-2">
-        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent)]" />
-        <span>Loading PDF viewer...</span>
+      <div className="flex h-full min-h-[400px] w-full flex-col items-center justify-center gap-2 bg-[var(--bg-card-muted)] text-xs text-[var(--text-muted)]">
+        <Loader2 className="size-5 animate-spin text-[var(--accent)]" aria-hidden="true" />
+        <span className="font-mono uppercase tracking-wider">Loading PDF viewer…</span>
       </div>
     ),
   }
@@ -275,7 +288,7 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
       if (!container) return;
       const rect = container.getBoundingClientRect();
       const currentX = moveEvent.clientX - rect.left;
-      const pct = Math.max(30, Math.min(75, (currentX / rect.width) * 100));
+      const pct = Math.max(SPLIT_MIN, Math.min(SPLIT_MAX, (currentX / rect.width) * 100));
       setSplitRatio(pct);
     };
 
@@ -289,12 +302,24 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
     window.addEventListener("mouseup", onMouseUp);
   };
 
+  const handleResizeKey = (e: React.KeyboardEvent) => {
+    const step = e.shiftKey ? 10 : 2;
+    if (e.key === "ArrowLeft") setSplitRatio((r) => Math.max(SPLIT_MIN, r - step));
+    else if (e.key === "ArrowRight") setSplitRatio((r) => Math.min(SPLIT_MAX, r + step));
+    else if (e.key === "Home") setSplitRatio(SPLIT_MIN);
+    else if (e.key === "End") setSplitRatio(SPLIT_MAX);
+    else return;
+    e.preventDefault();
+  };
+
   // Loading Document Skeleton
   if (isDocLoading) {
     return (
       <div className="mx-auto flex min-h-[60vh] w-full max-w-5xl flex-col items-center justify-center p-8">
-        <Loader2 className="h-8 w-8 animate-spin text-[var(--accent)] mb-3" />
-        <p className="text-sm font-medium text-[var(--text-secondary)]">Loading contract report...</p>
+        <Loader2 className="mb-3 size-6 animate-spin text-[var(--accent)]" aria-hidden="true" />
+        <p className="font-mono text-[11px] uppercase tracking-[1.4px] text-[var(--text-muted)]" role="status">
+          Loading contract report…
+        </p>
       </div>
     );
   }
@@ -303,20 +328,17 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
   if (isDocError || !doc) {
     return (
       <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 text-center">
-        <AlertCircle className="h-10 w-10 text-red-500 mb-3" />
+        <AlertCircle className="mb-3 size-8 text-red-600 dark:text-red-400" aria-hidden="true" />
         <h1 className="text-lg font-semibold text-[var(--text-primary)]">Contract not found</h1>
-        <p className="mt-1 text-xs text-[var(--text-secondary)] max-w-sm">
+        <p className="mt-1 max-w-sm text-sm text-[var(--text-secondary)]">
           {docError instanceof Error
             ? docError.message
             : "The document you are looking for does not exist or may have been deleted."}
         </p>
         <div className="mt-6">
-          <Link
-            href="/app"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-medium text-[var(--accent-fg)] hover:opacity-90"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Return to document list</span>
+          <Link href="/app" className={tactileButtonClasses("primary", "sm")}>
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
+            Back to documents
           </Link>
         </div>
       </div>
@@ -333,60 +355,59 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
   const attributes = attributesData;
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
-      {/* Sticky Top Bar */}
-      <div className="sticky top-14 z-20 flex h-13 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 sm:px-6">
-        <div className="flex items-center gap-3 truncate">
-          <Link
-            href="/app"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-            aria-label="Back to document list"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-
-          <div className="truncate">
-            <h1 className="truncate text-sm font-semibold text-[var(--text-primary)]">
-              {doc.original_filename}
-            </h1>
-            <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
-              <span>{formatDate(doc.created_at)}</span>
-              <span>•</span>
-              <span>{formatBytes(doc.size_bytes)}</span>
-              {doc.page_count && (
-                <>
-                  <span>•</span>
-                  <span>{doc.page_count} pages</span>
-                </>
-              )}
+    <div className="flex flex-1 flex-col">
+      {/* Sticky document toolbar, pinned under the 56px app header */}
+      <div className="sticky top-14 z-20 border-b border-[var(--border-subtle)] bg-[var(--bg-app)]/90 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <Link
+              href="/app"
+              aria-label="Back to document list"
+              className="flex size-8 shrink-0 items-center justify-center rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            >
+              <ArrowLeft className="size-4" aria-hidden="true" />
+            </Link>
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-semibold text-[var(--text-primary)]" title={doc.original_filename}>
+                {doc.original_filename}
+              </h1>
+              <p className="truncate font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                {formatDate(doc.created_at)} · {formatBytes(doc.size_bytes)}
+                {doc.page_count ? ` · ${doc.page_count} pp` : ""}
+              </p>
             </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={() => setShowCompareDialog(true)}
-            aria-label="Compare with another version"
-            className="flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-          >
-            <GitCompare className="h-3.5 w-3.5 text-[var(--accent)]" />
-            <span className="hidden sm:inline">Compare with another version</span>
-            <span className="sm:hidden">Compare</span>
-          </button>
-          <button
-            onClick={() => setShowDeleteDialog(true)}
-            aria-label="Delete document"
-            className="flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-2.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-600"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Delete</span>
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowCompareDialog(true)}
+              aria-label="Compare with another version"
+              className={tactileButtonClasses("secondary", "sm")}
+            >
+              <GitCompare className="size-3.5" aria-hidden="true" />
+              <span className="hidden md:inline">Compare versions</span>
+              <span className="md:hidden">Compare</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowDeleteDialog(true)}
+              aria-label="Delete document"
+              className={cn(
+                tactileButtonClasses("secondary", "sm"),
+                "text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300",
+              )}
+            >
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              <span className="hidden md:inline">Delete</span>
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-7xl p-4 sm:p-6 space-y-6">
+      <div className="flex-1">
+        <div className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6">
           {/* Summary Card */}
           <SummaryCard
             summary={riskSummary}
@@ -394,28 +415,31 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
             findings={findingsData?.items}
           />
 
-          {/* Mobile & Tablet Mode Tabs (below 1024px) */}
-          <div className="flex lg:hidden border-b border-[var(--border-subtle)] mb-4">
-            <button
-              onClick={() => setMobileTab("pdf")}
-              className={`flex-1 py-2.5 text-xs font-semibold border-b-2 text-center transition-colors ${
-                mobileTab === "pdf"
-                  ? "border-[var(--accent)] text-[var(--accent)]"
-                  : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              PDF Document
-            </button>
-            <button
-              onClick={() => setMobileTab("panel")}
-              className={`flex-1 py-2.5 text-xs font-semibold border-b-2 text-center transition-colors ${
-                mobileTab === "panel"
-                  ? "border-[var(--accent)] text-[var(--accent)]"
-                  : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              Analysis & Tabs
-            </button>
+          {/* Below 1024px the PDF and the analysis panel share one slot */}
+          <div
+            role="group"
+            aria-label="Show"
+            className="grid grid-cols-2 gap-px overflow-hidden rounded-xs border border-[var(--border-subtle)] bg-[var(--border-subtle)] lg:hidden"
+          >
+            {([
+              ["pdf", "PDF"],
+              ["panel", "Analysis"],
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={mobileTab === key}
+                onClick={() => setMobileTab(key)}
+                className={cn(
+                  "cursor-pointer py-2.5 font-mono text-[11px] uppercase tracking-[0.84px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]",
+                  mobileTab === key
+                    ? "bg-[var(--bg-card)] text-[var(--text-primary)]"
+                    : "bg-[var(--bg-card-muted)] text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+                )}
+              >
+                {label}
+              </button>
+            ))}
           </div>
 
           {/* Split View Container (Desktop 55/45 Resizable) */}
@@ -427,7 +451,7 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
                 "--split-right": `${100 - splitRatio}%`,
               } as React.CSSProperties
             }
-            className={`relative flex h-[780px] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-xs ${
+            className={`relative flex h-[calc(100dvh-10rem)] min-h-[560px] w-full overflow-hidden rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] lg:h-[780px] ${
               isResizing ? "select-none cursor-col-resize" : ""
             }`}
           >
@@ -447,13 +471,21 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
               />
             </div>
 
-            {/* Resizable Divider (Desktop only) */}
+            {/* Resizable divider (desktop): drag, or focus and use the arrow keys */}
             <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize PDF and analysis panels"
+              aria-controls="pdf-viewer-pane"
+              aria-valuemin={SPLIT_MIN}
+              aria-valuemax={SPLIT_MAX}
+              aria-valuenow={Math.round(splitRatio)}
+              tabIndex={0}
               onMouseDown={handleMouseDownResize}
-              className="hidden lg:flex w-2 cursor-col-resize items-center justify-center bg-transparent hover:bg-[var(--accent)]/30 transition-colors z-20 select-none group"
-              title="Drag to resize split view"
+              onKeyDown={handleResizeKey}
+              className="group z-20 hidden w-2 cursor-col-resize select-none items-center justify-center border-x border-[var(--border-subtle)] bg-[var(--bg-card-muted)] transition-colors hover:bg-[var(--accent-subtle)] focus-visible:bg-[var(--accent-subtle)] focus-visible:outline-none lg:flex"
             >
-              <div className="h-8 w-1 rounded-full bg-[var(--border-hover)] group-hover:bg-[var(--accent)] transition-colors" />
+              <div className="h-8 w-0.5 bg-[var(--border-hover)] transition-colors group-hover:bg-[var(--accent)] group-focus-visible:bg-[var(--accent)]" />
             </div>
 
             {/* Right Pane: Tabs (Findings | Clauses | Key terms) */}
@@ -468,59 +500,27 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
                 className="flex h-full flex-col"
               >
                 {/* Tab Navigation Header */}
-                <Tabs.List className="flex border-b border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 text-xs">
-                  <Tabs.Trigger
-                    value="findings"
-                    className={`flex items-center gap-1.5 py-3 px-3 font-medium border-b-2 transition-colors focus-visible:outline-none ${
-                      activeTab === "findings"
-                        ? "border-[var(--accent)] text-[var(--text-primary)] font-semibold"
-                        : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    <FileSearch className="h-3.5 w-3.5" />
-                    <span>Findings</span>
-                    <span className="ml-1 rounded-full bg-[var(--bg-card-muted)] px-1.5 py-0.2 text-[10px] font-mono border border-[var(--border-subtle)]">
-                      {findings.length}
-                    </span>
+                <Tabs.List
+                  aria-label="Report sections"
+                  className="flex overflow-x-auto border-b border-[var(--border-subtle)] bg-[var(--bg-card)] px-2"
+                >
+                  <Tabs.Trigger value="findings" className={TAB_TRIGGER}>
+                    <FileSearch className="size-3.5" aria-hidden="true" />
+                    Findings
+                    <span className={TAB_COUNT}>{findings.length}</span>
                   </Tabs.Trigger>
-
-                  <Tabs.Trigger
-                    value="clauses"
-                    className={`flex items-center gap-1.5 py-3 px-3 font-medium border-b-2 transition-colors focus-visible:outline-none ${
-                      activeTab === "clauses"
-                        ? "border-[var(--accent)] text-[var(--text-primary)] font-semibold"
-                        : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    <BookOpen className="h-3.5 w-3.5" />
-                    <span>Clauses</span>
-                    <span className="ml-1 rounded-full bg-[var(--bg-card-muted)] px-1.5 py-0.2 text-[10px] font-mono border border-[var(--border-subtle)]">
-                      {clauses.length}
-                    </span>
+                  <Tabs.Trigger value="clauses" className={TAB_TRIGGER}>
+                    <BookOpen className="size-3.5" aria-hidden="true" />
+                    Clauses
+                    <span className={TAB_COUNT}>{clauses.length}</span>
                   </Tabs.Trigger>
-
-                  <Tabs.Trigger
-                    value="key-terms"
-                    className={`flex items-center gap-1.5 py-3 px-3 font-medium border-b-2 transition-colors focus-visible:outline-none ${
-                      activeTab === "key-terms"
-                        ? "border-[var(--accent)] text-[var(--text-primary)] font-semibold"
-                        : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    <Key className="h-3.5 w-3.5" />
-                    <span>Key Terms</span>
+                  <Tabs.Trigger value="key-terms" className={TAB_TRIGGER}>
+                    <Key className="size-3.5" aria-hidden="true" />
+                    Key terms
                   </Tabs.Trigger>
-
-                  <Tabs.Trigger
-                    value="ask"
-                    className={`flex items-center gap-1.5 py-3 px-3 font-medium border-b-2 transition-colors focus-visible:outline-none ${
-                      activeTab === "ask"
-                        ? "border-[var(--accent)] text-[var(--text-primary)] font-semibold"
-                        : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-                    <span>Ask Aeqi</span>
+                  <Tabs.Trigger value="ask" className={TAB_TRIGGER}>
+                    <Sparkles className="size-3.5 text-[var(--accent)]" aria-hidden="true" />
+                    Ask Aeqi
                   </Tabs.Trigger>
                 </Tabs.List>
 
@@ -611,10 +611,10 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
           type="button"
           onClick={() => setMobileTab("panel")}
           aria-label="Back to Ask Aeqi"
-          className="fixed bottom-4 right-4 z-40 lg:hidden flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-2 text-xs font-medium text-[var(--accent-fg)] shadow-lg hover:bg-[var(--accent-hover)] transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          className={cn(tactileButtonClasses("primary", "md"), "fixed bottom-4 right-4 z-40 shadow-lg lg:hidden")}
         >
-          <Sparkles className="h-4 w-4" />
-          <span>Back to Ask Aeqi</span>
+          <Sparkles className="size-4" aria-hidden="true" />
+          Back to Ask Aeqi
         </button>
       )}
 

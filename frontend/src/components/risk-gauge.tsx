@@ -5,11 +5,13 @@ import { cn } from "@/lib/utils";
 
 interface RiskGaugeProps {
   score: number;
+  /** Server-assigned band. Colours the arc so it always agrees with the risk badge. */
+  band?: string;
   size?: number;
   className?: string;
 }
 
-export function RiskGauge({ score, size = 120, className }: RiskGaugeProps) {
+export function RiskGauge({ score, band, size = 120, className }: RiskGaugeProps) {
   const [animatedScore, setAnimatedScore] = useState(score);
 
   useEffect(() => {
@@ -36,18 +38,18 @@ export function RiskGauge({ score, size = 120, className }: RiskGaugeProps) {
   const ratio = Math.max(0, Math.min(100, animatedScore)) / 100;
   const strokeDashoffset = arcLength * (1 - ratio);
 
-  let strokeColor = "#10b981"; // emerald-500
-  if (score >= 60) {
-    strokeColor = "#ef4444"; // red-500
-  } else if (score >= 20) {
-    strokeColor = "#f59e0b"; // amber-500
-  }
+  // The band comes from the server, which also escalates on tampering, so prefer it.
+  // The fallback mirrors the server defaults (medium >= 8, high >= 60).
+  const b = band?.toLowerCase() ?? (score >= 60 ? "high" : score >= 8 ? "medium" : "low");
+  const strokeColor = b === "high" ? "var(--sev-critical)" : b === "medium" ? "var(--sev-medium)" : "#059669";
 
   return (
     <div
       className={cn("relative flex flex-col items-center justify-center select-none", className)}
       style={{ width: size, height: size * 0.65 }}
       data-testid="risk-gauge"
+      role="img"
+      aria-label={`Risk score ${Math.round(score)} out of 100`}
     >
       <svg
         width={size}
@@ -61,7 +63,7 @@ export function RiskGauge({ score, size = 120, className }: RiskGaugeProps) {
           d={`M ${strokeWidth / 2} ${center} A ${radius} ${radius} 0 0 1 ${size - strokeWidth / 2} ${center}`}
           fill="none"
           stroke="currentColor"
-          className="text-stone-200 dark:text-stone-800"
+          className="text-[var(--bg-card-muted)]"
           strokeWidth={strokeWidth}
           strokeLinecap="round"
         />
@@ -81,10 +83,10 @@ export function RiskGauge({ score, size = 120, className }: RiskGaugeProps) {
       </svg>
       {/* Central score readout */}
       <div className="absolute bottom-0 flex flex-col items-center text-center">
-        <span className="text-2xl font-bold tracking-tight text-[var(--text-primary)] tabular-nums leading-none">
+        <span className="font-mono text-3xl font-medium leading-none tracking-tight text-[var(--text-primary)] tabular-nums" aria-hidden="true">
           {Math.round(animatedScore)}
         </span>
-        <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] font-medium mt-1">
+        <span className="mt-1.5 font-mono text-[10px] font-semibold uppercase tracking-[1.4px] text-[var(--text-muted)]" aria-hidden="true">
           Score
         </span>
       </div>
