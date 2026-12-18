@@ -11,7 +11,6 @@ Endpoints:
 from __future__ import annotations
 
 import logging
-import time
 import uuid
 from typing import Annotated
 
@@ -21,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from clauseguard.api.deps import get_cfg, get_db
 from clauseguard.auth.deps import get_verified_user
+from clauseguard.auth.rate_limit import RateLimiter
 from clauseguard.compare import ALGORITHM_VERSION, compare_documents
 from clauseguard.compare.summary import explain_changes
 from clauseguard.config import Settings
@@ -47,24 +47,17 @@ logger = logging.getLogger(__name__)
 
 compare_router = APIRouter(tags=["Compare"])
 
-# Per-user sliding-window rate limit tracker
-_USER_COMPARE_RATE_LIMITS: dict[uuid.UUID, list[float]] = {}
-
-
 def check_compare_rate_limit(user_id: uuid.UUID, max_per_min: int = 30) -> None:
-    """Enforce sliding window per-user comparison rate limit."""
-    now = time.time()
-    timestamps = _USER_COMPARE_RATE_LIMITS.setdefault(user_id, [])
-    valid = [t for t in timestamps if now - t < 60.0]
-    _USER_COMPARE_RATE_LIMITS[user_id] = valid
-
-    if len(valid) >= max_per_min:
+    """Per-user comparison limit, shared via Redis across restarts and workers."""
+    retry = RateLimiter().check_fixed_window(
+        f"cg:rl:compare:{user_id}", max_requests=max_per_min, window_seconds=60
+    )
+    if retry is not None:
         raise HTTPException(
             status_code=429,
             detail="Too many comparison requests. Please wait before comparing more documents.",
-            headers={"Retry-After": "60"},
+            headers={"Retry-After": str(retry)},
         )
-    valid.append(now)
 
 
 def _check_doc_processed(db: Session, doc: Document) -> None:

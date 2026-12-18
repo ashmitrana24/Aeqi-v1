@@ -53,6 +53,7 @@ from clauseguard.ask.privacy import (
 from clauseguard.ask.retrieval import retrieve_evidence
 from clauseguard.ask.suggestions import generate_document_suggestions
 from clauseguard.auth.deps import get_current_user, get_verified_user
+from clauseguard.auth.rate_limit import RateLimiter
 from clauseguard.config import Settings
 from clauseguard.db.models import (
     Conversation,
@@ -78,47 +79,38 @@ from clauseguard.schemas.api import (
 logger = logging.getLogger(__name__)
 ask_router = APIRouter(tags=["Ask Aeqi"])
 
-# Per-user per-document in-memory rate limiter (sliding window of timestamps)
-_USER_DOC_RATE_LIMITS: dict[Any, list[float]] = {}
-_DOC_RATE_LIMITS = _USER_DOC_RATE_LIMITS
-
-
 def check_document_rate_limit(
     user_id_or_doc_id: uuid.UUID,
     document_id: uuid.UUID | None = None,
     max_per_min: int = 20,
     max_per_user_per_min: int = 60,
 ) -> None:
-    """Enforce a sliding window per-user and per-document request rate limit."""
-    now = time.time()
-    # 1. Per-document limit (scoped to user + document)
-    doc_key = (user_id_or_doc_id, user_id_or_doc_id) if document_id is None else (user_id_or_doc_id, document_id)
-    doc_timestamps = _USER_DOC_RATE_LIMITS.setdefault(doc_key, [])
-    valid_doc_timestamps = [t for t in doc_timestamps if now - t < 60.0]
-    _USER_DOC_RATE_LIMITS[doc_key] = valid_doc_timestamps
+    """Per-user-per-document and per-user Ask limits, shared via Redis.
 
-    if len(valid_doc_timestamps) >= max_per_min:
+    Redis (not process memory) so limits survive restarts and apply across
+    API workers; this is what caps paid LLM usage.
+    """
+    limiter = RateLimiter()
+    doc_part = document_id if document_id is not None else user_id_or_doc_id
+    retry = limiter.check_fixed_window(
+        f"cg:rl:ask:doc:{user_id_or_doc_id}:{doc_part}", max_requests=max_per_min, window_seconds=60
+    )
+    if retry is not None:
         raise HTTPException(
             status_code=429,
             detail="Rate limit exceeded for this document. Please wait before asking another question.",
-            headers={"Retry-After": "60"},
+            headers={"Retry-After": str(retry)},
         )
-
-    # 2. Per-user limit across all documents
     if document_id is not None:
-        user_key = (user_id_or_doc_id, "user_all_docs")
-        user_timestamps = _USER_DOC_RATE_LIMITS.setdefault(user_key, [])
-        valid_user_timestamps = [t for t in user_timestamps if now - t < 60.0]
-        _USER_DOC_RATE_LIMITS[user_key] = valid_user_timestamps
-        if len(valid_user_timestamps) >= max_per_user_per_min:
+        retry = limiter.check_fixed_window(
+            f"cg:rl:ask:user:{user_id_or_doc_id}", max_requests=max_per_user_per_min, window_seconds=60
+        )
+        if retry is not None:
             raise HTTPException(
                 status_code=429,
                 detail="Rate limit exceeded for user. Please wait before asking another question.",
-                headers={"Retry-After": "60"},
+                headers={"Retry-After": str(retry)},
             )
-        _USER_DOC_RATE_LIMITS[user_key].append(now)
-
-    _USER_DOC_RATE_LIMITS[doc_key].append(now)
 
 
 

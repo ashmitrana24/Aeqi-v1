@@ -10,19 +10,11 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from clauseguard.api.ask_routes import (
-    _DOC_RATE_LIMITS,
     _stream_ask_generator,
     check_document_rate_limit,
 )
 from clauseguard.api.main import app
 from clauseguard.config import get_settings
-
-
-@pytest.fixture(autouse=True)
-def clear_rate_limits():
-    _DOC_RATE_LIMITS.clear()
-    yield
-    _DOC_RATE_LIMITS.clear()
 
 
 def test_llm_status_fields_and_no_secrets_exposed():
@@ -89,7 +81,8 @@ def test_per_document_rate_limiting():
 
     assert exc_info.value.status_code == 429
     assert "rate limit exceeded" in exc_info.value.detail.lower()
-    assert exc_info.value.headers.get("Retry-After") == "60"
+    # Redis fixed window: header is the time left in the window (limits keyed by fresh uuids).
+    assert 1 <= int(exc_info.value.headers.get("Retry-After")) <= 60
 
     # Distinct document is not affected by other document's limit
     other_doc_id = uuid.uuid4()
