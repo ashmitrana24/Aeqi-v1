@@ -290,3 +290,121 @@ def test_unverified_user_cannot_upload_or_ask(
     assert res_ask.status_code == 403
     assert res_ask.json()["error"] == "email_not_verified"
 
+
+
+def _seed_document(user_id: uuid.UUID, file_store: FileStore, text: str) -> uuid.UUID:
+    import hashlib
+
+    pdf_bytes = _make_pdf(text)
+    sha256 = hashlib.sha256(pdf_bytes).hexdigest()
+    storage_key = file_store.save(pdf_bytes, sha256)
+    doc_id = uuid.uuid4()
+    with get_session() as s:
+        s.add(
+            Document(
+                id=doc_id,
+                user_id=user_id,
+                sha256=sha256,
+                original_filename=f"{text[:10]}.pdf",
+                size_bytes=len(pdf_bytes),
+                storage_key=storage_key,
+                page_count=1,
+                created_at=datetime.now(UTC),
+            )
+        )
+        s.add(Job(id=uuid.uuid4(), document_id=doc_id, status="succeeded", created_at=datetime.now(UTC)))
+        s.commit()
+    return doc_id
+
+
+@pytest.mark.integration
+def test_compare_routes_return_404_for_unowned_comparisons_and_documents(
+    test_cfg: Settings,
+    file_store: FileStore,
+) -> None:
+    """User B cannot read, summarise, delete or build comparisons from User A's data."""
+    from clauseguard.db.models import Comparison
+
+    user_a_id, client_a = _create_user_client("cmp_a@example.com")
+    user_b_id, client_b = _create_user_client("cmp_b@example.com")
+
+    doc_a1 = _seed_document(user_a_id, file_store, "1. Fees\nTen dollars.")
+    doc_a2 = _seed_document(user_a_id, file_store, "1. Fees\nTwenty dollars.")
+    doc_b1 = _seed_document(user_b_id, file_store, "1. Term\nOne year.")
+
+    comp_a_id = uuid.uuid4()
+    with get_session() as s:
+        s.add(
+            Comparison(
+                id=comp_a_id,
+                user_id=user_a_id,
+                doc_a_id=doc_a1,
+                doc_b_id=doc_a2,
+                status="completed",
+                result={"counts": {}},
+                algorithm_version="test",
+            )
+        )
+        s.commit()
+
+    assert client_a.get(f"/v1/comparisons/{comp_a_id}").status_code == 200
+
+    attempts = [
+        ("GET", f"/v1/comparisons/{comp_a_id}", None),
+        ("GET", f"/api/comparisons/{comp_a_id}", None),
+        ("POST", f"/v1/comparisons/{comp_a_id}/summary", {}),
+        ("DELETE", f"/v1/comparisons/{comp_a_id}", None),
+        ("DELETE", f"/api/comparisons/{comp_a_id}", None),
+        # Building a comparison from someone else's documents, in either slot.
+        ("POST", "/v1/comparisons", {"doc_a_id": str(doc_a1), "doc_b_id": str(doc_a2)}),
+        ("POST", "/v1/comparisons", {"doc_a_id": str(doc_a1), "doc_b_id": str(doc_b1)}),
+        ("POST", "/v1/comparisons", {"doc_a_id": str(doc_b1), "doc_b_id": str(doc_a1)}),
+    ]
+    for method, url, body in attempts:
+        res = client_b.request(method, url, json=body)
+        assert res.status_code == 404, f"{method} {url} {body} -> {res.status_code}: {res.text}"
+
+    # B's comparison list must not include A's comparison.
+    listing = client_b.get("/v1/comparisons")
+    assert listing.status_code == 200
+    assert str(comp_a_id) not in listing.text
+
+    # Nothing of A's was changed by B's attempts.
+    with get_session() as s:
+        assert s.get(Comparison, comp_a_id) is not None
+        assert s.query(Comparison).filter(Comparison.user_id == user_b_id).count() == 0
+
+
+@pytest.mark.integration
+def test_failed_cross_user_writes_leave_owner_data_intact(
+    test_cfg: Settings,
+    file_store: FileStore,
+) -> None:
+    """A 404 must also mean nothing happened: B's deletes and feedback do not touch A's rows."""
+    user_a_id, client_a = _create_user_client("intact_a@example.com")
+    _user_b_id, client_b = _create_user_client("intact_b@example.com")
+    doc_a = _seed_document(user_a_id, file_store, "1. Notice\nThirty days.")
+    finding_id, conv_id = uuid.uuid4(), uuid.uuid4()
+    with get_session() as s:
+        s.add(
+            FindingRow(
+                id=finding_id, document_id=doc_a, module="consistency", type="t", severity="high",
+                page=1, evidence="e", explanation="x", confidence=0.9,
+            )
+        )
+        s.add(Conversation(id=conv_id, document_id=doc_a, title="A thread"))
+        s.commit()
+
+    assert client_b.delete(f"/v1/documents/{doc_a}").status_code == 404
+    assert client_b.delete(f"/v1/conversations/{conv_id}").status_code == 404
+    assert client_b.post(f"/v1/findings/{finding_id}/feedback", json={"verdict": "dismissed"}).status_code == 404
+    # B's own bulk delete must only touch B's documents.
+    assert client_b.delete("/v1/documents?confirm=true").status_code == 204
+
+    with get_session() as s:
+        assert s.get(Document, doc_a) is not None
+        assert s.get(Conversation, conv_id) is not None
+        assert s.get(FindingRow, finding_id) is not None
+    assert client_a.get(f"/v1/documents/{doc_a}").status_code == 200
+    findings = client_a.get(f"/v1/documents/{doc_a}/findings").json()
+    assert all(not f.get("feedback") for f in findings["items"])
