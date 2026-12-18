@@ -24,6 +24,7 @@ import pymupdf
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from fastapi.responses import JSONResponse
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from clauseguard.api.deps import get_cfg, get_db, get_store
@@ -87,6 +88,24 @@ def _err(code: str, detail: str, status: int) -> JSONResponse:
     )
 
 
+def _deduplicated_response(db: Session, doc: Document) -> JSONResponse:
+    """200 response pointing at the document's most recent job."""
+    latest_job = db.execute(
+        select(Job)
+        .where(Job.document_id == doc.id)
+        .order_by(Job.created_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    return JSONResponse(
+        status_code=200,
+        content=UploadResponse(
+            document_id=doc.id,
+            job_id=latest_job.id if latest_job else uuid.uuid4(),
+            deduplicated=True,
+        ).model_dump(mode="json"),
+    )
+
+
 # ---------------------------------------------------------------------------
 # POST /v1/documents
 # ---------------------------------------------------------------------------
@@ -142,7 +161,12 @@ async def upload_document(
     try:
         doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
     except Exception as exc:
-        return _err("invalid_pdf", f"Cannot open PDF: {exc}", 422)
+        logger.info("Rejected unreadable PDF upload: %s", exc)
+        return _err(
+            "invalid_pdf",
+            "This file could not be opened as a PDF. It may be damaged or incomplete.",
+            422,
+        )
 
     try:
         if doc.is_encrypted:
@@ -171,20 +195,7 @@ async def upload_document(
     ).scalar_one_or_none()
 
     if existing_doc is not None:
-        # Return latest job for this document
-        latest_job = db.execute(
-            select(Job)
-            .where(Job.document_id == existing_doc.id)
-            .order_by(Job.created_at.desc())
-        ).scalar_one_or_none()
-        return JSONResponse(
-            status_code=200,
-            content=UploadResponse(
-                document_id=existing_doc.id,
-                job_id=latest_job.id if latest_job else uuid.uuid4(),
-                deduplicated=True,
-            ).model_dump(mode="json"),
-        )
+        return _deduplicated_response(db, existing_doc)
 
     # --- Store file in shared content-addressed store ---
     storage_key = store.save(pdf_bytes, sha256)
@@ -210,11 +221,23 @@ async def upload_document(
     )
     db.add(new_doc)
     db.add(new_job)
-    db.flush()
-
-    job_id = new_job.id
-    doc_id = new_doc.id
-    db.commit()
+    try:
+        db.flush()
+        job_id = new_job.id
+        doc_id = new_doc.id
+        db.commit()
+    except IntegrityError:
+        # A parallel upload of the same file by this user committed first.
+        db.rollback()
+        winner = db.execute(
+            select(Document).where(
+                Document.user_id == current_user.id,
+                Document.sha256 == sha256,
+            )
+        ).scalar_one_or_none()
+        if winner is None:
+            raise
+        return _deduplicated_response(db, winner)
 
     # --- XADD to Redis stream ---
     try:
