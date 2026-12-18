@@ -17,10 +17,11 @@ You may change any code, tests, Docker setup, migrations, docs, dependencies and
 4. Report only measured numbers. Never claim something works unless you ran it. Label each item MET or MISSED with commit hash and evidence.
 
 ## Project conventions
-- UI must follow `frontend/docs/style-guide.md`.
+- UI must follow `docs/style-guide.md`.
 - User-facing name is Aeqi; internal names stay `clauseguard`.
 - Only synthetic or public contracts go to the LLM provider.
 - No absolute local paths in committed docs.
+- Tests run against the `clauseguard_test` database and Redis db 15 (set in `backend/tests/conftest.py`). Never point tests at the app database: integration fixtures truncate every table.
 - Changes to the Ask pipeline or system prompt change `system_prompt_hash`, which the eval results depend on. Make such changes deliberately, say so in the commit message, and re-run the evals afterwards.
 
 ## Roadmap
