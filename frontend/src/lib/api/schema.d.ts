@@ -138,6 +138,10 @@ export interface paths {
         /**
          * Resend Verification
          * @description Resend email verification token (rate limited: 5 per hour).
+         *
+         *     Supports both unauthenticated users (via email in JSON body) and
+         *     authenticated users (via session cookie). Returns the same generic
+         *     response whether or not the account exists to prevent enumeration.
          */
         post: operations["resend_verification_v1_auth_resend_verification_post"];
         delete?: never;
@@ -587,6 +591,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/comparisons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Comparisons
+         * @description List comparisons belonging to the current user (paginated).
+         */
+        get: operations["list_comparisons_api_comparisons_get"];
+        put?: never;
+        /**
+         * Create Comparison
+         * @description Create or retrieve a cached comparison between two processed documents.
+         */
+        post: operations["create_comparison_api_comparisons_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comparisons/{comparison_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Comparison
+         * @description Retrieve comparison by ID (owner only).
+         */
+        get: operations["get_comparison_api_comparisons__comparison_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Comparison
+         * @description Delete a comparison by ID (owner only).
+         */
+        delete: operations["delete_comparison_api_comparisons__comparison_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comparisons/{comparison_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explain Comparison Summary
+         * @description Generate or retrieve a grounded, neutral summary of material changes.
+         */
+        post: operations["explain_comparison_summary_api_comparisons__comparison_id__summary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -640,7 +712,7 @@ export interface components {
             citations: components["schemas"]["Citation"][];
             /**
              * Status
-             * @description 'answered' | 'insufficient_evidence' | 'retrieve_only'
+             * @description 'answered' | 'insufficient_evidence' | 'retrieve_only' | 'declined_advice' | 'declined_instruction'
              */
             status: string;
             /** Token Count */
@@ -653,11 +725,33 @@ export interface components {
              */
             hidden_text_excluded: boolean;
             /**
+             * Hidden Content Detected
+             * @default false
+             */
+            hidden_content_detected: boolean;
+            /**
              * Verification Kind
-             * @description 'answered' | 'abstention'
+             * @description 'answered' | 'abstention' | 'declined_advice' | 'declined_instruction'
              * @default answered
              */
             verification_kind: string;
+            /**
+             * Verified
+             * @default true
+             */
+            verified: boolean;
+            /** Unverified Reasons */
+            unverified_reasons?: string[];
+            /**
+             * Masked Count
+             * @default 0
+             */
+            masked_count: number;
+            /**
+             * Sources Searched
+             * @description Retrieved clauses not directly cited in the answer text
+             */
+            sources_searched?: components["schemas"]["Citation"][];
         };
         /** AskRequest */
         AskRequest: {
@@ -677,6 +771,11 @@ export interface components {
              * @default true
              */
             stream: boolean;
+            /**
+             * Focus Clause Ids
+             * @description Optional clause IDs to focus retrieval/explanation on
+             */
+            focus_clause_ids?: string[] | null;
         };
         /** AskSuggestion */
         AskSuggestion: {
@@ -797,6 +896,111 @@ export interface components {
             /** Items */
             items: components["schemas"]["ClauseTypeSummaryItem"][];
         };
+        /** ComparisonCounts */
+        ComparisonCounts: {
+            /**
+             * Unchanged
+             * @default 0
+             */
+            unchanged: number;
+            /**
+             * Modified
+             * @default 0
+             */
+            modified: number;
+            /**
+             * Added
+             * @default 0
+             */
+            added: number;
+            /**
+             * Removed
+             * @default 0
+             */
+            removed: number;
+            /**
+             * Moved
+             * @default 0
+             */
+            moved: number;
+            /**
+             * Retitled
+             * @default 0
+             */
+            retitled: number;
+            /**
+             * Material Changes
+             * @default 0
+             */
+            material_changes: number;
+        };
+        /** ComparisonDetailResponse */
+        ComparisonDetailResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Doc A Id
+             * Format: uuid
+             */
+            doc_a_id: string;
+            /**
+             * Doc B Id
+             * Format: uuid
+             */
+            doc_b_id: string;
+            /** Doc A Name */
+            doc_a_name: string;
+            /** Doc B Name */
+            doc_b_name: string;
+            /** Status */
+            status: string;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            };
+            /** Summary */
+            summary?: {
+                [key: string]: unknown;
+            } | null;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /** Created At */
+            created_at: string;
+        };
+        /** ComparisonSummaryItem */
+        ComparisonSummaryItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Doc A Id
+             * Format: uuid
+             */
+            doc_a_id: string;
+            /**
+             * Doc B Id
+             * Format: uuid
+             */
+            doc_b_id: string;
+            /** Doc A Name */
+            doc_a_name: string;
+            /** Doc B Name */
+            doc_b_name: string;
+            /** Status */
+            status: string;
+            counts: components["schemas"]["ComparisonCounts"];
+            /** Too Different */
+            too_different: boolean;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /** Created At */
+            created_at: string;
+        };
         /** ConversationDetailResponse */
         ConversationDetailResponse: {
             /**
@@ -856,6 +1060,19 @@ export interface components {
             code: string;
             /** Message */
             message: string;
+        };
+        /** CreateComparisonRequest */
+        CreateComparisonRequest: {
+            /**
+             * Doc A Id
+             * Format: uuid
+             */
+            doc_a_id: string;
+            /**
+             * Doc B Id
+             * Format: uuid
+             */
+            doc_b_id: string;
         };
         /** DeleteAccountRequest */
         DeleteAccountRequest: {
@@ -983,6 +1200,44 @@ export interface components {
              * @description Granular reason code for errors such as weak_password
              */
             reason?: string | null;
+        };
+        /** ExplainSummaryRequest */
+        ExplainSummaryRequest: {
+            /**
+             * Consent Granted
+             * @default false
+             */
+            consent_granted: boolean;
+            /** Preferred Provider */
+            preferred_provider?: string | null;
+        };
+        /** ExplainSummaryResponse */
+        ExplainSummaryResponse: {
+            /** Summary */
+            summary: string;
+            /** Citations */
+            citations?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Verified
+             * @default true
+             */
+            verified: boolean;
+            /** Verification Note */
+            verification_note?: string | null;
+            /**
+             * Requires Consent
+             * @default false
+             */
+            requires_consent: boolean;
+            /**
+             * Provider
+             * @default none
+             */
+            provider: string;
+            /** Error Reason */
+            error_reason?: string | null;
         };
         /** FindingFeedbackItem */
         FindingFeedbackItem: {
@@ -1147,6 +1402,11 @@ export interface components {
             postgres: string;
             /** Redis */
             redis: string;
+            /**
+             * Mail Backend
+             * @default console
+             */
+            mail_backend: string;
         };
         /** JobStageItem */
         JobStageItem: {
@@ -1298,6 +1558,17 @@ export interface components {
             /** Items */
             items: components["schemas"]["ClauseResponse"][];
         };
+        /** PaginatedComparisonsResponse */
+        PaginatedComparisonsResponse: {
+            /** Items */
+            items: components["schemas"]["ComparisonSummaryItem"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** PaginatedDocumentsResponse */
         PaginatedDocumentsResponse: {
             /** Total */
@@ -1338,6 +1609,14 @@ export interface components {
              * @description User email address
              */
             email: string;
+        };
+        /** ResendVerificationRequest */
+        ResendVerificationRequest: {
+            /**
+             * Email
+             * @description Email address to resend verification link to
+             */
+            email?: string | null;
         };
         /** ResetPasswordRequest */
         ResetPasswordRequest: {
@@ -1689,7 +1968,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ResendVerificationRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -1698,6 +1981,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GenericMessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2603,6 +2895,166 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_comparisons_api_comparisons_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedComparisonsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_comparison_api_comparisons_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_comparison_api_comparisons__comparison_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comparison_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_comparison_api_comparisons__comparison_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comparison_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explain_comparison_summary_api_comparisons__comparison_id__summary_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comparison_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExplainSummaryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplainSummaryResponse"];
                 };
             };
             /** @description Validation Error */

@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "ClauseGuard",
+    "title": "Aeqi",
     "description": "Contract integrity and risk analysis platform",
     "version": "0.3.0"
   },
@@ -204,8 +204,25 @@
           "Authentication"
         ],
         "summary": "Resend Verification",
-        "description": "Resend email verification token (rate limited: 5 per hour).",
+        "description": "Resend email verification token (rate limited: 5 per hour).\n\nSupports both unauthenticated users (via email in JSON body) and\nauthenticated users (via session cookie). Returns the same generic\nresponse whether or not the account exists to prevent enumeration.",
         "operationId": "resend_verification_v1_auth_resend_verification_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ResendVerificationRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -213,6 +230,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GenericMessageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1182,7 +1209,7 @@
     "/v1/llm/status": {
       "get": {
         "tags": [
-          "Ask ClauseGuard"
+          "Ask Aeqi"
         ],
         "summary": "Get Llm Status",
         "description": "Return LLM provider availability, model name, and Aeqi persona info without secrets.",
@@ -1204,7 +1231,7 @@
     "/v1/documents/{document_id}/ask/suggestions": {
       "get": {
         "tags": [
-          "Ask ClauseGuard"
+          "Ask Aeqi"
         ],
         "summary": "Get Ask Suggestions",
         "description": "Return tailored question suggestions for the specified document.",
@@ -1258,7 +1285,7 @@
     "/v1/documents/{document_id}/ask": {
       "post": {
         "tags": [
-          "Ask ClauseGuard"
+          "Ask Aeqi"
         ],
         "summary": "Ask Clauseguard",
         "description": "Grounded question answering over an uploaded contract with verified citations and SSE support.",
@@ -1332,7 +1359,7 @@
     "/v1/documents/{document_id}/conversations": {
       "get": {
         "tags": [
-          "Ask ClauseGuard"
+          "Ask Aeqi"
         ],
         "summary": "List Document Conversations",
         "description": "List all conversation threads associated with a document.",
@@ -1390,7 +1417,7 @@
     "/v1/conversations/{conversation_id}": {
       "get": {
         "tags": [
-          "Ask ClauseGuard"
+          "Ask Aeqi"
         ],
         "summary": "Get Conversation Detail",
         "description": "Retrieve full transcript of a conversation.",
@@ -1442,7 +1469,7 @@
       },
       "delete": {
         "tags": [
-          "Ask ClauseGuard"
+          "Ask Aeqi"
         ],
         "summary": "Delete Conversation",
         "description": "Delete a conversation and all its messages.",
@@ -1472,6 +1499,236 @@
               }
             },
             "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/comparisons": {
+      "post": {
+        "tags": [
+          "Compare"
+        ],
+        "summary": "Create Comparison",
+        "description": "Create or retrieve a cached comparison between two processed documents.",
+        "operationId": "create_comparison_api_comparisons_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateComparisonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Compare"
+        ],
+        "summary": "List Comparisons",
+        "description": "List comparisons belonging to the current user (paginated).",
+        "operationId": "list_comparisons_api_comparisons_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedComparisonsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/comparisons/{comparison_id}": {
+      "get": {
+        "tags": [
+          "Compare"
+        ],
+        "summary": "Get Comparison",
+        "description": "Retrieve comparison by ID (owner only).",
+        "operationId": "get_comparison_api_comparisons__comparison_id__get",
+        "parameters": [
+          {
+            "name": "comparison_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Comparison Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Compare"
+        ],
+        "summary": "Delete Comparison",
+        "description": "Delete a comparison by ID (owner only).",
+        "operationId": "delete_comparison_api_comparisons__comparison_id__delete",
+        "parameters": [
+          {
+            "name": "comparison_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Comparison Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/comparisons/{comparison_id}/summary": {
+      "post": {
+        "tags": [
+          "Compare"
+        ],
+        "summary": "Explain Comparison Summary",
+        "description": "Generate or retrieve a grounded, neutral summary of material changes.",
+        "operationId": "explain_comparison_summary_api_comparisons__comparison_id__summary_post",
+        "parameters": [
+          {
+            "name": "comparison_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Comparison Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainSummaryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainSummaryResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -1582,7 +1839,7 @@
           "status": {
             "type": "string",
             "title": "Status",
-            "description": "'answered' | 'insufficient_evidence' | 'retrieve_only'"
+            "description": "'answered' | 'insufficient_evidence' | 'retrieve_only' | 'declined_advice' | 'declined_instruction'"
           },
           "token_count": {
             "anyOf": [
@@ -1611,11 +1868,41 @@
             "title": "Hidden Text Excluded",
             "default": false
           },
+          "hidden_content_detected": {
+            "type": "boolean",
+            "title": "Hidden Content Detected",
+            "default": false
+          },
           "verification_kind": {
             "type": "string",
             "title": "Verification Kind",
-            "description": "'answered' | 'abstention'",
+            "description": "'answered' | 'abstention' | 'declined_advice' | 'declined_instruction'",
             "default": "answered"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified",
+            "default": true
+          },
+          "unverified_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unverified Reasons"
+          },
+          "masked_count": {
+            "type": "integer",
+            "title": "Masked Count",
+            "default": 0
+          },
+          "sources_searched": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "type": "array",
+            "title": "Sources Searched",
+            "description": "Retrieved clauses not directly cited in the answer text"
           }
         },
         "type": "object",
@@ -1656,6 +1943,21 @@
             "title": "Stream",
             "description": "Whether to stream response via Server-Sent Events",
             "default": true
+          },
+          "focus_clause_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus Clause Ids",
+            "description": "Optional clause IDs to focus retrieval/explanation on"
           }
         },
         "type": "object",
@@ -1964,6 +2266,176 @@
         ],
         "title": "ClauseTypesResponse"
       },
+      "ComparisonCounts": {
+        "properties": {
+          "unchanged": {
+            "type": "integer",
+            "title": "Unchanged",
+            "default": 0
+          },
+          "modified": {
+            "type": "integer",
+            "title": "Modified",
+            "default": 0
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added",
+            "default": 0
+          },
+          "removed": {
+            "type": "integer",
+            "title": "Removed",
+            "default": 0
+          },
+          "moved": {
+            "type": "integer",
+            "title": "Moved",
+            "default": 0
+          },
+          "retitled": {
+            "type": "integer",
+            "title": "Retitled",
+            "default": 0
+          },
+          "material_changes": {
+            "type": "integer",
+            "title": "Material Changes",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "ComparisonCounts"
+      },
+      "ComparisonDetailResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "doc_a_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Doc A Id"
+          },
+          "doc_b_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Doc B Id"
+          },
+          "doc_a_name": {
+            "type": "string",
+            "title": "Doc A Name"
+          },
+          "doc_b_name": {
+            "type": "string",
+            "title": "Doc B Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "result": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Result"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "algorithm_version": {
+            "type": "string",
+            "title": "Algorithm Version"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "doc_a_id",
+          "doc_b_id",
+          "doc_a_name",
+          "doc_b_name",
+          "status",
+          "result",
+          "algorithm_version",
+          "created_at"
+        ],
+        "title": "ComparisonDetailResponse"
+      },
+      "ComparisonSummaryItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "doc_a_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Doc A Id"
+          },
+          "doc_b_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Doc B Id"
+          },
+          "doc_a_name": {
+            "type": "string",
+            "title": "Doc A Name"
+          },
+          "doc_b_name": {
+            "type": "string",
+            "title": "Doc B Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ComparisonCounts"
+          },
+          "too_different": {
+            "type": "boolean",
+            "title": "Too Different"
+          },
+          "algorithm_version": {
+            "type": "string",
+            "title": "Algorithm Version"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "doc_a_id",
+          "doc_b_id",
+          "doc_a_name",
+          "doc_b_name",
+          "status",
+          "counts",
+          "too_different",
+          "algorithm_version",
+          "created_at"
+        ],
+        "title": "ComparisonSummaryItem"
+      },
       "ConversationDetailResponse": {
         "properties": {
           "id": {
@@ -2086,6 +2558,26 @@
         ],
         "title": "CoverageNote",
         "description": "Information or warning note about analysis coverage."
+      },
+      "CreateComparisonRequest": {
+        "properties": {
+          "doc_a_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Doc A Id"
+          },
+          "doc_b_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Doc B Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_a_id",
+          "doc_b_id"
+        ],
+        "title": "CreateComparisonRequest"
       },
       "DeleteAccountRequest": {
         "properties": {
@@ -2441,6 +2933,86 @@
         ],
         "title": "ErrorResponse"
       },
+      "ExplainSummaryRequest": {
+        "properties": {
+          "consent_granted": {
+            "type": "boolean",
+            "title": "Consent Granted",
+            "default": false
+          },
+          "preferred_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Provider"
+          }
+        },
+        "type": "object",
+        "title": "ExplainSummaryRequest"
+      },
+      "ExplainSummaryResponse": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "citations": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified",
+            "default": true
+          },
+          "verification_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Note"
+          },
+          "requires_consent": {
+            "type": "boolean",
+            "title": "Requires Consent",
+            "default": false
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider",
+            "default": "none"
+          },
+          "error_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary"
+        ],
+        "title": "ExplainSummaryResponse"
+      },
       "FindingFeedbackItem": {
         "properties": {
           "verdict": {
@@ -2785,6 +3357,11 @@
           "redis": {
             "type": "string",
             "title": "Redis"
+          },
+          "mail_backend": {
+            "type": "string",
+            "title": "Mail Backend",
+            "default": "console"
           }
         },
         "type": "object",
@@ -3154,6 +3731,37 @@
         ],
         "title": "PaginatedClauses"
       },
+      "PaginatedComparisonsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ComparisonSummaryItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "PaginatedComparisonsResponse"
+      },
       "PaginatedDocumentsResponse": {
         "properties": {
           "total": {
@@ -3260,6 +3868,24 @@
           "email"
         ],
         "title": "RequestPasswordResetRequest"
+      },
+      "ResendVerificationRequest": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email",
+            "description": "Email address to resend verification link to"
+          }
+        },
+        "type": "object",
+        "title": "ResendVerificationRequest"
       },
       "ResetPasswordRequest": {
         "properties": {
