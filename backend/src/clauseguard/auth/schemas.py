@@ -26,6 +26,7 @@ class UserResponse(BaseModel):
     full_name: str | None = Field(default=None, description="User full name")
     email_verified: bool = Field(..., description="Whether user email has been verified")
     created_at: datetime = Field(..., description="Account creation timestamp")
+    is_admin: bool = Field(default=False, description="Whether the user may use admin-only features")
 
 
 class GenericMessageResponse(BaseModel):

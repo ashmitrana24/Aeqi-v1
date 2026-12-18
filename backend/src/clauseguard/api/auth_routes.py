@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session as DBSession
 
 from clauseguard.api.deps import get_cfg, get_db, get_store
 from clauseguard.auth.csrf import clear_csrf_cookie, generate_csrf_token, set_csrf_cookie
-from clauseguard.auth.deps import AuthError, get_current_user
+from clauseguard.auth.deps import AuthError, get_current_user, is_admin
 from clauseguard.auth.mailer import get_mailer
 from clauseguard.auth.passwords import (
     check_needs_rehash,
@@ -272,6 +272,7 @@ def login(
             full_name=user.full_name,
             email_verified=user.email_verified_at is not None,
             created_at=user.created_at,
+            is_admin=is_admin(user, cfg),
         ).model_dump(mode="json"),
     )
     set_session_cookie(res, raw_token, remember_me=req.remember_me, cfg=cfg)
@@ -313,6 +314,7 @@ def logout(
 @auth_router.get("/me", response_model=UserResponse)
 def get_me(
     current_user: Annotated[User, Depends(get_current_user)],
+    cfg: Annotated[Settings, Depends(get_cfg)],
 ) -> UserResponse:
     """Retrieve profile and verification status of current user."""
     return UserResponse(
@@ -321,6 +323,7 @@ def get_me(
         full_name=current_user.full_name,
         email_verified=current_user.email_verified_at is not None,
         created_at=current_user.created_at,
+        is_admin=is_admin(current_user, cfg),
     )
 
 

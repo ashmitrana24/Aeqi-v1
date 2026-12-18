@@ -234,3 +234,41 @@ def test_password_verification_errors_log_type_not_message(caplog: pytest.LogCap
     stored_hash = "$argon2id$v=19$m=65536,t=3,p=4$not-a-real-hash-with-secret-material"
     assert verify_password("whatever", stored_hash) is False
     assert "not-a-real-hash" not in caplog.text
+
+
+# --- Admin role -------------------------------------------------------------
+
+
+@pytest.fixture
+def admin_cfg(test_cfg: Settings, monkeypatch: pytest.MonkeyPatch) -> Settings:
+    from clauseguard.config import get_settings, reset_settings
+
+    monkeypatch.setenv("ADMIN_EMAILS", " Boss@Example.com , second@example.com ")
+    reset_settings()
+    yield get_settings()
+    reset_settings()
+
+
+@pytest.mark.integration
+def test_admin_route_is_hidden_from_everyone_but_listed_verified_admins(admin_cfg: Settings) -> None:
+    admin = _client(_new_session(_user("boss@example.com")))
+    member = _client(_new_session(_user("member@example.com")))
+    unverified_admin = _client(_new_session(_user("second@example.com", verified=False)))
+
+    assert admin.get("/v1/admin/whoami").status_code == 200
+    assert admin.get("/v1/admin/whoami").json() == {"admin": True}
+    assert member.get("/v1/admin/whoami").status_code == 404  # route not revealed
+    assert unverified_admin.get("/v1/admin/whoami").status_code in (403, 404)
+    assert _client().get("/v1/admin/whoami").status_code == 401
+
+
+@pytest.mark.integration
+def test_me_reports_admin_flag(admin_cfg: Settings) -> None:
+    assert _client(_new_session(_user("boss@example.com"))).get("/v1/auth/me").json()["is_admin"] is True
+    assert _client(_new_session(_user("member@example.com"))).get("/v1/auth/me").json()["is_admin"] is False
+
+
+@pytest.mark.integration
+def test_no_admins_by_default(test_cfg: Settings) -> None:
+    assert test_cfg.admin_email_set == frozenset()
+    assert _client(_new_session(_user("boss@example.com"))).get("/v1/admin/whoami").status_code == 404

@@ -79,3 +79,23 @@ def get_verified_user(
             detail="Please verify your email address to perform this action.",
         )
     return current_user
+
+
+def is_admin(user: User, cfg: Settings) -> bool:
+    """True when the user's email is listed in ADMIN_EMAILS and the email is verified."""
+    return user.email_verified_at is not None and user.email.strip().lower() in cfg.admin_email_set
+
+
+def require_admin(
+    current_user: Annotated[User, Depends(get_verified_user)],
+    cfg: Annotated[Settings, Depends(get_cfg)],
+) -> User:
+    """Dependency for admin-only routes.
+
+    Non-admins get 404, not 403, so the route's existence is not revealed.
+    Every granted admin request is logged by user id (never by email).
+    """
+    if not is_admin(current_user, cfg):
+        raise AuthError(status_code=404, error="not_found", detail="Not found.")
+    logger.info("Admin access granted to user %s", current_user.id)
+    return current_user

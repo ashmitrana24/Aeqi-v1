@@ -128,6 +128,7 @@ and its default). The ones you are most likely to change:
 | `LLM_MODEL`, `LLM_API_KEY`, `LLM_BASE_URL` | | Provider model, key and endpoint for Ask. |
 | `REQUIRE_EMAIL_VERIFICATION` | `true` | Users must verify their email before uploading or asking. |
 | `MAX_UPLOAD_BYTES`, `MAX_PAGES` | 25 MB, 500 | Upload limits. |
+| `ADMIN_EMAILS` | empty | Comma-separated emails allowed to use admin-only features. Accounts must be verified. Check with `GET /v1/admin/whoami`. |
 
 > [!WARNING]
 > Ask sends contract excerpts to the configured LLM provider. Use only synthetic or public contracts

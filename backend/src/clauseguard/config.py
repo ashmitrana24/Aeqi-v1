@@ -148,6 +148,10 @@ class Settings(BaseSettings):
         default=["http://localhost:3000"],
         description="Allowed CORS origins list or comma-separated string",
     )
+    admin_emails: str = Field(
+        default="",
+        description="Comma-separated emails of administrators (e.g. beta feedback review). Empty means no admins.",
+    )
     require_email_verification: bool = Field(
         default=True,
         validation_alias=AliasChoices("require_email_verification", "auth_require_email_verification"),
@@ -250,6 +254,11 @@ class Settings(BaseSettings):
     @property
     def effective_llm_base_url(self) -> str | None:
         return self.llm_base_url or self.llm_api_base
+
+    @property
+    def admin_email_set(self) -> frozenset[str]:
+        """Normalised (trimmed, lower-case) admin emails."""
+        return frozenset(e.strip().lower() for e in self.admin_emails.split(",") if e.strip())
 
     @property
     def cors_origins_list(self) -> list[str]:

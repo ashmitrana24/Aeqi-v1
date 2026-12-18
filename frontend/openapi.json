@@ -4185,6 +4185,12 @@
             "format": "date-time",
             "title": "Created At",
             "description": "Account creation timestamp"
+          },
+          "is_admin": {
+            "type": "boolean",
+            "title": "Is Admin",
+            "description": "Whether the user may use admin-only features",
+            "default": false
           }
         },
         "type": "object",

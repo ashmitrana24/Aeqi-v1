@@ -1799,6 +1799,12 @@ export interface components {
              * @description Account creation timestamp
              */
             created_at: string;
+            /**
+             * Is Admin
+             * @description Whether the user may use admin-only features
+             * @default false
+             */
+            is_admin: boolean;
         };
         /** ValidationError */
         ValidationError: {
