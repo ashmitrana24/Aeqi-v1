@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -115,6 +116,19 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=404,
             content=ErrorResponse(error="not_found", detail=str(exc)).model_dump(),
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def _request_validation(request: Request, exc: RequestValidationError) -> JSONResponse:
+        # FastAPI's default handler echoes each invalid "input" back, which can
+        # include a password sent in the wrong shape. Report only field and message.
+        parts = []
+        for err in exc.errors():
+            loc = ".".join(str(p) for p in err.get("loc", ()) if p != "body")
+            parts.append(f"{loc}: {err.get('msg', 'invalid')}" if loc else str(err.get("msg", "invalid")))
+        return JSONResponse(
+            status_code=422,
+            content=ErrorResponse(error="validation_error", detail="; ".join(parts) or "Invalid request.").model_dump(),
         )
 
     @app.exception_handler(422)

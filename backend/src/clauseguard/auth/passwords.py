@@ -106,7 +106,8 @@ def verify_password(password: str, password_hash: str, pepper: str | None = None
     except VerifyMismatchError:
         return False
     except Exception as exc:
-        logger.warning("Error verifying password: %s", exc)
+        # Type only: messages from the hash library can include the stored hash.
+        logger.warning("Error verifying password: %s", type(exc).__name__)
         return False
 
 

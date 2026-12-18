@@ -206,3 +206,31 @@ def test_resend_verification_invalidates_the_previous_link(test_cfg: Settings) -
     res = _client().post("/v1/auth/resend-verification", json={"email": "resend_old@example.com"})
     assert res.status_code == 200
     assert _client().post("/v1/auth/verify-email", json={"token": old_token}).status_code == 400
+
+
+# --- Error and log leaks ----------------------------------------------------
+
+
+@pytest.mark.integration
+def test_validation_errors_never_echo_submitted_values(test_cfg: Settings) -> None:
+    secret = "SuperSecretPw-XYZ-123"
+    client = _client()
+    for body in (
+        {"email": 12345, "password": {"nested": secret}},
+        {"email": ["x"], "password": [secret]},
+    ):
+        res = client.post("/v1/auth/login", json=body)
+        assert res.status_code == 422
+        assert secret not in res.text
+        data = res.json()
+        assert data["error"] == "validation_error"
+        assert isinstance(data["detail"], str) and "password" in data["detail"]
+
+
+@pytest.mark.unit
+def test_password_verification_errors_log_type_not_message(caplog: pytest.LogCaptureFixture) -> None:
+    from clauseguard.auth.passwords import verify_password
+
+    stored_hash = "$argon2id$v=19$m=65536,t=3,p=4$not-a-real-hash-with-secret-material"
+    assert verify_password("whatever", stored_hash) is False
+    assert "not-a-real-hash" not in caplog.text
