@@ -3,11 +3,12 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ShieldAlert, Sun, Moon, LogOut, Settings as SettingsIcon, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Sun, Moon, LogOut, Settings as SettingsIcon, CheckCircle2, AlertTriangle } from "lucide-react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "./theme-provider";
 import { api } from "@/lib/api";
+import { AeqiLogo } from "@/components/landing/Icons";
 
 export function Header() {
   const { theme, toggleTheme } = useTheme();
@@ -37,13 +38,10 @@ export function Header() {
         <div className="flex items-center gap-6">
           <Link
             href="/app"
-            className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-[var(--text-primary)] hover:opacity-90 transition-opacity"
+            className="flex items-center gap-3 text-[var(--text-primary)] hover:opacity-80 transition-opacity rounded-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] shadow-sm">
-              <ShieldAlert className="h-4 w-4" />
-            </div>
-            <span>Aeqi</span>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--bg-card-muted)] text-[var(--text-muted)] border border-[var(--border-subtle)] font-medium">
+            <AeqiLogo logoClassName="h-6 w-auto" className="text-[var(--text-primary)]" title="Aeqi workbench home" />
+            <span className="hidden sm:inline font-mono text-[10.5px] font-semibold uppercase tracking-[1.4px] text-[var(--text-muted)] border-l border-[var(--border-subtle)] pl-3">
               Workbench
             </span>
           </Link>

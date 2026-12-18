@@ -300,28 +300,37 @@ export function CornerDots({ dotClassName = "bg-stone-300" }: { dotClassName?: s
   );
 }
 
+// Brand geometry from the Aeqi stack logo kit. Paths use currentColor so the
+// mark follows the surrounding text color in light and dark mode.
+const STACK_LAYER_LOW = "M4,66 L50,90 L96,66";
+const STACK_LAYER_MID = "M4,48 L50,72 L96,48";
+const STACK_PLATE = "M50,6 L96,30 L50,54 L4,30 Z";
+
+function StackMarkPaths({ animated = false }: { animated?: boolean }) {
+  return (
+    <>
+      <g fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round">
+        <path className={animated ? "aeqi-l1" : undefined} d={STACK_LAYER_LOW} opacity="0.32" />
+        <path className={animated ? "aeqi-l2" : undefined} d={STACK_LAYER_MID} opacity="0.62" />
+        {animated && <path className="aeqi-l3" d={STACK_PLATE} />}
+      </g>
+      <path
+        className={animated ? "aeqi-plate" : undefined}
+        d={STACK_PLATE}
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="8"
+        strokeLinejoin="round"
+      />
+    </>
+  );
+}
+
+/** The Aeqi stack mark on its own: a solid plate over two receding layers. */
 export function AeqiMark({ className = "size-6 text-current" }: { className?: string }) {
   return (
-    <svg
-      viewBox="290 305 444 378"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-    >
-      <path
-        d="M511.5 331.5L707 439L511.5 555.5L316 439Z"
-        stroke="currentColor"
-        strokeWidth="43"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M316 538L511.5 655L707 538"
-        stroke="currentColor"
-        strokeWidth="43"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+    <svg viewBox="-2 0 104 96" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
+      <StackMarkPaths />
     </svg>
   );
 }
@@ -329,24 +338,48 @@ export function AeqiMark({ className = "size-6 text-current" }: { className?: st
 // Alias ClauseMark to AeqiMark for backward compatibility
 export const ClauseMark = AeqiMark;
 
+/**
+ * Full Aeqi lockup: stack mark plus the drawn lowercase wordmark.
+ * Size it with `logoClassName` (set a height; width follows the 331:96 ratio)
+ * and color it with `className`. `animated` plays the kit's draw-in sequence
+ * once on mount; it is skipped under prefers-reduced-motion.
+ */
 export function AeqiLogo({
   className = "text-stone-900",
-  markClassName = "h-7 sm:h-7.5 w-auto aspect-[444/378]",
-  textClassName = "text-[22px] sm:text-[24px]",
+  logoClassName = "h-8 w-auto",
   title = "Aeqi",
+  animated = false,
 }: {
   className?: string;
-  markClassName?: string;
-  textClassName?: string;
+  logoClassName?: string;
   title?: string;
+  animated?: boolean;
 }) {
   return (
-    <div className={`flex items-center gap-2.5 ${className}`}>
-      <AeqiMark className={`${markClassName} shrink-0 text-current`} />
-      <span className={`font-sans ${textClassName} font-bold tracking-tight text-current leading-none`}>
-        {title}
-      </span>
-    </div>
+    <span className={`inline-flex items-center leading-none ${animated ? "aeqi-logo-animated " : ""}${className}`}>
+      <svg
+        viewBox="-6 0 331 96"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className={`${logoClassName} aspect-[331/96] shrink-0`}
+        role="img"
+        aria-label={title}
+      >
+        <StackMarkPaths animated={animated} />
+        <g className={animated ? "aeqi-word" : undefined} transform="translate(134,25) scale(0.46)">
+          <g fill="none" stroke="currentColor" strokeWidth="9" strokeLinecap="round">
+            <path d="M92,50 A42,42 0 1,1 8,50 A42,42 0 1,1 92,50" />
+            <path d="M92,8 L92,92" />
+            <path d="M138,50 L222,50" />
+            <path d="M222,50 A42,42 0 1,0 211.21,78.10" />
+            <path d="M352,50 A42,42 0 1,1 268,50 A42,42 0 1,1 352,50" />
+            <path d="M352,8 L352,150" />
+            <path d="M398,8 L398,92" />
+          </g>
+          <circle cx="398" cy="-28" r="7" fill="currentColor" />
+        </g>
+      </svg>
+    </span>
   );
 }
 

@@ -10,6 +10,10 @@ test.describe("Full-Page Visual Verification & Screenshots", () => {
     await page.setViewportSize({ width: 1440, height: 950 });
     await page.goto("/");
     await page.waitForLoadState("networkidle");
+    // Let the navbar logo finish its 2.45s draw-in before capturing.
+    await page.locator(".aeqi-logo-animated .aeqi-word").evaluate((el) =>
+      Promise.all(el.getAnimations().map((a) => a.finished)),
+    );
     await page.screenshot({
       path: path.join(screenshotsDir, "landing-desktop-light.png"),
       fullPage: true,

@@ -192,8 +192,7 @@ function AuthForm() {
             aria-label="Aeqi Home"
           >
             <AeqiLogo
-              markClassName="h-7.5 sm:h-8 w-auto aspect-[444/378]"
-              textClassName="text-[25px] sm:text-[27px]"
+              logoClassName="h-8 sm:h-9 w-auto"
               className="text-stone-900"
             />
           </Link>

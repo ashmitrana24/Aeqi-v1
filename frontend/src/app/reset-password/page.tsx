@@ -70,8 +70,7 @@ function ResetPasswordForm() {
       <header className="max-w-md mx-auto w-full pt-8 flex items-center justify-between">
         <Link href="/" aria-label="Aeqi Home" className="inline-flex items-center">
           <AeqiLogo
-            markClassName="h-8 w-auto aspect-[444/378]"
-            textClassName="text-[26px]"
+            logoClassName="h-9 w-auto"
             className="text-stone-900"
           />
         </Link>

@@ -212,6 +212,31 @@ body {
   animation: schematicFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Aeqi lockup draw-in, from the brand kit's animated logo. */
+.aeqi-logo-animated .aeqi-l1,
+.aeqi-logo-animated .aeqi-l2 {
+  stroke-dasharray: 104.8;
+  stroke-dashoffset: 104.8;
+  animation: aeqi-draw 0.4s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+.aeqi-logo-animated .aeqi-l1 { animation-delay: 0.2s; }
+.aeqi-logo-animated .aeqi-l2 { animation-delay: 0.65s; }
+.aeqi-logo-animated .aeqi-l3 {
+  stroke-dasharray: 208.5;
+  stroke-dashoffset: 208.5;
+  animation: aeqi-draw 0.4s cubic-bezier(0.65, 0, 0.35, 1) 1.1s forwards;
+}
+.aeqi-logo-animated .aeqi-plate {
+  opacity: 0;
+  animation: aeqi-fade 0.25s ease-out 1.55s forwards;
+}
+.aeqi-logo-animated .aeqi-word {
+  opacity: 0;
+  animation: aeqi-fade 0.5s ease-out 1.95s forwards;
+}
+@keyframes aeqi-draw { to { stroke-dashoffset: 0; } }
+@keyframes aeqi-fade { to { opacity: 1; } }
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
@@ -221,5 +246,13 @@ body {
   }
   .animate-schematic-fade {
     animation: none !important;
+  }
+  .aeqi-logo-animated * {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .aeqi-logo-animated .aeqi-plate,
+  .aeqi-logo-animated .aeqi-word {
+    opacity: 1 !important;
   }
 }
