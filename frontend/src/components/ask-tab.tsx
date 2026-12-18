@@ -157,6 +157,7 @@ export function AskTab({
 }: AskTabProps) {
   const [inputText, setInputText] = useState("");
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
+  const [copyFailedId, setCopyFailedId] = useState<string | null>(null);
   const [showClearConfirmDialog, setShowClearConfirmDialog] = useState(false);
   const [consentModalDismissed, setConsentModalDismissed] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
@@ -256,7 +257,10 @@ export function AskTab({
     try {
       await navigator.clipboard.writeText(content);
     } catch {
-      return; // Clipboard blocked (permissions or insecure context): don't claim success.
+      // Clipboard blocked (permissions or insecure context): say so instead of claiming success.
+      setCopyFailedId(messageId);
+      setTimeout(() => setCopyFailedId(null), 2500);
+      return;
     }
     setCopiedMessageId(messageId);
     setTimeout(() => setCopiedMessageId(null), 2000);
@@ -455,6 +459,7 @@ export function AskTab({
               className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
             >
               <div
+                data-testid={isDeclined ? "declined-notice" : undefined}
                 className={`max-w-[90%] rounded-xs p-3.5 text-xs leading-relaxed shadow-xs ${
                   isUser
                     ? "bg-[var(--accent)] text-[var(--accent-fg)]"
@@ -665,10 +670,17 @@ export function AskTab({
                       <button
                         type="button"
                         onClick={() => handleCopy(m.id, m.content)}
-                        aria-label={copiedMessageId === m.id ? "Answer copied" : "Copy answer"}
+                        aria-label={
+                          copiedMessageId === m.id ? "Answer copied" : copyFailedId === m.id ? "Copy failed" : "Copy answer"
+                        }
                         className="inline-flex items-center gap-1 rounded-xs px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-muted)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                       >
-                        {copiedMessageId === m.id ? (
+                        {copyFailedId === m.id ? (
+                          <>
+                            <X className="h-3 w-3 text-red-600" />
+                            <span>Copy failed</span>
+                          </>
+                        ) : copiedMessageId === m.id ? (
                           <>
                             <Check className="h-3 w-3 text-emerald-600" />
                             <span>Copied!</span>

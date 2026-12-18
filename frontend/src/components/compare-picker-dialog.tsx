@@ -121,7 +121,7 @@ export function ComparePickerDialog({
                 id="label-version-a"
                 className="mb-1.5 flex items-center gap-2 font-mono text-[10.5px] font-semibold uppercase tracking-[1.2px] text-[var(--text-muted)]"
               >
-                <span className="text-[var(--text-primary)]">A</span> Older version
+                Version A <span className="font-normal normal-case tracking-normal text-[var(--text-muted)]">· older</span>
               </label>
               {currentDocId && currentDocName ? (
                 <div
@@ -151,7 +151,7 @@ export function ComparePickerDialog({
                 htmlFor="select-version-b"
                 className="mb-1.5 flex items-center gap-2 font-mono text-[10.5px] font-semibold uppercase tracking-[1.2px] text-[var(--text-muted)]"
               >
-                <span className="text-[var(--accent)]">B</span> Newer version
+                <span className="text-[var(--accent)]">Version B</span> <span className="font-normal normal-case tracking-normal text-[var(--text-muted)]">· newer</span>
               </label>
               {isLoadingDocs ? (
                 <p className="flex h-10 items-center gap-2 text-sm text-[var(--text-muted)]" role="status">

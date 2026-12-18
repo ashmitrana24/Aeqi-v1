@@ -342,6 +342,8 @@ test.describe("Part 2.2: Ask Tab Comprehensive E2E Verification", () => {
     // Test Copy button
     const copyBtn = page.getByRole("button", { name: "Copy answer" }).first();
     if (await copyBtn.isVisible()) {
+      // The app now reports a blocked clipboard as "Copy failed", so grant access.
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
       await copyBtn.click();
       await expect(page.getByRole("button", { name: /Copied!|Answer copied/i })).toBeVisible({ timeout: 5000 });
     }
@@ -485,9 +487,8 @@ test.describe("Part 2.2: Ask Tab Comprehensive E2E Verification", () => {
     const expectedAnswer = "I can't tell you whether a contract is safe to sign, legal or fair. I can show you what each clause says and point out items flagged for review. For a decision, ask a qualified lawyer.";
     await expect(page.locator(".whitespace-pre-wrap").getByText(expectedAnswer)).toBeVisible({ timeout: 15000 });
 
-    // Verify blue notice styling
-    const blueCard = page.locator(".bg-blue-50\\/70, .dark\\:bg-blue-950\\/30");
-    await expect(blueCard).toBeVisible();
+    // Verify the declined answer renders as a neutral (blueprint accent) notice
+    await expect(page.getByTestId("declined-notice")).toBeVisible();
 
     // Verify NO Couldn't verify warning appears
     await expect(page.getByText("Couldn't verify")).not.toBeVisible();

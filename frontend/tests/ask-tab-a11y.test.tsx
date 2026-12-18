@@ -62,3 +62,18 @@ describe("AskTab accessibility and side effects", () => {
     expect(screen.queryByText("Copied!")).toBeNull();
   });
 });
+
+describe("AskTab copy failure", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    mockHooks();
+  });
+  it("says the copy failed when the clipboard refuses", async () => {
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockRejectedValue(new Error("denied")) } });
+    render(<AskTab documentId="d" onSelectCitation={vi.fn()} />, { wrapper });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy answer" }));
+    });
+    expect(screen.getByRole("button", { name: "Copy failed" })).toBeInTheDocument();
+  });
+});
