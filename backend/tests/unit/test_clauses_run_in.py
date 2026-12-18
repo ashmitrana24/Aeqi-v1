@@ -55,10 +55,24 @@ def test_plain_heading_unchanged() -> None:
 
 
 @pytest.mark.unit
-def test_sentence_heading_without_title_is_not_split() -> None:
-    # No short title before the first full stop: keep existing behaviour.
+def test_sentence_clause_goes_to_body_not_heading() -> None:
     got = _by_id(
         "1. The Supplier shall deliver the goods by the due date. Late delivery incurs a fee.\n"
-        "2. Payment\nFees apply."
+        "2. Payment\nFees apply.\n"
+        "3. Client engages Developer to perform the Project.\n"
+        "4. Client may either: a) accept; or b) reject with written description of defects."
     )
-    assert got["1"][0].startswith("The Supplier shall deliver")
+    assert got["1"] == ("", "The Supplier shall deliver the goods by the due date. Late delivery incurs a fee.")
+    assert got["3"] == ("", "Client engages Developer to perform the Project.")
+    assert got["4"][0] == ""
+    assert got["4"][1].startswith("Client may either")
+
+
+@pytest.mark.unit
+def test_long_title_case_heading_stays_heading() -> None:
+    got = _by_id(
+        "1. Remuneration of the Authority's Engineer\nFees are fixed.\n"
+        "2. TERM AND TERMINATION OF THIS SERVICES AGREEMENT\nTwo years."
+    )
+    assert got["1"][0] == "Remuneration of the Authority's Engineer"
+    assert got["2"][0] == "TERM AND TERMINATION OF THIS SERVICES AGREEMENT"

@@ -332,19 +332,30 @@ def _split_run_in_heading(remainder: str) -> tuple[str, str]:
     """Split "Term. The term is two years." into ("Term", "The term is two years.").
 
     Only splits when the text before the first full stop or colon reads as a
-    short title (at most 8 words, each capitalised or a minor word); otherwise
-    returns (remainder, "") unchanged.
+    short title (at most 8 words, each capitalised or a minor word). A remainder
+    that is a sentence ("Client engages Developer to perform the Project.") is
+    clause body with no heading: returns ("", remainder). Otherwise returns
+    (remainder, "") unchanged.
     """
+    fallback = ("", remainder) if _is_sentence(remainder) else (remainder, "")
     m = _RUN_IN_RE.match(remainder)
     if not m:
-        return remainder, ""
+        return fallback
     title = m.group("title").strip()
     words = title.split()
     if not words or len(words) > 8 or not words[0][:1].isupper():
-        return remainder, ""
+        return fallback
     if not all(w[:1].isupper() or w.lower() in _TITLE_MINOR_WORDS for w in words):
-        return remainder, ""
+        return fallback
     return title, m.group("body").strip()
+
+
+def _is_sentence(text: str) -> bool:
+    """Prose rather than a title: 6+ words with a lowercase non-minor word, ending like a sentence."""
+    words = text.split()
+    if len(words) < 6 or not text.rstrip().endswith((".", ";", ":")) and len(words) < 12:
+        return False
+    return any(w[:1].islower() and w.lower() not in _TITLE_MINOR_WORDS for w in words[1:])
 
 
 # ---------------------------------------------------------------------------
