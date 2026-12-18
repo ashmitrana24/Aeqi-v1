@@ -21,6 +21,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
+from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -247,7 +248,9 @@ async def ask_clauseguard(
 
     # Non-streaming mode
     if not req_body.stream or not cfg.ask_streaming_enabled:
-        exec_res = execute_ask(
+        # execute_ask makes blocking LLM calls (with retry sleeps): keep them off the event loop.
+        exec_res = await run_in_threadpool(
+            execute_ask,
             document_id,
             req_body.question,
             session=db,
@@ -476,7 +479,10 @@ async def _stream_ask_generator(
         line_buffer = ""
 
         try:
-            for token_chunk in provider.stream(redacted_prompt, system=AEQI_SYSTEM_PROMPT):
+            # The provider stream is a blocking iterator: pull each chunk in a worker thread.
+            async for token_chunk in iterate_in_threadpool(
+                provider.stream(redacted_prompt, system=AEQI_SYSTEM_PROMPT)
+            ):
                 if await request.is_disconnected():
                     logger.info("Client disconnected during Ask SSE stream.")
                     return
