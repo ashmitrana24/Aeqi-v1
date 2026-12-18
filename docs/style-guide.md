@@ -10,7 +10,7 @@ The design system implements a dual-layer color architecture:
 1. **Stone & Blueprint Palette**: Tailored in `@theme` for landing, authentication, and architectural layout framing.
 2. **Semantic CSS Custom Properties**: Defined in `@layer base` (`:root` and `.dark`) for multi-theme workbench components and severity grading.
 
-**Source File**: [`frontend/src/app/globals.css`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/app/globals.css)
+**Source File**: [`frontend/src/app/globals.css`](../frontend/src/app/globals.css)
 
 ### 1.1 Palette Definition Tokens (`@theme`)
 
@@ -68,7 +68,7 @@ Every text/surface pair above is checked for WCAG AA (4.5:1) in both modes by `f
 Import from `@/components/ui`. Severity and risk colors stay red/amber/emerald for meaning.
 
 #### Severity Grading Tokens (Audit & Risk Engine)
-Defined in [`frontend/src/app/globals.css`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/app/globals.css) and consumed by [`frontend/src/components/severity-pill.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/severity-pill.tsx):
+Defined in [`frontend/src/app/globals.css`](../frontend/src/app/globals.css) and consumed by [`frontend/src/components/severity-pill.tsx`](../frontend/src/components/severity-pill.tsx):
 
 | Severity Level | Property | Light Mode | Dark Mode | Visual Role |
 | :--- | :--- | :--- | :--- | :--- |
@@ -90,7 +90,7 @@ Defined in [`frontend/src/app/globals.css`](file:///c:/Users/Loq/Desktop/Project
 | | Text | `#44403b` | `#d6d3d1` | Pill label text |
 
 #### Risk Assessment Band Colors
-Consumed by [`frontend/src/components/risk-badge.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/risk-badge.tsx):
+Consumed by [`frontend/src/components/risk-badge.tsx`](../frontend/src/components/risk-badge.tsx):
 - **HIGH Band**:
   - Light: `bg-red-50 text-red-800 border-red-200` (Icon: `#dc2626` / `text-red-600`)
   - Dark: `dark:bg-red-950/40 dark:text-red-300 dark:border-red-800/60` (Icon: `#f87171` / `text-red-400`)
@@ -105,7 +105,7 @@ Consumed by [`frontend/src/components/risk-badge.tsx`](file:///c:/Users/Loq/Desk
 
 ## 2. Typography
 
-Font definitions are configured in [`frontend/src/app/layout.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/app/layout.tsx) and `@theme` in [`frontend/src/app/globals.css`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/app/globals.css).
+Font definitions are configured in [`frontend/src/app/layout.tsx`](../frontend/src/app/layout.tsx) and `@theme` in [`frontend/src/app/globals.css`](../frontend/src/app/globals.css).
 
 ### 2.1 Font Families
 
@@ -116,7 +116,7 @@ Font definitions are configured in [`frontend/src/app/layout.tsx`](file:///c:/Us
 | **JetBrains Mono** | `--font-mono` | `var(--font-mono), var(--font-dm-mono), ui-monospace, SFMono-Regular, monospace` | Terminal commands, telemetry data, clause codes, hashes, numbers |
 
 > [!NOTE]
-> `--font-sans` is defined as a theme token in `@theme` within [`frontend/src/app/globals.css`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/app/globals.css) referencing `var(--font-inter), system-ui, -apple-system, sans-serif`. Tailwind utility `font-sans` consumes this token across the application.
+> `--font-sans` is defined as a theme token in `@theme` within [`frontend/src/app/globals.css`](../frontend/src/app/globals.css) referencing `var(--font-inter), system-ui, -apple-system, sans-serif`. Tailwind utility `font-sans` consumes this token across the application.
 
 ---
 
@@ -153,13 +153,13 @@ className="flex w-full gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,11
 - **Architectural Spacer Strips**: `h-4 md:h-6 bg-stone-200` with 3-column cell structure
 - **Corner Registration Marks**: `<CornerDots />` (`size-1.5 rounded-full bg-stone-300`) positioned at `top-3 left-3`, `top-3 right-3`, `bottom-3 left-3`, and `bottom-3 right-3`
 
-**Source File**: [`frontend/src/components/landing/Icons.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/landing/Icons.tsx)
+**Source File**: [`frontend/src/components/landing/Icons.tsx`](../frontend/src/components/landing/Icons.tsx)
 
 ### 3.2 Workbench Application Container
-- **App Workbench Container**: `max-w-5xl mx-auto px-4 py-8 sm:px-6 sm:py-12` ([`frontend/src/app/app/page.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/app/app/page.tsx))
+- **App Workbench Container**: `max-w-5xl mx-auto px-4 py-8 sm:px-6 sm:py-12` ([`frontend/src/app/app/page.tsx`](../frontend/src/app/app/page.tsx))
 - **Document Detail Split Workspace**: Full viewport height (`h-[calc(100vh-3.5rem)]`) grid splitting the PDF Viewer and Inspection Tabs (`grid-cols-1 lg:grid-cols-12`)
-- **Header Shell**: `h-14 w-full max-w-7xl mx-auto px-4 sm:px-6` ([`frontend/src/components/header.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/header.tsx))
-- **Auth Page Layout**: `h-screen max-h-screen w-full flex flex-col lg:flex-row overflow-hidden` ([`frontend/src/app/login/page.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/app/login/page.tsx))
+- **Header Shell**: `h-14 w-full max-w-7xl mx-auto px-4 sm:px-6` ([`frontend/src/components/header.tsx`](../frontend/src/components/header.tsx))
+- **Auth Page Layout**: `h-screen max-h-screen w-full flex flex-col lg:flex-row overflow-hidden` ([`frontend/src/app/login/page.tsx`](../frontend/src/app/login/page.tsx))
   - Left Form Panel: `w-full lg:w-[48%] xl:w-[45%] h-full flex flex-col justify-between p-6 sm:p-8 lg:p-8 xl:p-10 overflow-hidden`
   - Right Graphic Panel: `w-full lg:w-[52%] xl:w-[55%] h-full overflow-hidden border-l border-stone-200`
 
@@ -242,19 +242,19 @@ transition: all 0.15s ease;
 ### 5.1 Buttons
 
 #### Primary Tactile Button (Landing / Auth)
-- **Path**: [`frontend/src/app/globals.css`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/app/globals.css) (`.btn-primary`) or Tailwind equivalent in [`frontend/src/components/landing/HeroSection.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/landing/HeroSection.tsx)
+- **Path**: [`frontend/src/app/globals.css`](../frontend/src/app/globals.css) (`.btn-primary`) or Tailwind equivalent in [`frontend/src/components/landing/HeroSection.tsx`](../frontend/src/components/landing/HeroSection.tsx)
 - **Classes**: `flex h-12 items-center justify-center rounded-md border-x border-t border-b-2 border-stone-950 bg-stone-900 px-5 font-mono text-[13px] uppercase tracking-[0.84px] text-stone-50 shadow-xs transition-all hover:bg-stone-800 hover:text-stone-200 active:translate-y-[1px] active:border-b`
 - **Focus**: `focus-visible:outline focus-visible:outline-2 focus-visible:outline-stone-900`
 
 #### Secondary Tactile Button
-- **Path**: [`frontend/src/app/globals.css`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/app/globals.css) (`.btn-secondary`)
+- **Path**: [`frontend/src/app/globals.css`](../frontend/src/app/globals.css) (`.btn-secondary`)
 - **Classes**: `flex h-12 items-center justify-center rounded-md border-x border-t border-b-2 border-stone-600 bg-stone-50 px-5 font-mono text-[13px] uppercase tracking-[0.84px] text-stone-800 shadow-xs transition-all hover:bg-stone-100 hover:text-stone-700 active:translate-y-[1px] active:border-b`
 
 #### Workbench Primary Button
 - **Classes**: `inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]`
 
 #### Destructive Action Button
-- **Path**: [`frontend/src/components/delete-dialog.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/delete-dialog.tsx)
+- **Path**: [`frontend/src/components/delete-dialog.tsx`](../frontend/src/components/delete-dialog.tsx)
 - **Classes**: `inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-600`
 
 ---
@@ -262,13 +262,13 @@ transition: all 0.15s ease;
 ### 5.2 Input Fields
 
 #### Auth Form Inputs
-- **Path**: [`frontend/src/app/login/page.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/app/login/page.tsx)
+- **Path**: [`frontend/src/app/login/page.tsx`](../frontend/src/app/login/page.tsx)
 - **Default Classes**: `h-11 w-full rounded-md border border-stone-300 bg-white px-3.5 text-[14px] text-stone-900 placeholder:text-stone-400 transition-colors focus:outline-none focus:border-stone-900 focus:ring-1 focus:ring-stone-900`
 - **Error State**: `border-red-400 focus:border-red-500 focus:ring-red-500`
 - **Password Action**: Absolute button on right (`size-4 text-stone-400 hover:text-stone-700 rounded p-1`)
 
 #### Search / Filter Inputs
-- **Path**: [`frontend/src/components/clauses-tab.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/clauses-tab.tsx)
+- **Path**: [`frontend/src/components/clauses-tab.tsx`](../frontend/src/components/clauses-tab.tsx)
 - **Classes**: `w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] py-1.5 pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none`
 
 ---
@@ -276,14 +276,14 @@ transition: all 0.15s ease;
 ### 5.3 Badges, Pills & Chips
 
 #### Severity Pill
-- **Path**: [`frontend/src/components/severity-pill.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/severity-pill.tsx)
+- **Path**: [`frontend/src/components/severity-pill.tsx`](../frontend/src/components/severity-pill.tsx)
 - **Classes**: `inline-flex items-center font-medium rounded-full border tracking-normal select-none`
 - **Sizes**:
   - `sm`: `text-[11px] px-2 py-0.5 gap-1` (Icon: `size-3`)
   - `md`: `text-xs px-2.5 py-1 gap-1.5` (Icon: `size-3.5`)
 
 #### Risk Assessment Badge
-- **Path**: [`frontend/src/components/risk-badge.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/risk-badge.tsx)
+- **Path**: [`frontend/src/components/risk-badge.tsx`](../frontend/src/components/risk-badge.tsx)
 - **Classes**: `inline-flex items-center gap-1.5 font-medium rounded-full border select-none tabular-nums`
 - **Sizes**:
   - `sm`: `text-xs px-2 py-0.5`
@@ -291,7 +291,7 @@ transition: all 0.15s ease;
   - `lg`: `text-sm px-3.5 py-1.5`
 
 #### Filter Chips
-- **Path**: [`frontend/src/components/findings-tab.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/findings-tab.tsx)
+- **Path**: [`frontend/src/components/findings-tab.tsx`](../frontend/src/components/findings-tab.tsx)
 - **Active State**: `rounded-full px-2.5 py-1 text-xs font-medium bg-[var(--accent)] text-white`
 - **Inactive State**: `rounded-full px-2.5 py-1 text-xs font-medium bg-[var(--bg-card-muted)] text-[var(--text-secondary)] hover:bg-[var(--border-subtle)]`
 
@@ -300,13 +300,13 @@ transition: all 0.15s ease;
 ### 5.4 Cards & Dropzones
 
 #### Finding Card
-- **Path**: [`frontend/src/components/findings-tab.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/findings-tab.tsx)
+- **Path**: [`frontend/src/components/findings-tab.tsx`](../frontend/src/components/findings-tab.tsx)
 - **Default**: `group relative rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 transition-all cursor-pointer hover:border-[var(--border-hover)] hover:bg-[var(--bg-card-muted)]/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]`
 - **Selected**: `border-[var(--accent)] bg-[var(--bg-card)] shadow-md ring-1 ring-[var(--accent)]/50`
 - **Dismissed**: `opacity-60`
 
 #### Document Upload Dropzone
-- **Path**: [`frontend/src/app/app/page.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/app/app/page.tsx)
+- **Path**: [`frontend/src/app/app/page.tsx`](../frontend/src/app/app/page.tsx)
 - **Default**: `rounded-xl border-2 border-dashed border-[var(--border-subtle)] bg-[var(--bg-card)] p-8 sm:p-12 text-center hover:border-[var(--border-hover)] hover:bg-[var(--bg-card-muted)] cursor-pointer`
 - **Drag Active**: `border-[var(--accent)] bg-[var(--accent-subtle)] scale-[1.01]`
 - **Disabled / Unverified**: `border-[var(--border-subtle)] bg-[var(--bg-card-muted)]/50 opacity-70 cursor-not-allowed`
@@ -316,26 +316,26 @@ transition: all 0.15s ease;
 ### 5.5 Alert Banners
 
 - **Coverage Caveats Banner**:
-  - Path: [`frontend/src/components/summary-card.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/summary-card.tsx)
+  - Path: [`frontend/src/components/summary-card.tsx`](../frontend/src/components/summary-card.tsx)
   - Styling: `rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300`
 - **Duplicate Upload Notification**:
-  - Path: [`frontend/src/app/app/page.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/app/app/page.tsx)
+  - Path: [`frontend/src/app/app/page.tsx`](../frontend/src/app/app/page.tsx)
   - Styling: `rounded-lg border border-blue-300 bg-blue-50 p-4 text-xs sm:text-sm text-blue-950 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-200`
 - **Unverified Email Banner**:
-  - Path: [`frontend/src/app/app/page.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/app/app/page.tsx)
+  - Path: [`frontend/src/app/app/page.tsx`](../frontend/src/app/app/page.tsx)
   - Styling: `rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs sm:text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200`
 
 ---
 
 ### 5.6 Dialogs & Modals
-- **Path**: [`frontend/src/components/delete-dialog.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/delete-dialog.tsx)
+- **Path**: [`frontend/src/components/delete-dialog.tsx`](../frontend/src/components/delete-dialog.tsx)
 - **Overlay**: `fixed inset-0 z-50 bg-black/40 backdrop-blur-sm transition-opacity`
 - **Content**: `fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-xl focus:outline-none`
 
 ---
 
 ### 5.7 PDF Bounding Box Highlight Overlays
-- **Path**: [`frontend/src/components/pdf-viewer.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/pdf-viewer.tsx)
+- **Path**: [`frontend/src/components/pdf-viewer.tsx`](../frontend/src/components/pdf-viewer.tsx)
 - **Standard Box**: `border border-amber-500/80 bg-amber-300/30 hover:bg-amber-300/50 rounded-xs z-10 pointer-events-auto`
 - **Approximate/Caveat Box**: `border-2 border-dashed border-amber-500 bg-amber-400/20 hover:bg-amber-400/35 rounded-xs`
 - **Selected Finding Box**: `z-20 border-indigo-600 bg-indigo-500/35 ring-2 ring-indigo-500/80 highlight-selected`
@@ -347,7 +347,7 @@ transition: all 0.15s ease;
 ### 6.1 Keyframes & Timing
 
 #### Highlight Selected Pulse
-Defined in [`frontend/src/app/globals.css`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/app/globals.css):
+Defined in [`frontend/src/app/globals.css`](../frontend/src/app/globals.css):
 ```css
 @keyframes highlight-pulse {
   0% {
@@ -386,12 +386,12 @@ Defined in [`frontend/src/app/globals.css`](file:///c:/Users/Loq/Desktop/Project
 ```
 
 #### Toast Notification Transition
-- Class: `animate-in fade-in slide-in-from-bottom-2 duration-150` ([`frontend/src/components/toast-context.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/toast-context.tsx))
+- Class: `animate-in fade-in slide-in-from-bottom-2 duration-150` ([`frontend/src/components/toast-context.tsx`](../frontend/src/components/toast-context.tsx))
 
 ---
 
 ### 6.2 Accessibility & `prefers-reduced-motion`
-Enforced globally in [`frontend/src/app/globals.css`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/app/globals.css):
+Enforced globally in [`frontend/src/app/globals.css`](../frontend/src/app/globals.css):
 
 ```css
 @media (prefers-reduced-motion: reduce) {
@@ -419,11 +419,11 @@ Enforced globally in [`frontend/src/app/globals.css`](file:///c:/Users/Loq/Deskt
   - Forensic highlight box: stroke `#2563eb` with fill `rgba(219, 234, 254, 0.45)`
   - Bounding box indicators: cyan-blue accents with high-precision corner registration
 - **Drawings**:
-  - Hero isometric: [`frontend/src/components/landing/HeroIsometricDrawing.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/landing/HeroIsometricDrawing.tsx)
-  - Security scanning: [`frontend/src/components/landing/SecurityIsometricDrawings.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/landing/SecurityIsometricDrawings.tsx)
+  - Hero isometric: [`frontend/src/components/landing/HeroIsometricDrawing.tsx`](../frontend/src/components/landing/HeroIsometricDrawing.tsx)
+  - Security scanning: [`frontend/src/components/landing/SecurityIsometricDrawings.tsx`](../frontend/src/components/landing/SecurityIsometricDrawings.tsx)
 
 ### 7.2 Icon Library & Sizing Standard
-The application standardizes on **Lucide React** icons with custom architectural vector symbols in [`frontend/src/components/landing/Icons.tsx`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/landing/Icons.tsx):
+The application standardizes on **Lucide React** icons with custom architectural vector symbols in [`frontend/src/components/landing/Icons.tsx`](../frontend/src/components/landing/Icons.tsx):
 
 | Icon Size | Utility Class | Dimension | Standard Component Usage |
 | :--- | :--- | :--- | :--- |
@@ -459,7 +459,7 @@ The application standardizes on **Lucide React** icons with custom architectural
 ### Do:
 - **DO** use the architectural 1px grid layout (`gap-px bg-stone-200`) when constructing landing or marketing sections.
 - **DO** use `--bg-app`, `--bg-card`, `--border-subtle`, and `--text-primary` CSS variables for all new internal workbench pages to ensure seamless light/dark mode support.
-- **DO** wrap all severity badges in the dedicated [`SeverityPill`](file:///c:/Users/Loq/Desktop/Projects/legal-doc/frontend/src/components/severity-pill.tsx) component rather than manually writing colored spans.
+- **DO** wrap all severity badges in the dedicated [`SeverityPill`](../frontend/src/components/severity-pill.tsx) component rather than manually writing colored spans.
 - **DO** include corner dots (`CornerDots`) on elevated landing cards and tactile action strips.
 - **DO** maintain strict keyboard accessibility (`focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]`).
 - **DO** include `tabular-nums` on any numbers, timestamps, percentages, and risk scores.
