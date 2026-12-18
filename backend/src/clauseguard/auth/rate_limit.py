@@ -23,13 +23,18 @@ def get_redis_client() -> redis.Redis:  # type: ignore[type-arg]
 
 
 def get_client_ip(request: Request) -> str:
-    """Extract client IP address safely from request."""
-    # Check forward headers if behind proxy
+    """Extract client IP address safely from request.
+
+    X-Forwarded-For is client-controlled, so it is only read when
+    TRUSTED_PROXY_COUNT proxies are known to append to it; the entry that the
+    outermost trusted proxy appended is parts[-count].
+    """
+    trusted = get_settings().trusted_proxy_count
     forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        parts = [p.strip() for p in forwarded.split(",")]
-        if parts:
-            return parts[0]
+    if trusted > 0 and forwarded:
+        parts = [p.strip() for p in forwarded.split(",") if p.strip()]
+        if len(parts) >= trusted:
+            return parts[-trusted]
     if request.client and request.client.host:
         return request.client.host
     return "127.0.0.1"

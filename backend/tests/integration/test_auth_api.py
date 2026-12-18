@@ -175,9 +175,12 @@ def test_full_auth_flow_and_lifecycle(auth_client: TestClient, tmp_path: Path) -
 
 
 @pytest.mark.integration
-def test_resend_verification_endpoint(auth_client: TestClient) -> None:
+def test_resend_verification_endpoint(auth_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     client = auth_client
-    from clauseguard.config import get_settings
+    from clauseguard.config import get_settings, reset_settings
+    # X-Forwarded-For below simulates a second client behind one trusted proxy.
+    monkeypatch.setenv("TRUSTED_PROXY_COUNT", "1")
+    reset_settings()
     mail_dir = Path(get_settings().mail_storage_dir)
     origin_header = {"Origin": "http://localhost:3000"}
 

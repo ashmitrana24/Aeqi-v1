@@ -237,6 +237,11 @@ class Settings(BaseSettings):
         default=20,
         description="Per-document rate limit for Ask questions per minute",
     )
+    trusted_proxy_count: int = Field(
+        default=0,
+        ge=0,
+        description="Number of reverse proxies that append to X-Forwarded-For (0 = ignore the header)",
+    )
     debug_log_prompts: bool = Field(
         default=False,
         description="Whether to log full prompt text (NEVER enabled in production)",
