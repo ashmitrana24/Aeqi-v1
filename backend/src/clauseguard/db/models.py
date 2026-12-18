@@ -378,7 +378,7 @@ class RiskSummaryRow(Base):
         UUID(as_uuid=True), ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True
     )
     score: Mapped[int] = mapped_column(Integer, nullable=False)
-    band: Mapped[str] = mapped_column(String(16), nullable=False)
+    band: Mapped[str] = mapped_column(String(16), nullable=False, index=True)  # ix_risk_summaries_band (0004)
     summary: Mapped[dict] = mapped_column(JSONB, nullable=False)
     version: Mapped[str] = mapped_column(String(32), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
