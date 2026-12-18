@@ -322,6 +322,29 @@ def _detect_heading(line: str) -> tuple[str, str, bool] | None:
     return None
 
 
+_RUN_IN_RE = re.compile(r"^(?P<title>[^.:;]{1,60}?)\s*[.:]\s+(?P<body>[A-Z0-9\"'(\u201c\u2018].*)$", re.DOTALL)
+_TITLE_MINOR_WORDS = {"a", "an", "and", "as", "by", "for", "in", "of", "on", "or", "the", "to", "with", "&"}
+
+
+def _split_run_in_heading(remainder: str) -> tuple[str, str]:
+    """Split "Term. The term is two years." into ("Term", "The term is two years.").
+
+    Only splits when the text before the first full stop or colon reads as a
+    short title (at most 8 words, each capitalised or a minor word); otherwise
+    returns (remainder, "") unchanged.
+    """
+    m = _RUN_IN_RE.match(remainder)
+    if not m:
+        return remainder, ""
+    title = m.group("title").strip()
+    words = title.split()
+    if not words or len(words) > 8 or not words[0][:1].isupper():
+        return remainder, ""
+    if not all(w[:1].isupper() or w.lower() in _TITLE_MINOR_WORDS for w in words):
+        return remainder, ""
+    return title, m.group("body").strip()
+
+
 # ---------------------------------------------------------------------------
 # Header/footer stripping
 # ---------------------------------------------------------------------------
@@ -699,7 +722,7 @@ def segment_clauses(
                 pid, _, pparent, plevel, p_char_start = pending_heading
                 # Accept as heading if starts with capital or is substantial
                 if stripped and (_CAP_RE.match(stripped) or len(stripped) > 3):
-                    heading_text = stripped
+                    heading_text, run_in_body = _split_run_in_heading(stripped)
                     pending_heading = None
                     # Start new clause
                     if current is not None:
@@ -715,6 +738,8 @@ def segment_clauses(
                         char_start=p_char_start,
                         char_end=total_len,
                     )
+                    if run_in_body:
+                        current.lines.append(run_in_body)
                     in_preamble = False
                     continue
                 else:
@@ -763,6 +788,9 @@ def segment_clauses(
                 # Heading is on the same line (or schedule starts): start clause immediately
                 if current is not None:
                     drafts.append(current)
+                run_in_body = ""
+                if not is_schedule:
+                    remainder, run_in_body = _split_run_in_heading(remainder)
                 current = _ClauseDraft(
                     clause_id=effective_id,
                     heading=remainder,
@@ -774,6 +802,8 @@ def segment_clauses(
                     char_start=ln.char_start,
                     char_end=total_len,
                 )
+                if run_in_body:
+                    current.lines.append(run_in_body)
                 in_preamble = False
             else:
                 # Number-only line; defer until we see the heading on the next line
