@@ -106,6 +106,8 @@ export interface SSEMetadataEvent {
 }
 
 export interface SSEDoneEvent {
+  /** Final answer text with redacted identifiers restored; prefer over concatenated deltas. */
+  answer?: string;
   status: "answered" | "insufficient_evidence" | "retrieve_only" | "declined_advice" | "declined_instruction" | "empty_response";
   token_count: number;
   latency_ms: number;

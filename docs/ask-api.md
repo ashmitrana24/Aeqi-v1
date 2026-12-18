@@ -409,6 +409,7 @@ export interface SSEMetadataEvent {
 }
 
 export interface SSEDoneEvent {
+  answer: string; // final text, redacted identifiers restored
   status: 'answered' | 'insufficient_evidence' | 'retrieve_only' | 'declined_advice';
   token_count: number;
   latency_ms: number;

@@ -258,7 +258,7 @@ export function useAskChat(documentId: string) {
               const finalMsg: MessageItem = {
                 id: assistantMsgId || `asst-${Date.now()}`,
                 role: "assistant",
-                content: accumulatedContent,
+                content: done.answer ?? accumulatedContent,
                 citations: done.citations || accumulatedCitations,
                 sources_searched: done.sources_searched || [],
                 token_count: done.token_count,
@@ -275,7 +275,7 @@ export function useAskChat(documentId: string) {
               setMessages((prev) => [...prev, finalMsg]);
               setStreamingMessage(null);
               setIsStreaming(false);
-              setLastCompletedAnswer(accumulatedContent);
+              setLastCompletedAnswer(done.answer ?? accumulatedContent);
               abortControllerRef.current = null;
 
               // Refresh conversation list in sidebar/dropdown

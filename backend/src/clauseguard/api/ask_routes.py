@@ -492,11 +492,11 @@ async def _stream_ask_generator(
                 if "\n" in line_buffer:
                     *completed_lines, line_buffer = line_buffer.split("\n")
                     for cl in completed_lines:
-                        cl_to_send = strip_citations_from_calculations(cl) + "\n"
+                        cl_to_send = strip_citations_from_calculations(restore_sensitive_pii(cl, pii_mapping)) + "\n"
                         yield f"event: delta\ndata: {json.dumps({'text': cl_to_send})}\n\n"
 
             if line_buffer:
-                cl_to_send = strip_citations_from_calculations(line_buffer)
+                cl_to_send = strip_citations_from_calculations(restore_sensitive_pii(line_buffer, pii_mapping))
                 yield f"event: delta\ndata: {json.dumps({'text': cl_to_send})}\n\n"
         except LLMEmptyResponseError as exc:
             logger.error("LLM empty response during streaming: %s", exc)
@@ -591,6 +591,8 @@ async def _stream_ask_generator(
         # Yield done event with complete verification fields
         done_payload = {
             "status": status,
+            # Final restored text: the client should prefer this over the concatenated deltas.
+            "answer": complete_text,
             "token_count": token_count,
             "latency_ms": elapsed_ms,
             "hidden_text_excluded": hidden_excluded,
