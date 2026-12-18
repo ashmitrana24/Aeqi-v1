@@ -18,6 +18,7 @@ import {
   Check,
   RotateCcw,
   X,
+  ChevronDown,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -125,7 +126,7 @@ export function renderAnswerTextWithCitations(
             onClick={() => onSelectCitation(matchedCitation)}
             title={`Jump to Page ${matchedCitation.page}${matchedCitation.heading ? ` (${matchedCitation.heading})` : ""}`}
             aria-label={chipText}
-            className="mx-0.5 inline-flex items-center gap-1 rounded-full bg-[var(--accent-subtle)] px-2 py-0.5 text-[11px] text-[var(--accent)] border border-[var(--accent)]/30 hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition-colors cursor-pointer select-none align-middle focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="mx-0.5 inline-flex items-center gap-1 rounded-xs bg-[var(--accent-subtle)] px-2 py-0.5 text-[11px] text-[var(--accent)] border border-[var(--accent)]/30 hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition-colors cursor-pointer select-none align-middle focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             {labelNode}
           </button>
@@ -157,7 +158,7 @@ export function AskTab({
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [showClearConfirmDialog, setShowClearConfirmDialog] = useState(false);
   const [consentModalDismissed, setConsentModalDismissed] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Queries
@@ -217,8 +218,10 @@ export function AskTab({
   }, [externalPrompt, askQuestion, onClearExternalPrompt]);
 
   // Auto-scroll to bottom of messages feed when new chunks or messages arrive
+  // Scroll only the message log. scrollIntoView would also scroll the window.
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
   }, [messages, streamingMessage]);
 
   const isVerified = currentUser?.email_verified ?? true;
@@ -248,8 +251,12 @@ export function AskTab({
     }
   };
 
-  const handleCopy = (messageId: string, content: string) => {
-    navigator.clipboard.writeText(content);
+  const handleCopy = async (messageId: string, content: string) => {
+    try {
+      await navigator.clipboard.writeText(content);
+    } catch {
+      return; // Clipboard blocked (permissions or insecure context): don't claim success.
+    }
     setCopiedMessageId(messageId);
     setTimeout(() => setCopiedMessageId(null), 2000);
   };
@@ -270,17 +277,17 @@ export function AskTab({
       {/* 1. Header Toolbar */}
       <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2.5 flex items-center justify-between text-xs">
         <div className="flex items-center gap-2">
-          <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--accent-subtle)] text-[var(--accent)] font-semibold">
+          <div className="flex h-6 w-6 items-center justify-center rounded-xs bg-[var(--accent-subtle)] text-[var(--accent)] font-semibold">
             <Sparkles className="h-3.5 w-3.5" />
           </div>
           <div>
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="font-semibold text-[var(--text-primary)]">Ask Aeqi</span>
-              <span className="rounded bg-[var(--bg-card-muted)] px-1.5 py-0.2 text-[10px] font-mono text-[var(--text-muted)] border border-[var(--border-subtle)]">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.84px] text-[var(--text-primary)]">Ask Aeqi</span>
+              <span className="rounded-xs bg-[var(--bg-card-muted)] px-1.5 py-0.2 text-[10px] font-mono text-[var(--text-muted)] border border-[var(--border-subtle)]">
                 {llmStatus?.model || "Aeqi Core"}
               </span>
               {isLocalProvider && (
-                <span className="rounded bg-[var(--bg-card-muted)] px-1.5 py-0.2 text-[10px] font-mono text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800/60">
+                <span className="rounded-xs bg-[var(--bg-card-muted)] px-1.5 py-0.2 text-[10px] font-mono text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800/60">
                   Runs on your computer
                 </span>
               )}
@@ -300,7 +307,7 @@ export function AskTab({
                 }
               }}
               aria-label="Select conversation"
-              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] py-1 px-2 text-xs text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none max-w-[130px] sm:max-w-[180px] truncate"
+              className="rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] py-1 px-2 text-xs text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none max-w-[130px] sm:max-w-[180px] truncate"
             >
               <option value="">Current / New Thread</option>
               {conversations.map((c) => (
@@ -317,7 +324,7 @@ export function AskTab({
               disabled={isDeletingConversation}
               title="Delete current conversation"
               aria-label="Delete conversation"
-              className="rounded-lg border border-[var(--border-subtle)] p-1 text-[var(--text-muted)] hover:text-red-600 hover:border-red-300 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="rounded-xs border border-[var(--border-subtle)] p-1 text-[var(--text-muted)] hover:text-red-600 hover:border-red-300 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -327,7 +334,7 @@ export function AskTab({
             onClick={() => setShowClearConfirmDialog(true)}
             title="Clear conversation"
             aria-label="Clear conversation"
-            className="flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] px-2 py-1 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--border-subtle)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="flex items-center gap-1 rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] px-2 py-1 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--border-subtle)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             <Plus className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Clear</span>
@@ -382,13 +389,14 @@ export function AskTab({
 
       {/* 6. Messages Feed & Empty State */}
       <div
+        ref={logRef}
         className="flex-1 overflow-y-auto p-4 space-y-4"
         role="log"
         aria-label="Conversation messages"
       >
         {messages.length === 0 && !streamingMessage && (
           <div className="py-8 px-2 text-center space-y-4 max-w-lg mx-auto">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent-subtle)] text-[var(--accent)] border border-[var(--accent)]/20 shadow-xs">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xs bg-[var(--accent-subtle)] text-[var(--accent)] border border-[var(--accent)]/20 shadow-xs">
               <Bot className="h-6 w-6" />
             </div>
 
@@ -404,8 +412,8 @@ export function AskTab({
             {/* Document Suggestions */}
             {suggestions.length > 0 && (
               <div className="pt-2 text-left space-y-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] block text-center">
-                  Suggested questions:
+                <span className="block text-center font-mono text-[10.5px] font-semibold uppercase tracking-[1.4px] text-[var(--text-muted)]">
+                  Suggested questions
                 </span>
                 <div className="flex flex-col gap-1.5">
                   {suggestions.slice(0, 4).map((s) => (
@@ -417,7 +425,7 @@ export function AskTab({
                         askQuestion(s.question);
                         textareaRef.current?.focus();
                       }}
-                      className="group flex items-start gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-2.5 text-xs text-left text-[var(--text-secondary)] hover:border-[var(--accent)] hover:bg-[var(--accent-subtle)]/40 hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                      className="group flex items-start gap-2 rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] p-2.5 text-xs text-left text-[var(--text-secondary)] hover:border-[var(--accent)] hover:bg-[var(--accent-subtle)]/40 hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                     >
                       <Sparkles className="h-3.5 w-3.5 text-[var(--accent)] mt-0.5 shrink-0 opacity-70 group-hover:opacity-100" />
                       <span className="leading-snug">{s.question}</span>
@@ -446,11 +454,11 @@ export function AskTab({
               className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
             >
               <div
-                className={`max-w-[90%] rounded-2xl p-3.5 text-xs leading-relaxed shadow-xs ${
+                className={`max-w-[90%] rounded-xs p-3.5 text-xs leading-relaxed shadow-xs ${
                   isUser
                     ? "bg-[var(--accent)] text-[var(--accent-fg)]"
                     : isDeclined
-                    ? "border border-blue-200 bg-blue-50/70 text-blue-900 dark:border-blue-900/40 dark:bg-blue-950/30 dark:text-blue-300"
+                    ? "border border-[var(--accent)]/25 bg-[var(--accent-subtle)] text-[var(--text-primary)]"
                     : "border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--text-primary)]"
                 }`}
               >
@@ -476,14 +484,14 @@ export function AskTab({
                 {!isUser && isEmptyResponse && (
                   <div
                     role="alert"
-                    className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                    className="mt-3 rounded-xs border border-red-200 bg-red-50 p-3 text-xs text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-start gap-2">
-                        <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
+                        <AlertTriangle className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400 mt-0.5" />
                         <div>
-                          <span className="font-semibold text-rose-900 dark:text-rose-200">Empty model response</span>
-                          <p className="mt-0.5 text-[11px] text-rose-700 dark:text-rose-300">
+                          <span className="font-semibold text-red-900 dark:text-red-200">Empty model response</span>
+                          <p className="mt-0.5 text-[11px] text-red-700 dark:text-red-300">
                             The AI model returned an empty response. Please retry.
                           </p>
                         </div>
@@ -496,7 +504,7 @@ export function AskTab({
                             type="button"
                             onClick={() => askQuestion(prevUser.content)}
                             disabled={isStreaming}
-                            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 shadow-xs hover:bg-rose-50 disabled:opacity-50 dark:border-rose-800 dark:bg-rose-900/50 dark:text-rose-200"
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-xs border border-red-300 bg-white px-2.5 py-1 text-xs font-medium text-red-700 shadow-xs hover:bg-red-50 disabled:opacity-50 dark:border-red-800 dark:bg-red-900/50 dark:text-red-200"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                             <span>Retry</span>
@@ -511,7 +519,7 @@ export function AskTab({
                 {!isUser && isUnverified && (
                   <div
                     role="alert"
-                    className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
+                    className="mt-3 rounded-xs border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
                   >
                     <div className="flex items-start gap-2">
                       <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
@@ -535,9 +543,9 @@ export function AskTab({
 
                 {/* 1.1: Search Mode Banner for Retrieve-Only */}
                 {!isUser && isSearchMode && (
-                  <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300">
+                  <div className="mt-3 rounded-xs border border-[var(--accent)]/25 bg-[var(--accent-subtle)] p-3 text-xs text-[var(--text-primary)]">
                     <div className="flex items-start gap-2">
-                      <FileText className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400 mt-0.5" />
+                      <FileText className="h-4 w-4 shrink-0 text-[var(--accent)] mt-0.5" />
                       <div className="space-y-1">
                         <span className="font-semibold">Search mode</span>
                         <p className="text-[11px] opacity-90">
@@ -550,8 +558,8 @@ export function AskTab({
 
                 {/* 1.1: Hidden content notice (shown for any hidden text, incl. off-page) */}
                 {!isUser && (m.hidden_text_excluded || m.hidden_content_detected) && (
-                  <div className="mt-2 rounded-lg border border-blue-200 bg-blue-50/70 p-2 text-[11px] text-blue-800 dark:border-blue-900/40 dark:bg-blue-950/30 dark:text-blue-300 flex items-center gap-1.5">
-                    <AlertCircle className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
+                  <div className="mt-2 rounded-xs border border-[var(--accent)]/25 bg-[var(--accent-subtle)] p-2 text-[11px] text-[var(--text-primary)] flex items-center gap-1.5">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
                     <span>
                       {m.hidden_text_excluded
                         ? "Hidden text in this document was not sent to the assistant."
@@ -562,8 +570,8 @@ export function AskTab({
 
                 {/* 1.1: Identifiers Masked Notice */}
                 {!isUser && (m.masked_count ?? 0) > 0 && (
-                  <div className="mt-2 rounded-lg border border-blue-200 bg-blue-50/70 p-2 text-[11px] text-blue-800 dark:border-blue-900/40 dark:bg-blue-950/30 dark:text-blue-300 flex items-center gap-1.5">
-                    <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
+                  <div className="mt-2 rounded-xs border border-[var(--accent)]/25 bg-[var(--accent-subtle)] p-2 text-[11px] text-[var(--text-primary)] flex items-center gap-1.5">
+                    <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
                     <span>Personal identifiers were masked before sending.</span>
                   </div>
                 )}
@@ -571,30 +579,29 @@ export function AskTab({
                 {/* Collapsed "Sources searched" list for other retrieved clauses */}
                 {!isUser && !isSearchMode && !isDeclined && !isAbstention && m.sources_searched && m.sources_searched.length > 0 && (
                   <details
-                    className="mt-3 group rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs overflow-hidden"
+                    className="mt-3 group rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs overflow-hidden"
                   >
-                    <summary className="cursor-pointer px-3 py-1.5 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-between select-none">
+                    <summary className="cursor-pointer list-none px-3 py-1.5 font-mono uppercase tracking-wider focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-between select-none">
                       <span className="flex items-center gap-1.5 text-[11px]">
                         <FileText className="h-3 w-3 text-[var(--accent)]" />
                         <span>Sources searched ({m.sources_searched.length})</span>
                       </span>
-                      <span className="text-[10px] text-[var(--text-muted)] group-open:rotate-180 transition-transform">
-                        ▼
-                      </span>
+                      <ChevronDown className="size-3.5 text-[var(--text-muted)] transition-transform group-open:rotate-180" aria-hidden="true" />
                     </summary>
                     <div className="border-t border-[var(--border-subtle)] p-2 space-y-1.5 bg-[var(--bg-card-muted)]/50">
                       {m.sources_searched.map((c, i) => (
-                        <div
+                        <button
+                          type="button"
                           key={`${c.chunk_id}-${i}`}
                           onClick={() => onSelectCitation(c)}
-                          className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] p-2 hover:border-[var(--border-hover)] cursor-pointer transition-colors"
+                          className="block w-full cursor-pointer rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] p-2 text-left transition-colors hover:border-[var(--border-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                         >
                           <div className="flex items-center justify-between text-[11px] font-medium text-[var(--text-primary)]">
                             <span className="font-mono text-[var(--accent)]">
                               {c.clause_id ? (c.clause_id === "0" ? "Preamble" : `Clause ${c.clause_id}`) : `Ref ${i + 1}`}
                               {c.heading ? ` • ${c.heading}` : ""}
                             </span>
-                            <span className="rounded bg-[var(--bg-card-muted)] px-1.5 py-0.2 text-[10px] font-mono text-[var(--text-muted)] border border-[var(--border-subtle)]">
+                            <span className="rounded-xs bg-[var(--bg-card-muted)] px-1.5 py-0.2 text-[10px] font-mono text-[var(--text-muted)] border border-[var(--border-subtle)]">
                               Page {c.page}
                             </span>
                           </div>
@@ -603,7 +610,7 @@ export function AskTab({
                               &ldquo;{c.text_snippet}&rdquo;
                             </p>
                           )}
-                        </div>
+                        </button>
                       ))}
                     </div>
                   </details>
@@ -613,30 +620,29 @@ export function AskTab({
                 {!isUser && isSearchMode && m.citations && m.citations.length > 0 && (
                   <details
                     open
-                    className="mt-3 group rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs overflow-hidden"
+                    className="mt-3 group rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs overflow-hidden"
                   >
-                    <summary className="cursor-pointer px-3 py-1.5 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-between select-none">
+                    <summary className="cursor-pointer list-none px-3 py-1.5 font-mono uppercase tracking-wider focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-between select-none">
                       <span className="flex items-center gap-1.5 text-[11px]">
                         <FileText className="h-3 w-3 text-[var(--accent)]" />
                         <span>Sources ({m.citations.length})</span>
                       </span>
-                      <span className="text-[10px] text-[var(--text-muted)] group-open:rotate-180 transition-transform">
-                        ▼
-                      </span>
+                      <ChevronDown className="size-3.5 text-[var(--text-muted)] transition-transform group-open:rotate-180" aria-hidden="true" />
                     </summary>
                     <div className="border-t border-[var(--border-subtle)] p-2 space-y-1.5 bg-[var(--bg-card-muted)]/50">
                       {m.citations.map((c, i) => (
-                        <div
+                        <button
+                          type="button"
                           key={`${c.chunk_id}-${i}`}
                           onClick={() => onSelectCitation(c)}
-                          className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] p-2 hover:border-[var(--border-hover)] cursor-pointer transition-colors"
+                          className="block w-full cursor-pointer rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] p-2 text-left transition-colors hover:border-[var(--border-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                         >
                           <div className="flex items-center justify-between text-[11px] font-medium text-[var(--text-primary)]">
                             <span className="font-mono text-[var(--accent)]">
                               {c.clause_id ? (c.clause_id === "0" ? "Preamble" : `Clause ${c.clause_id}`) : `Ref ${i + 1}`}
                               {c.heading ? ` • ${c.heading}` : ""}
                             </span>
-                            <span className="rounded bg-[var(--bg-card-muted)] px-1.5 py-0.2 text-[10px] font-mono text-[var(--text-muted)] border border-[var(--border-subtle)]">
+                            <span className="rounded-xs bg-[var(--bg-card-muted)] px-1.5 py-0.2 text-[10px] font-mono text-[var(--text-muted)] border border-[var(--border-subtle)]">
                               Page {c.page}
                             </span>
                           </div>
@@ -645,7 +651,7 @@ export function AskTab({
                               &ldquo;{c.text_snippet}&rdquo;
                             </p>
                           )}
-                        </div>
+                        </button>
                       ))}
                     </div>
                   </details>
@@ -659,7 +665,7 @@ export function AskTab({
                         type="button"
                         onClick={() => handleCopy(m.id, m.content)}
                         aria-label={copiedMessageId === m.id ? "Answer copied" : "Copy answer"}
-                        className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-muted)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                        className="inline-flex items-center gap-1 rounded-xs px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-muted)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                       >
                         {copiedMessageId === m.id ? (
                           <>
@@ -678,7 +684,7 @@ export function AskTab({
                         onClick={() => regenerateAnswer(m.id)}
                         disabled={isStreaming}
                         aria-label="Regenerate answer"
-                        className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-muted)] transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                        className="inline-flex items-center gap-1 rounded-xs px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-muted)] transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                       >
                         <RotateCcw className="h-3 w-3" />
                         <span>Regenerate</span>
@@ -700,7 +706,7 @@ export function AskTab({
         {/* Live Streaming Message */}
         {streamingMessage && (
           <div className="flex flex-col items-start">
-            <div className="max-w-[90%] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-app)] p-3.5 text-xs text-[var(--text-primary)] leading-relaxed shadow-xs">
+            <div className="max-w-[90%] rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-app)] p-3.5 text-xs text-[var(--text-primary)] leading-relaxed shadow-xs">
               <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-[var(--accent)]">
                 <Sparkles className="h-3 w-3 animate-spin" />
                 <span>Aeqi is generating...</span>
@@ -727,14 +733,13 @@ export function AskTab({
           </div>
         )}
 
-        <div ref={messagesEndRef} />
       </div>
 
       {/* 7. Input Controls Bar */}
       <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 space-y-2">
         {/* Rate limit countdown banner */}
         {rateLimitCountdown !== null && (
-          <div className="rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-2 text-[11px] text-amber-800 dark:text-amber-300 flex items-center justify-between">
+          <div className="rounded-xs bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-2 text-[11px] text-amber-800 dark:text-amber-300 flex items-center justify-between">
             <span className="flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5" />
               <span>Rate limit active. Please wait {rateLimitCountdown}s before asking again.</span>
@@ -742,13 +747,15 @@ export function AskTab({
           </div>
         )}
 
-        <div className="relative rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] focus-within:border-[var(--accent)] transition-colors">
+        <div className="relative rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-app)] focus-within:border-[var(--accent)] transition-colors">
           <textarea
             ref={textareaRef}
             rows={2}
             value={inputText}
             onChange={(e) => setInputText(e.target.value.slice(0, 1000))}
             onKeyDown={handleKeyDown}
+            aria-label="Question about this contract"
+            maxLength={1000}
             disabled={!isVerified || !isAvailable || isConsentRequired || consentDeclined || Boolean(rateLimitCountdown)}
             placeholder={
               !isVerified
@@ -781,7 +788,7 @@ export function AskTab({
                   type="button"
                   onClick={stopGeneration}
                   aria-label="Stop generating"
-                  className="inline-flex items-center gap-1 rounded-lg bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700 transition-colors shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-600"
+                  className="inline-flex items-center gap-1 rounded-xs bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700 transition-colors shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-600"
                 >
                   <Square className="h-3 w-3 fill-current" />
                   <span>Stop</span>
@@ -792,7 +799,7 @@ export function AskTab({
                   onClick={handleSend}
                   disabled={!canSend}
                   aria-label="Send question"
-                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-2.5 py-1 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  className="inline-flex items-center gap-1 rounded-xs bg-[var(--accent)] px-2.5 py-1 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 >
                   <ArrowUp className="h-3.5 w-3.5" />
                   <span>Send</span>
@@ -816,10 +823,10 @@ export function AskTab({
         }}
       >
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm transition-opacity" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-xl focus:outline-none">
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-stone-950/40 backdrop-blur-sm transition-opacity" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-xl focus:outline-none">
             <div className="flex items-start gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent-subtle)] text-[var(--accent)]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xs bg-[var(--accent-subtle)] text-[var(--accent)]">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <div className="flex-1">
@@ -837,7 +844,7 @@ export function AskTab({
                     setConsentModalDismissed(true);
                     declineConsent();
                   }}
-                  className="rounded-lg p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  className="rounded-xs p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                   aria-label="Close"
                 >
                   <X className="h-4 w-4" />
@@ -853,7 +860,7 @@ export function AskTab({
                     setConsentModalDismissed(true);
                     declineConsent();
                   }}
-                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  className="rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 >
                   Cancel
                 </button>
@@ -864,7 +871,7 @@ export function AskTab({
                   acceptConsent();
                   setConsentModalDismissed(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                className="inline-flex items-center gap-1.5 rounded-xs bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
               >
                 <span>Use anyway</span>
               </button>
@@ -876,10 +883,10 @@ export function AskTab({
       {/* 1.6: Clear Conversation Confirmation Dialog reusing DeleteDialog classes */}
       <Dialog.Root open={showClearConfirmDialog} onOpenChange={setShowClearConfirmDialog}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm transition-opacity" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-xl focus:outline-none">
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-stone-950/40 backdrop-blur-sm transition-opacity" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-xl focus:outline-none">
             <div className="flex items-start gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-400">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xs bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-400">
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div className="flex-1">
@@ -892,7 +899,7 @@ export function AskTab({
               </div>
               <Dialog.Close asChild>
                 <button
-                  className="rounded-lg p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  className="rounded-xs p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                   aria-label="Close"
                 >
                   <X className="h-4 w-4" />
@@ -904,7 +911,7 @@ export function AskTab({
               <Dialog.Close asChild>
                 <button
                   type="button"
-                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  className="rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 >
                   Cancel
                 </button>
@@ -915,7 +922,7 @@ export function AskTab({
                   clearChat();
                   setShowClearConfirmDialog(false);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                className="inline-flex items-center gap-1.5 rounded-xs bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
               >
                 <span>Clear conversation</span>
               </button>
