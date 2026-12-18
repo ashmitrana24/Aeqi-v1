@@ -26,6 +26,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from clauseguard.api.deps import get_cfg, get_db, get_store
 from clauseguard.auth.deps import get_current_user, get_verified_user
@@ -157,6 +158,23 @@ async def upload_document(
 
     pdf_bytes = buf.getvalue()
 
+    # PDF parsing, hashing, file write, DB and Redis are all blocking: run them off the event loop.
+    return await run_in_threadpool(
+        _validate_store_enqueue, pdf_bytes, total, file.filename, db, store, cfg, current_user
+    )
+
+
+
+def _validate_store_enqueue(
+    pdf_bytes: bytes,
+    total: int,
+    filename: str | None,
+    db: Session,
+    store: FileStore,
+    cfg: Settings,
+    current_user: User,
+) -> JSONResponse:
+    """Validate the PDF, deduplicate, store it and enqueue the job (blocking work)."""
     # --- PyMuPDF validation ---
     try:
         doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
@@ -204,7 +222,7 @@ async def upload_document(
         id=uuid.uuid4(),
         user_id=current_user.id,
         sha256=sha256,
-        original_filename=file.filename or "upload.pdf",
+        original_filename=filename or "upload.pdf",
         size_bytes=total,
         storage_key=storage_key,
         page_count=None,
