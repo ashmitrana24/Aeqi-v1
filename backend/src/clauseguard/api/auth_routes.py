@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session as DBSession
@@ -57,9 +58,26 @@ logger = logging.getLogger("clauseguard.api.auth_routes")
 auth_router = APIRouter(prefix="/v1/auth", tags=["Authentication"])
 
 GENERIC_EMAIL_DISPATCH_MESSAGE = "If that email can be used, we sent a message."
-EMAIL_SEND_FAILED_MESSAGE = (
-    "We couldn't send the email right now. You can press Resend in a minute."
-)
+
+
+def _deliver_mail(send: Callable[[str, str], None], to: str, token: str, kind: str) -> None:
+    """Send one email after the response has gone out. Failures are logged, never raised."""
+    try:
+        send(to, token)
+    except Exception as exc:
+        logger.error("Failed to send %s email: %s", kind, type(exc).__name__)
+
+
+def _send_mail_later(
+    tasks: BackgroundTasks, send: Callable[[str, str], None], to: str, token: str, kind: str
+) -> None:
+    """Queue mail as a background task.
+
+    Sending inside the request made known accounts measurably slower than unknown
+    ones (SMTP round trip) and let an SMTP failure change the response body, both
+    of which reveal whether an email is registered.
+    """
+    tasks.add_task(_deliver_mail, send, to, token, kind)
 
 
 def _err(code: str, detail: str, status: int, reason: str | None = None) -> JSONResponse:
@@ -100,6 +118,7 @@ def signup(
     request: Request,
     db: Annotated[DBSession, Depends(get_db)],
     cfg: Annotated[Settings, Depends(get_cfg)],
+    background_tasks: BackgroundTasks,
 ) -> JSONResponse:
     """Register a new user account.
 
@@ -126,7 +145,9 @@ def signup(
     ).scalar_one_or_none()
 
     if existing is not None:
-        # Enumeration safety: return same response without sending email
+        # Enumeration safety: pay the same Argon2 cost as a real signup, send nothing,
+        # and return the same body.
+        hash_password(req.password)
         return JSONResponse(
             status_code=200,
             content=GenericMessageResponse(message=GENERIC_EMAIL_DISPATCH_MESSAGE).model_dump(),
@@ -159,15 +180,9 @@ def signup(
         db.add(token_entry)
         db.commit()
 
-        mailer = get_mailer(cfg)
-        try:
-            mailer.send_verification_email(user.email, raw_token)
-        except Exception as exc:
-            logger.error("Failed to send verification email: %s", type(exc).__name__)
-            return JSONResponse(
-                status_code=200,
-                content=GenericMessageResponse(message=EMAIL_SEND_FAILED_MESSAGE).model_dump(),
-            )
+        _send_mail_later(
+            background_tasks, get_mailer(cfg).send_verification_email, user.email, raw_token, "verification"
+        )
     else:
         db.commit()
 
@@ -355,6 +370,7 @@ def resend_verification(
     request: Request,
     db: Annotated[DBSession, Depends(get_db)],
     cfg: Annotated[Settings, Depends(get_cfg)],
+    background_tasks: BackgroundTasks,
     req: ResendVerificationRequest | None = None,
 ) -> JSONResponse:
     """Resend email verification token (rate limited: 5 per hour).
@@ -425,15 +441,7 @@ def resend_verification(
     db.add(token_entry)
     db.commit()
 
-    mailer = get_mailer(cfg)
-    try:
-        mailer.send_verification_email(user.email, raw_token)
-    except Exception as exc:
-        logger.error("Failed to send verification email: %s", type(exc).__name__)
-        return JSONResponse(
-            status_code=200,
-            content=GenericMessageResponse(message=EMAIL_SEND_FAILED_MESSAGE).model_dump(),
-        )
+    _send_mail_later(background_tasks, get_mailer(cfg).send_verification_email, user.email, raw_token, "verification")
 
     return JSONResponse(
         status_code=200,
@@ -452,6 +460,7 @@ def request_password_reset(
     request: Request,
     db: Annotated[DBSession, Depends(get_db)],
     cfg: Annotated[Settings, Depends(get_cfg)],
+    background_tasks: BackgroundTasks,
 ) -> JSONResponse:
     """Request a password reset link.
 
@@ -493,15 +502,7 @@ def request_password_reset(
         db.add(token_entry)
         db.commit()
 
-        mailer = get_mailer(cfg)
-        try:
-            mailer.send_password_reset_email(user.email, raw_token)
-        except Exception as exc:
-            logger.error("Failed to send password reset email: %s", type(exc).__name__)
-            return JSONResponse(
-                status_code=200,
-                content=GenericMessageResponse(message=EMAIL_SEND_FAILED_MESSAGE).model_dump(),
-            )
+        _send_mail_later(background_tasks, get_mailer(cfg).send_password_reset_email, user.email, raw_token, "password reset")
 
     return JSONResponse(
         status_code=200,

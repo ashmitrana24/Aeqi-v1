@@ -465,55 +465,61 @@ def test_auth_callers_handle_mailer_failure_gracefully(monkeypatch: pytest.Monke
     monkeypatch.setattr(auth_routes, "get_mailer", lambda _cfg: _FailingMailer())
     monkeypatch.setattr(auth_routes, "RateLimiter", lambda: _FakeLimiter())
 
-    # 1. Signup: user is committed and friendly message is returned
+    # Mail is sent after the response, so an SMTP failure can no longer change the
+    # body (that difference revealed which emails are registered). The failure is
+    # logged by the background task instead.
+    from fastapi import BackgroundTasks
+
+    def _run(tasks: BackgroundTasks) -> None:
+        for task in tasks.tasks:
+            task.func(*task.args, **task.kwargs)
+
+    # 1. Signup: user is committed and the generic message is returned
     db_signup = MagicMock()
     db_signup.execute.return_value.scalar_one_or_none.return_value = None
+    tasks = BackgroundTasks()
     res_signup = auth_routes.signup(
         SignupRequest(email="alice@example.com", password="CorrectHorseBatteryStaple1!"),
         fake_request,
         db_signup,
         cfg,
+        tasks,
     )
     assert res_signup.status_code == 200
     assert db_signup.commit.called
-    assert b"We couldn't send the email right now. You can press Resend in a minute." in res_signup.body
-    assert b"Traceback" not in res_signup.body
+    assert auth_routes.GENERIC_EMAIL_DISPATCH_MESSAGE.encode() in res_signup.body
+    _run(tasks)  # must not raise
 
-    # 2. Resend verification: friendly message when mailer fails
+    # 2. Resend verification: same generic message even though the mailer fails
     db_resend = MagicMock()
     db_resend.execute.return_value.scalar_one_or_none.return_value = fake_user
+    tasks = BackgroundTasks()
     res_resend = auth_routes.resend_verification(
-        fake_request,
-        db_resend,
-        cfg,
-        ResendVerificationRequest(email="alice@example.com"),
+        fake_request, db_resend, cfg, tasks, ResendVerificationRequest(email="alice@example.com")
     )
     assert res_resend.status_code == 200
-    assert b"We couldn't send the email right now. You can press Resend in a minute." in res_resend.body
+    assert b"Verification email sent if eligible." in res_resend.body
+    _run(tasks)
 
     # 3. Resend verification: rate limit still applies
     monkeypatch.setattr(auth_routes, "RateLimiter", lambda: _FakeLimiter(resend_retry=42))
     res_limited = auth_routes.resend_verification(
-        fake_request,
-        db_resend,
-        cfg,
-        ResendVerificationRequest(email="alice@example.com"),
+        fake_request, db_resend, cfg, BackgroundTasks(), ResendVerificationRequest(email="alice@example.com")
     )
     assert res_limited.status_code == 429
     assert res_limited.headers.get("Retry-After") == "42"
 
-    # 4. Forgot password: friendly message when mailer fails
+    # 4. Forgot password: generic message even though the mailer fails
     monkeypatch.setattr(auth_routes, "RateLimiter", lambda: _FakeLimiter())
     db_reset = MagicMock()
     db_reset.execute.return_value.scalar_one_or_none.return_value = fake_user
+    tasks = BackgroundTasks()
     res_reset = auth_routes.request_password_reset(
-        RequestPasswordResetRequest(email="alice@example.com"),
-        fake_request,
-        db_reset,
-        cfg,
+        RequestPasswordResetRequest(email="alice@example.com"), fake_request, db_reset, cfg, tasks
     )
     assert res_reset.status_code == 200
-    assert b"We couldn't send the email right now. You can press Resend in a minute." in res_reset.body
+    assert auth_routes.GENERIC_EMAIL_DISPATCH_MESSAGE.encode() in res_reset.body
+    _run(tasks)
 
 
 @pytest.mark.unit

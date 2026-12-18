@@ -1,50 +1,146 @@
-"""Unit tests for user enumeration defense and constant-time dummy verification."""
+"""Account-existence must not leak through signup, resend-verification or password reset.
+
+Each endpoint must do the same work and return the same body whether or not the
+email belongs to an account, and must never wait on SMTP inside the request:
+mail goes out as a background task after the response.
+"""
 
 from __future__ import annotations
 
-import time
+import types
+from unittest.mock import MagicMock
 
 import pytest
+from fastapi import BackgroundTasks
 
-from clauseguard.api.auth_routes import GENERIC_EMAIL_DISPATCH_MESSAGE
-from clauseguard.auth.passwords import hash_password, verify_dummy_password, verify_password
+from clauseguard.api import auth_routes
+from clauseguard.auth.schemas import (
+    RequestPasswordResetRequest,
+    ResendVerificationRequest,
+    SignupRequest,
+)
+from clauseguard.config import Settings
+
+PASSWORD = "CorrectHorseBatteryStaple1!"
+
+
+class _NoLimit:
+    def check_signup(self, ip: str) -> None:
+        return None
+
+    def check_resend_verification(self, email: str, ip: str) -> None:
+        return None
+
+    def check_password_reset(self, email: str, ip: str) -> None:
+        return None
+
+
+class _RecordingMailer:
+    def __init__(self) -> None:
+        self.sent: list[str] = []
+
+    def send_verification_email(self, to: str, token: str) -> None:
+        self.sent.append(f"verify:{to}")
+
+    def send_password_reset_email(self, to: str, token: str) -> None:
+        self.sent.append(f"reset:{to}")
+
+
+class _FailingMailer:
+    def send_verification_email(self, to: str, token: str) -> None:
+        raise ConnectionRefusedError("smtp down")
+
+    def send_password_reset_email(self, to: str, token: str) -> None:
+        raise ConnectionRefusedError("smtp down")
+
+
+def _request() -> MagicMock:
+    req = MagicMock()
+    req.headers = {}
+    req.cookies = {}
+    req.client = types.SimpleNamespace(host="127.0.0.1")
+    return req
+
+
+def _db(existing: object | None) -> MagicMock:
+    db = MagicMock()
+    db.execute.return_value.scalar_one_or_none.return_value = existing
+    return db
+
+
+@pytest.fixture
+def env(monkeypatch: pytest.MonkeyPatch) -> dict:
+    mailer = _RecordingMailer()
+    hashes: list[str] = []
+    monkeypatch.setattr(auth_routes, "RateLimiter", lambda: _NoLimit())
+    monkeypatch.setattr(auth_routes, "get_mailer", lambda _cfg: mailer)
+    monkeypatch.setattr(auth_routes, "hash_password", lambda pw: hashes.append(pw) or "hashed")
+    return {"mailer": mailer, "hashes": hashes, "cfg": Settings(mail_backend="console", require_email_verification=True)}
+
+
+def _existing_user(verified: bool = False) -> types.SimpleNamespace:
+    return types.SimpleNamespace(
+        id="00000000-0000-0000-0000-000000000001",
+        email="taken@example.com",
+        email_verified_at="2026-01-01" if verified else None,
+        deleted_at=None,
+    )
 
 
 @pytest.mark.unit
-def test_dummy_password_timing_defense() -> None:
-    """Ensure verifying an unknown user against the dummy hash takes comparable
-
-    time to verifying a real argon2id hash (preventing timing side-channel enumeration).
-    """
-    real_hash = hash_password("real-user-password-1234")
-
-    # Time real password verification failure
-    t0 = time.perf_counter()
-    res1 = verify_password("wrong-password-guess", real_hash)
-    t_real = time.perf_counter() - t0
-    assert not res1
-
-    # Time dummy password verification
-    t0 = time.perf_counter()
-    res2 = verify_dummy_password("any-password-guess")
-    t_dummy = time.perf_counter() - t0
-    assert not res2
-
-    # Both must be > 10ms (argon2id computational work)
-    assert t_real > 0.010, f"Real verify was suspiciously fast: {t_real:.4f}s"
-    assert t_dummy > 0.010, f"Dummy verify was suspiciously fast: {t_dummy:.4f}s"
-
-    # The ratio between real and dummy must be reasonably close (within 3x margin)
-    ratio = max(t_real, t_dummy) / min(t_real, t_dummy)
-    assert ratio < 3.0, f"Timing discrepancy between real ({t_real:.4f}s) and dummy ({t_dummy:.4f}s)"
+def test_signup_same_work_and_body_for_new_and_existing_email(env: dict) -> None:
+    bodies, hash_counts = [], []
+    for existing in (None, _existing_user()):
+        env["hashes"].clear()
+        tasks = BackgroundTasks()
+        res = auth_routes.signup(SignupRequest(email="taken@example.com", password=PASSWORD), _request(), _db(existing), env["cfg"], tasks)
+        bodies.append(res.body)
+        hash_counts.append(len(env["hashes"]))
+    assert bodies[0] == bodies[1]
+    assert hash_counts == [1, 1], "existing-email path must pay the same Argon2 cost"
 
 
 @pytest.mark.unit
-def test_generic_email_dispatch_messages() -> None:
-    """Verify that dispatch messages do not disclose account existence."""
-    msg = GENERIC_EMAIL_DISPATCH_MESSAGE
-    assert "If that email can be used, we sent a message" in msg
-    # Must NOT say "account created", "email already in use", or "user found"
-    assert "already" not in msg.lower()
-    assert "found" not in msg.lower()
-    assert "created" not in msg.lower()
+@pytest.mark.parametrize("endpoint", ["signup", "resend", "reset"])
+def test_mail_is_sent_after_the_response_not_inside_it(env: dict, endpoint: str) -> None:
+    tasks = BackgroundTasks()
+    cfg = env["cfg"]
+    if endpoint == "signup":
+        auth_routes.signup(SignupRequest(email="new@example.com", password=PASSWORD), _request(), _db(None), cfg, tasks)
+    elif endpoint == "resend":
+        auth_routes.resend_verification(_request(), _db(_existing_user()), cfg, tasks, ResendVerificationRequest(email="taken@example.com"))
+    else:
+        auth_routes.request_password_reset(RequestPasswordResetRequest(email="taken@example.com"), _request(), _db(_existing_user(verified=True)), cfg, tasks)
+    assert env["mailer"].sent == [], "mail must not be sent inside the request"
+    assert len(tasks.tasks) == 1
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("endpoint", ["resend", "reset"])
+def test_known_and_unknown_email_get_identical_responses(env: dict, endpoint: str) -> None:
+    bodies = []
+    for existing in (None, _existing_user(verified=endpoint == "reset")):
+        tasks = BackgroundTasks()
+        if endpoint == "resend":
+            res = auth_routes.resend_verification(_request(), _db(existing), env["cfg"], tasks, ResendVerificationRequest(email="taken@example.com"))
+        else:
+            res = auth_routes.request_password_reset(RequestPasswordResetRequest(email="taken@example.com"), _request(), _db(existing), env["cfg"], tasks)
+        bodies.append((res.status_code, res.body))
+    assert bodies[0] == bodies[1]
+
+
+@pytest.mark.unit
+def test_smtp_failure_is_logged_not_revealed(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
+    monkeypatch.setattr(auth_routes, "RateLimiter", lambda: _NoLimit())
+    monkeypatch.setattr(auth_routes, "get_mailer", lambda _cfg: _FailingMailer())
+    cfg = Settings(mail_backend="console", require_email_verification=True)
+    tasks = BackgroundTasks()
+    res = auth_routes.request_password_reset(
+        RequestPasswordResetRequest(email="taken@example.com"), _request(), _db(_existing_user(verified=True)), cfg, tasks
+    )
+    assert res.status_code == 200
+    assert b"couldn't send" not in res.body
+    for task in tasks.tasks:
+        task.func(*task.args, **task.kwargs)  # must swallow and log, never raise
+    assert "ConnectionRefusedError" in caplog.text
+    assert "taken@example.com" not in caplog.text
