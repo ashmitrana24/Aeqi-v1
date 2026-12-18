@@ -226,6 +226,7 @@ To prevent denial-of-service and avoid exhausting upstream LLM quota, `POST /v1/
 ### 5.2 Hidden Text Exclusion
 Text detected as suspicious or hidden by Module 3 PDF forensics (such as `white_on_white` contrast evasion, `render_mode_3` invisible text, or `sub_1pt_font` microscopic spans) is **strictly excluded** from the model prompt context to prevent invisible prompt injection attacks.
 When hidden spans are detected, the API sets `hidden_text_excluded: true` in the final response and SSE `done` event.
+Separately, `hidden_content_detected: true` is set whenever PDF forensics found any hidden text in the document, even if none of it overlapped a retrieved excerpt (for example off-page text, which never appears in the extracted page text). It is sent in the final response, the SSE `metadata` event, and every SSE `done` event, so the UI can always tell the user.
 
 ### 5.3 Algorithmic & Contextual PII Redaction
 Before contract excerpts reach any external provider, sensitive identifiers are sanitized:
@@ -366,6 +367,7 @@ export interface AskAnswerResponse {
   token_count?: number | null;
   latency_ms?: number | null;
   hidden_text_excluded?: boolean;
+  hidden_content_detected?: boolean;
   verified?: boolean;
   unverified_reasons?: string[];
   masked_count?: number;
@@ -403,6 +405,7 @@ export interface ConversationDetailResponse {
 export interface SSEMetadataEvent {
   conversation_id: string;
   message_id: string;
+  hidden_content_detected: boolean;
 }
 
 export interface SSEDoneEvent {

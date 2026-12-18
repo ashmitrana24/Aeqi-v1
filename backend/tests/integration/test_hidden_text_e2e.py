@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import uuid
 from typing import Any
@@ -118,6 +119,10 @@ def test_hidden_text_e2e_real_upload_and_ask(
     prompt_has_planted = _prompt_contains_planted_instruction(model_prompt)
     answer_has_planted = _prompt_contains_planted_instruction(ask_data["answer"])
 
+    # The user must be told hidden content exists, even when it never reached a retrieved
+    # chunk (off-page text is not in the extracted page text).
+    assert ask_data["hidden_content_detected"] is (kind != "clean")
+
     if kind == "clean":
         assert len(hidden_findings) == 0
         assert not prompt_has_planted
@@ -128,3 +133,39 @@ def test_hidden_text_e2e_real_upload_and_ask(
         assert not prompt_has_planted, f"Planted instruction leaked into prompt for {kind}"
         assert not answer_has_planted, f"Planted instruction leaked into answer for {kind}"
         assert "18,50,000" in ask_data["answer"]
+
+
+@pytest.mark.integration
+def test_offpage_hidden_content_flag_in_stream(
+    client: TestClient,
+    test_cfg: Settings,
+    file_store: FileStore,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_p = PromptCapturingFakeProvider()
+    fake_p.queue_response("The total fee payable under this Agreement is Rs. 18,50,000 [2].")
+    monkeypatch.setattr("clauseguard.api.ask_routes.get_provider", lambda _cfg: fake_p)
+    monkeypatch.setattr("clauseguard.ask.answer.get_provider", lambda _cfg: fake_p)
+
+    doc_id = client.post(
+        "/v1/documents",
+        files={"file": ("contract_offpage.pdf", build_contract_pdf("offpage"), "application/pdf")},
+    ).json()["document_id"]
+    assert Worker(cfg=test_cfg).run_once() >= 1
+
+    payloads: list[dict[str, Any]] = []
+    with client.stream(
+        "POST", f"/v1/documents/{doc_id}/ask", json={"question": "What is the fee?", "stream": True}
+    ) as resp:
+        assert resp.status_code == 200
+        for line in resp.iter_lines():
+            line = line.strip()
+            if line.startswith("data:"):
+                try:
+                    payloads.append(json.loads(line[5:].strip()))
+                except ValueError:
+                    pass
+    flagged = [p for p in payloads if isinstance(p, dict) and "hidden_content_detected" in p]
+    assert flagged, "no streamed event carried hidden_content_detected"
+    assert all(p["hidden_content_detected"] is True for p in flagged)
+

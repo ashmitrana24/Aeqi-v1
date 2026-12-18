@@ -42,6 +42,18 @@ def _normalize_ws(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
+def has_hidden_content(findings: Sequence[Any] | None) -> bool:
+    """True if PDF forensics found hidden text anywhere in the document.
+
+    Independent of chunk matching: off-page text never reaches the extracted page
+    text, so it can never match a retrieved chunk, yet the user must still be told.
+    """
+    return any(
+        getattr(f, "module", "") == "pdf_forensics" and getattr(f, "type", "") in HIDDEN_TEXT_TYPES
+        for f in findings or ()
+    )
+
+
 def sanitize_contract_context(
     chunk_texts: Sequence[str],
     hidden_findings: Sequence[Any] | None = None,

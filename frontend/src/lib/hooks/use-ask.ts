@@ -267,6 +267,7 @@ export function useAskChat(documentId: string) {
                 verified: done.verified,
                 unverified_reasons: done.unverified_reasons,
                 hidden_text_excluded: done.hidden_text_excluded,
+                hidden_content_detected: done.hidden_content_detected,
                 masked_count: done.masked_count,
                 status: done.status,
                 verification_kind: done.verification_kind,

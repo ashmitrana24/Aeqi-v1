@@ -548,11 +548,15 @@ export function AskTab({
                   </div>
                 )}
 
-                {/* 1.1: Hidden Text Excluded Notice */}
-                {!isUser && m.hidden_text_excluded && (
+                {/* 1.1: Hidden content notice (shown for any hidden text, incl. off-page) */}
+                {!isUser && (m.hidden_text_excluded || m.hidden_content_detected) && (
                   <div className="mt-2 rounded-lg border border-blue-200 bg-blue-50/70 p-2 text-[11px] text-blue-800 dark:border-blue-900/40 dark:bg-blue-950/30 dark:text-blue-300 flex items-center gap-1.5">
                     <AlertCircle className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
-                    <span>Hidden text in this document was not sent to the assistant.</span>
+                    <span>
+                      {m.hidden_text_excluded
+                        ? "Hidden text in this document was not sent to the assistant."
+                        : "Hidden content was found in this document. It was not used for this answer; see the integrity findings."}
+                    </span>
                   </div>
                 )}
 

@@ -278,6 +278,7 @@ class AskAnswerResponse(BaseModel):
     token_count: int | None = None
     latency_ms: int | None = None
     hidden_text_excluded: bool = False
+    hidden_content_detected: bool = False
     verification_kind: str = Field(default="answered", description="'answered' | 'abstention' | 'declined_advice' | 'declined_instruction'")
     verified: bool = True
     unverified_reasons: list[str] = Field(default_factory=list)

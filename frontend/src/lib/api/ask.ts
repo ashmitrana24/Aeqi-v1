@@ -56,6 +56,7 @@ export interface AskAnswerResponse {
   token_count?: number | null;
   latency_ms?: number | null;
   hidden_text_excluded?: boolean;
+  hidden_content_detected?: boolean;
   verified?: boolean;
   unverified_reasons?: string[];
   masked_count?: number;
@@ -73,6 +74,7 @@ export interface MessageItem {
   verified?: boolean;
   unverified_reasons?: string[];
   hidden_text_excluded?: boolean;
+  hidden_content_detected?: boolean;
   masked_count?: number;
   status?: string;
   verification_kind?: "answered" | "abstention" | "declined_advice" | "declined_instruction" | "empty_response";
@@ -100,6 +102,7 @@ export interface ConversationDetailResponse {
 export interface SSEMetadataEvent {
   conversation_id: string;
   message_id: string;
+  hidden_content_detected?: boolean;
 }
 
 export interface SSEDoneEvent {
@@ -107,6 +110,7 @@ export interface SSEDoneEvent {
   token_count: number;
   latency_ms: number;
   hidden_text_excluded?: boolean;
+  hidden_content_detected?: boolean;
   verification_kind?: "answered" | "abstention" | "declined_advice" | "declined_instruction" | "empty_response";
   verified?: boolean;
   unverified_reasons?: string[];

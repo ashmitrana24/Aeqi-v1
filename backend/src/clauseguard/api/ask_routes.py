@@ -45,6 +45,7 @@ from clauseguard.ask.judgment import (
 )
 from clauseguard.ask.privacy import (
     AEQI_SYSTEM_PROMPT,
+    has_hidden_content,
     redact_sensitive_pii,
     restore_sensitive_pii,
 )
@@ -286,6 +287,7 @@ async def ask_clauseguard(
             token_count=exec_res.token_count,
             latency_ms=exec_res.latency_ms,
             hidden_text_excluded=exec_res.hidden_text_excluded,
+            hidden_content_detected=has_hidden_content(hidden_findings),
             verification_kind=exec_res.verification.kind,
             verified=exec_res.verification.is_grounded,
             unverified_reasons=unverified_reasons,
@@ -331,9 +333,11 @@ async def _stream_ask_generator(
     assistant_msg_id = uuid.uuid4()
 
     # Yield initial metadata event
+    hidden_detected = has_hidden_content(hidden_findings)
     meta_payload = {
         "conversation_id": str(conversation_id),
         "message_id": str(assistant_msg_id),
+        "hidden_content_detected": hidden_detected,
     }
     yield f"event: metadata\ndata: {json.dumps(meta_payload)}\n\n"
 
@@ -349,6 +353,7 @@ async def _stream_ask_generator(
             "token_count": 0,
             "latency_ms": elapsed_ms,
             "hidden_text_excluded": False,
+            "hidden_content_detected": hidden_detected,
             "verification_kind": "declined_instruction",
             "verified": True,
             "unverified_reasons": [],
@@ -381,6 +386,7 @@ async def _stream_ask_generator(
             "token_count": 0,
             "latency_ms": elapsed_ms,
             "hidden_text_excluded": False,
+            "hidden_content_detected": hidden_detected,
             "verification_kind": "declined_advice",
             "verified": True,
             "unverified_reasons": [],
@@ -430,6 +436,7 @@ async def _stream_ask_generator(
                 "token_count": 0,
                 "latency_ms": elapsed_ms,
                 "hidden_text_excluded": False,
+                "hidden_content_detected": hidden_detected,
                 "verification_kind": "abstention",
                 "verified": True,
                 "unverified_reasons": [],
@@ -580,6 +587,7 @@ async def _stream_ask_generator(
             "token_count": token_count,
             "latency_ms": elapsed_ms,
             "hidden_text_excluded": hidden_excluded,
+            "hidden_content_detected": hidden_detected,
             "verification_kind": v_kind,
             "verified": is_verified,
             "unverified_reasons": unverified_reasons,
