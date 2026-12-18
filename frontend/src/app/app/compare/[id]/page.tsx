@@ -182,7 +182,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
             <button
               onClick={handleExplainClick}
               disabled={summaryMutation.isPending}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-fg)] shadow-sm hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             >
               {summaryMutation.isPending ? (
                 <>
@@ -369,7 +369,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
                   onClick={handleExplainClick}
                   disabled={summaryMutation.isPending}
                   aria-label="Retry explaining changes"
-                  className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50"
+                  className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-fg)] shadow-sm hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50"
                 >
                   <RotateCcw className="h-3 w-3" />
                   <span>Retry</span>
@@ -417,7 +417,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
                               type="button"
                               onClick={() => scrollToChange(cid)}
                               aria-label={`Jump to change ${cid}`}
-                              className="inline-flex items-center mx-1 px-1.5 py-0.5 rounded bg-[var(--accent)]/10 text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white font-mono text-[11px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                              className="inline-flex items-center mx-1 px-1.5 py-0.5 rounded bg-[var(--accent)]/10 text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] font-mono text-[11px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                               title={`Jump to change ${cid}`}
                             >
                               [{cid}]
@@ -484,7 +484,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
                           ? "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"
                           : pair.status === "modified"
                           ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-                          : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                          : "bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300"
                       }`}
                     >
                       {pair.status}
@@ -614,7 +614,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
                               <span className="font-mono font-bold text-[var(--accent)] text-[11px]">
                                 [{ch.id}]
                               </span>
-                              <span className="rounded bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)] capitalize">
+                              <span className="rounded bg-stone-100 dark:bg-stone-800 px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)] capitalize">
                                 {ch.kind.replace(/_/g, " ")}
                               </span>
                             </div>
@@ -766,7 +766,7 @@ export default function CompareDetailPage({ params }: ComparePageProps) {
               <button
                 type="button"
                 onClick={handleAcceptConsent}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
               >
                 <Check className="h-3.5 w-3.5" />
                 <span>Agree &amp; Summarise</span>

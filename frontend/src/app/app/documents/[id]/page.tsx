@@ -43,7 +43,7 @@ const DynamicPdfViewer = nextDynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full min-h-[400px] w-full flex-col items-center justify-center bg-zinc-100 dark:bg-zinc-900 text-xs text-[var(--text-muted)] gap-2">
+      <div className="flex h-full min-h-[400px] w-full flex-col items-center justify-center bg-stone-100 dark:bg-stone-900 text-xs text-[var(--text-muted)] gap-2">
         <Loader2 className="h-6 w-6 animate-spin text-[var(--accent)]" />
         <span>Loading PDF viewer...</span>
       </div>
@@ -313,7 +313,7 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
         <div className="mt-6">
           <Link
             href="/app"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-medium text-white hover:opacity-90"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-medium text-[var(--accent-fg)] hover:opacity-90"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Return to document list</span>
@@ -611,7 +611,7 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
           type="button"
           onClick={() => setMobileTab("panel")}
           aria-label="Back to Ask Aeqi"
-          className="fixed bottom-4 right-4 z-40 lg:hidden flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-2 text-xs font-medium text-white shadow-lg hover:bg-[var(--accent-hover)] transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          className="fixed bottom-4 right-4 z-40 lg:hidden flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-2 text-xs font-medium text-[var(--accent-fg)] shadow-lg hover:bg-[var(--accent-hover)] transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
         >
           <Sparkles className="h-4 w-4" />
           <span>Back to Ask Aeqi</span>

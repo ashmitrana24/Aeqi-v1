@@ -298,7 +298,7 @@ export default function SettingsPage() {
             <button
               type="submit"
               disabled={isChangingPassword}
-              className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-[var(--accent)] px-4 text-xs font-medium text-white shadow-xs hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer"
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] shadow-xs hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer"
             >
               {isChangingPassword && <Loader2 className="size-3.5 animate-spin" />}
               <span>{isChangingPassword ? "Updating..." : "Update Password"}</span>

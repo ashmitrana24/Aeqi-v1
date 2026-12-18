@@ -125,7 +125,7 @@ export function renderAnswerTextWithCitations(
             onClick={() => onSelectCitation(matchedCitation)}
             title={`Jump to Page ${matchedCitation.page}${matchedCitation.heading ? ` (${matchedCitation.heading})` : ""}`}
             aria-label={chipText}
-            className="mx-0.5 inline-flex items-center gap-1 rounded-full bg-[var(--accent-subtle)] px-2 py-0.5 text-[11px] text-[var(--accent)] border border-[var(--accent)]/30 hover:bg-[var(--accent)] hover:text-white transition-colors cursor-pointer select-none align-middle focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="mx-0.5 inline-flex items-center gap-1 rounded-full bg-[var(--accent-subtle)] px-2 py-0.5 text-[11px] text-[var(--accent)] border border-[var(--accent)]/30 hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition-colors cursor-pointer select-none align-middle focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             {labelNode}
           </button>
@@ -448,7 +448,7 @@ export function AskTab({
               <div
                 className={`max-w-[90%] rounded-2xl p-3.5 text-xs leading-relaxed shadow-xs ${
                   isUser
-                    ? "bg-[var(--accent)] text-white"
+                    ? "bg-[var(--accent)] text-[var(--accent-fg)]"
                     : isDeclined
                     ? "border border-blue-200 bg-blue-50/70 text-blue-900 dark:border-blue-900/40 dark:bg-blue-950/30 dark:text-blue-300"
                     : "border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--text-primary)]"
@@ -792,7 +792,7 @@ export function AskTab({
                   onClick={handleSend}
                   disabled={!canSend}
                   aria-label="Send question"
-                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-2.5 py-1 text-xs font-medium text-white hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-2.5 py-1 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 >
                   <ArrowUp className="h-3.5 w-3.5" />
                   <span>Send</span>
@@ -864,7 +864,7 @@ export function AskTab({
                   acceptConsent();
                   setConsentModalDismissed(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
               >
                 <span>Use anyway</span>
               </button>
@@ -915,7 +915,7 @@ export function AskTab({
                   clearChat();
                   setShowClearConfirmDialog(false);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
               >
                 <span>Clear conversation</span>
               </button>

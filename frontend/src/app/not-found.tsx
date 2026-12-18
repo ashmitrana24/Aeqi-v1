@@ -15,7 +15,7 @@ export default function NotFound() {
       <div className="mt-6">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-medium text-white hover:opacity-90 transition-opacity"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-medium text-[var(--accent-fg)] hover:opacity-90 transition-opacity"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Return to document list</span>

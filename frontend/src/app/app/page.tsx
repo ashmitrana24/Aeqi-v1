@@ -536,7 +536,7 @@ export default function HomePage() {
                                 {doc.finding_counts_by_severity.medium || 0}
                               </span>
                               <span title="Low" className="inline-flex items-center gap-1">
-                                <span className="h-2 w-2 rounded-full bg-slate-400" />
+                                <span className="h-2 w-2 rounded-full bg-stone-400" />
                                 {doc.finding_counts_by_severity.low || 0}
                               </span>
                             </div>

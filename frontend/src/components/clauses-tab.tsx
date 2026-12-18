@@ -77,7 +77,7 @@ export function ClausesTab({
               onClick={() => setSelectedLabel(null)}
               className={`rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors ${
                 selectedLabel === null
-                  ? "bg-[var(--accent)] text-white"
+                  ? "bg-[var(--accent)] text-[var(--accent-fg)]"
                   : "bg-[var(--bg-card-muted)] text-[var(--text-secondary)] hover:bg-[var(--border-subtle)]"
               }`}
             >
@@ -89,7 +89,7 @@ export function ClausesTab({
                 onClick={() => setSelectedLabel(selectedLabel === label ? null : label)}
                 className={`rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors ${
                   selectedLabel === label
-                    ? "bg-[var(--accent)] text-white"
+                    ? "bg-[var(--accent)] text-[var(--accent-fg)]"
                     : "bg-[var(--bg-card-muted)] text-[var(--text-secondary)] hover:bg-[var(--border-subtle)]"
                 }`}
               >
@@ -182,7 +182,7 @@ export function ClausesTab({
                         : `Explain clause ${c.clause_id || c.heading} in plain English`
                     }
                     aria-label="Explain in plain English"
-                    className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-subtle)] px-2 py-1 text-[11px] font-medium text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white transition-colors border border-[var(--accent)]/20 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                    className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-subtle)] px-2 py-1 text-[11px] font-medium text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition-colors border border-[var(--accent)]/20 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                   >
                     <Sparkles className="h-3 w-3" />
                     <span>Explain in plain English</span>

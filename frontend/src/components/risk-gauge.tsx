@@ -61,7 +61,7 @@ export function RiskGauge({ score, size = 120, className }: RiskGaugeProps) {
           d={`M ${strokeWidth / 2} ${center} A ${radius} ${radius} 0 0 1 ${size - strokeWidth / 2} ${center}`}
           fill="none"
           stroke="currentColor"
-          className="text-zinc-200 dark:text-zinc-800"
+          className="text-stone-200 dark:text-stone-800"
           strokeWidth={strokeWidth}
           strokeLinecap="round"
         />

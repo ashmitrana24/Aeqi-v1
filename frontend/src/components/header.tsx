@@ -39,7 +39,7 @@ export function Header() {
             href="/app"
             className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-[var(--text-primary)] hover:opacity-90 transition-opacity"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-white shadow-sm">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] shadow-sm">
               <ShieldAlert className="h-4 w-4" />
             </div>
             <span>Aeqi</span>
@@ -134,7 +134,7 @@ export function Header() {
           ) : (
             <Link
               href="/login"
-              className="flex h-9 items-center justify-center rounded-lg bg-[var(--accent)] px-3 text-xs font-medium text-white hover:opacity-90 transition-opacity"
+              className="flex h-9 items-center justify-center rounded-lg bg-[var(--accent)] px-3 text-xs font-medium text-[var(--accent-fg)] hover:opacity-90 transition-opacity"
             >
               Sign in
             </Link>

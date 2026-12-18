@@ -27,17 +27,20 @@
 
 @layer base {
   :root {
-    --bg-app: #fcfcfd;
+    /* Workbench surfaces: stone, matching landing and login. */
+    --bg-app: #fafaf9;
     --bg-card: #ffffff;
-    --bg-card-muted: #f8fafc;
-    --border-subtle: #e2e8f0;
-    --border-hover: #cbd5e1;
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-muted: #64748b;
-    --accent: #4f46e5;
-    --accent-hover: #4338ca;
-    --accent-subtle: #eef2ff;
+    --bg-card-muted: #f5f5f4;
+    --border-subtle: #e7e5e4;
+    --border-hover: #d6d3d1;
+    --text-primary: #1c1917;
+    --text-secondary: #57534d;
+    --text-muted: #6f6862;
+    /* Blueprint blue accent; --accent-fg is text placed on an --accent fill. */
+    --accent: #1252a1;
+    --accent-hover: #0a3a74;
+    --accent-subtle: #ddebfc;
+    --accent-fg: #ffffff;
 
     --sev-critical: #dc2626;
     --sev-critical-bg: #fef2f2;
@@ -54,24 +57,26 @@
     --sev-medium-border: #fde68a;
     --sev-medium-text: #b45309;
 
-    --sev-low: #64748b;
-    --sev-low-bg: #f8fafc;
-    --sev-low-border: #e2e8f0;
-    --sev-low-text: #334155;
+    --sev-low: #79716b;
+    --sev-low-bg: #fafaf9;
+    --sev-low-border: #e7e5e4;
+    --sev-low-text: #44403b;
   }
 
   .dark {
-    --bg-app: #09090b;
-    --bg-card: #121215;
-    --bg-card-muted: #18181b;
-    --border-subtle: #27272a;
-    --border-hover: #3f3f46;
-    --text-primary: #fafafa;
-    --text-secondary: #a1a1aa;
-    --text-muted: #71717a;
-    --accent: #6366f1;
-    --accent-hover: #4f46e5;
-    --accent-subtle: #1e1b4b;
+    /* Stone dark mode: warm near-black, not zinc. */
+    --bg-app: #0c0a09;
+    --bg-card: #1c1917;
+    --bg-card-muted: #292524;
+    --border-subtle: #34302c;
+    --border-hover: #57534d;
+    --text-primary: #fafaf9;
+    --text-secondary: #d6d3d1;
+    --text-muted: #a6a09b;
+    --accent: #8fbaf3;
+    --accent-hover: #b0cff6;
+    --accent-subtle: #172b4a;
+    --accent-fg: #0c0a09;
 
     --sev-critical: #ef4444;
     --sev-critical-bg: #450a0a;
@@ -88,10 +93,10 @@
     --sev-medium-border: #78350f;
     --sev-medium-text: #fcd34d;
 
-    --sev-low: #94a3b8;
-    --sev-low-bg: #0f172a;
-    --sev-low-border: #1e293b;
-    --sev-low-text: #cbd5e1;
+    --sev-low: #a6a09b;
+    --sev-low-bg: #1c1917;
+    --sev-low-border: #34302c;
+    --sev-low-text: #d6d3d1;
   }
 }
 
@@ -166,16 +171,16 @@ body {
 
 @keyframes highlight-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.7);
-    outline-color: rgba(79, 70, 229, 0.9);
+    box-shadow: 0 0 0 0 rgba(18, 82, 161, 0.7);
+    outline-color: rgba(18, 82, 161, 0.9);
   }
   50% {
-    box-shadow: 0 0 0 8px rgba(79, 70, 229, 0);
-    outline-color: rgba(79, 70, 229, 1);
+    box-shadow: 0 0 0 8px rgba(18, 82, 161, 0);
+    outline-color: rgba(18, 82, 161, 1);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(79, 70, 229, 0);
-    outline-color: rgba(79, 70, 229, 0.9);
+    box-shadow: 0 0 0 0 rgba(18, 82, 161, 0);
+    outline-color: rgba(18, 82, 161, 0.9);
   }
 }
 

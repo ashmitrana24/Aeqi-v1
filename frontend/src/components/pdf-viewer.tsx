@@ -165,7 +165,7 @@ export function PdfViewer({
                     if (el) pageRefs.current.set(pageNumber, el);
                     else pageRefs.current.delete(pageNumber);
                   }}
-                  className="relative rounded-lg bg-white shadow-md ring-1 ring-zinc-950/5 dark:ring-white/10"
+                  className="relative rounded-lg bg-white shadow-md ring-1 ring-stone-950/5 dark:ring-white/10"
                   style={{ width: baseRenderWidth }}
                   data-page-number={pageNumber}
                 >
@@ -176,10 +176,10 @@ export function PdfViewer({
                     renderTextLayer={true}
                     loading={
                       <div
-                        className="flex items-center justify-center bg-zinc-50 dark:bg-zinc-800"
+                        className="flex items-center justify-center bg-stone-50 dark:bg-stone-800"
                         style={{ height: baseRenderWidth * 1.3 }}
                       >
-                        <Loader2 className="h-5 w-5 animate-spin text-zinc-400" />
+                        <Loader2 className="h-5 w-5 animate-spin text-stone-400" />
                       </div>
                     }
                   />
@@ -213,7 +213,7 @@ export function PdfViewer({
                               : "border border-amber-500/80 bg-amber-300/30 hover:bg-amber-300/50"
                           } ${
                             isSelected
-                              ? "highlight-selected z-20 border-indigo-600 bg-indigo-500/35 ring-2 ring-indigo-500/80"
+                              ? "highlight-selected z-20 border-blue-03 bg-blue-03/25 ring-2 ring-blue-03/80"
                               : "z-10"
                           }`}
                           style={{

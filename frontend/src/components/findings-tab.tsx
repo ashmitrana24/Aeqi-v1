@@ -140,7 +140,7 @@ export function FindingsTab({
               onClick={() => setCategoryFilter(cat)}
               className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors capitalize focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
                 categoryFilter === cat
-                  ? "bg-[var(--accent)] text-white"
+                  ? "bg-[var(--accent)] text-[var(--accent-fg)]"
                   : "bg-[var(--bg-card-muted)] text-[var(--text-secondary)] hover:bg-[var(--border-subtle)]"
               }`}
             >
@@ -296,7 +296,7 @@ export function FindingsTab({
                           : `Explain finding in plain English`
                       }
                       aria-label="Explain in plain English"
-                      className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-subtle)] px-2 py-1 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white transition-colors border border-[var(--accent)]/20 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                      className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-subtle)] px-2 py-1 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition-colors border border-[var(--accent)]/20 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                     >
                       <Sparkles className="h-3 w-3" />
                       <span>Explain in plain English</span>
@@ -323,8 +323,8 @@ export function FindingsTab({
                     onClick={(e) => handleFeedback(e, f, "dismissed")}
                     className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors border ${
                       verdict === "dismissed"
-                        ? "border-zinc-600 bg-zinc-600 text-white dark:bg-zinc-700"
-                        : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800"
+                        ? "border-stone-600 bg-stone-600 text-white dark:bg-stone-700"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:bg-stone-100 hover:text-stone-900 dark:hover:bg-stone-800"
                     }`}
                   >
                     <X className="h-3 w-3" />
