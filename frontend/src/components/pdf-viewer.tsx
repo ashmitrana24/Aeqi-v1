@@ -16,6 +16,8 @@ if (typeof window !== "undefined") {
 interface HighlightWithFindingId {
   highlight: FindingHighlightItem;
   findingId: string;
+  /** Finding title, used as the highlight's accessible name. */
+  label?: string;
 }
 
 interface PdfViewerProps {
@@ -61,12 +63,15 @@ export function PdfViewer({
 
   // Scroll to target page when card is clicked
   useEffect(() => {
-    if (targetPage && targetPage > 0) {
-      const pageEl = pageRefs.current.get(targetPage);
-      if (pageEl) {
-        pageEl.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    }
+    if (!targetPage || targetPage < 1) return;
+    const container = containerRef.current;
+    const pageEl = pageRefs.current.get(targetPage);
+    if (!container || !pageEl) return;
+    // Scroll only the PDF pane. scrollIntoView would also scroll the window.
+    const top =
+      pageEl.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop - 16;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    container.scrollTo({ top, behavior: reduceMotion ? "auto" : "smooth" });
   }, [targetPage]);
 
   const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
@@ -85,39 +90,32 @@ export function PdfViewer({
   const baseRenderWidth = Math.max(300, containerWidth * scale);
 
   return (
-    <div className="flex h-full flex-col bg-[var(--bg-card-muted)] lg:border-r border-r-0 border-[var(--border-subtle)]">
-      {/* Viewer Toolbar */}
-      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2 text-xs">
-        <div className="flex items-center gap-2 text-[var(--text-secondary)]">
-          <span className="font-medium">
-            {numPages ? `${numPages} pages` : "Loading pages..."}
-          </span>
-          <span className="text-[var(--text-muted)]">•</span>
-          <span className="tabular-nums font-mono text-[11px]">{Math.round(scale * 100)}%</span>
-        </div>
+    <div className="flex h-full flex-col bg-[var(--bg-card-muted)]">
+      {/* Viewer toolbar */}
+      <div className="flex h-11 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-card)] px-4">
+        <p className="font-mono text-[11px] uppercase tracking-[0.84px] text-[var(--text-muted)]">
+          {numPages ? `${numPages} ${numPages === 1 ? "page" : "pages"}` : "Loading…"}
+          <span className="mx-2" aria-hidden="true">·</span>
+          <span className="tabular-nums" aria-live="polite">{Math.round(scale * 100)}%</span>
+        </p>
 
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={handleZoomOut}
-            aria-label="Zoom out"
-            className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-          >
-            <ZoomOut className="h-4 w-4" />
-          </button>
-          <button
-            onClick={handleZoomIn}
-            aria-label="Zoom in"
-            className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-          >
-            <ZoomIn className="h-4 w-4" />
-          </button>
-          <button
-            onClick={handleFitWidth}
-            aria-label="Fit to width"
-            className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-card-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-          >
-            <Maximize2 className="h-4 w-4" />
-          </button>
+        <div className="flex items-center gap-1" role="group" aria-label="Zoom">
+          {([
+            ["Zoom out", handleZoomOut, ZoomOut],
+            ["Zoom in", handleZoomIn, ZoomIn],
+            ["Fit to width", handleFitWidth, Maximize2],
+          ] as const).map(([label, onClick, Icon]) => (
+            <button
+              key={label}
+              type="button"
+              onClick={onClick}
+              aria-label={label}
+              title={label}
+              className="flex size-7 cursor-pointer items-center justify-center rounded-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-card-muted)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            >
+              <Icon className="size-4" aria-hidden="true" />
+            </button>
+          ))}
         </div>
       </div>
 
@@ -130,9 +128,9 @@ export function PdfViewer({
         {pdfLoadError && (
           <div
             role="alert"
-            className="my-auto flex max-w-md items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+            className="my-auto flex max-w-md items-center gap-3 rounded-xs border border-red-200 bg-red-50 p-4 text-xs text-red-800 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300"
           >
-            <AlertCircle className="h-5 w-5 shrink-0 text-red-600" />
+            <AlertCircle className="size-5 shrink-0" aria-hidden="true" />
             <div>
               <p className="font-semibold text-sm">Cannot display PDF</p>
               <p className="mt-1">{pdfLoadError}</p>
@@ -145,18 +143,17 @@ export function PdfViewer({
           onLoadSuccess={onDocumentLoadSuccess}
           onLoadError={onDocumentLoadError}
           loading={
-            <div className="my-12 flex flex-col items-center gap-2 text-xs text-[var(--text-muted)]">
-              <Loader2 className="h-6 w-6 animate-spin text-[var(--accent)]" />
-              <span>Rendering PDF pages...</span>
+            <div className="my-12 flex flex-col items-center gap-2 text-[var(--text-muted)]">
+              <Loader2 className="size-5 animate-spin text-[var(--accent)]" aria-hidden="true" />
+              <span className="font-mono text-[11px] uppercase tracking-wider">Rendering pages…</span>
             </div>
           }
         >
           {numPages &&
             Array.from(new Array(numPages), (_, index) => {
               const pageNumber = index + 1;
-              const pageHighlights = highlights.filter(
-                (h) => (h.highlight.page || 1) === pageNumber
-              );
+              // A highlight without a page has no place to go; don't guess page 1.
+              const pageHighlights = highlights.filter((h) => h.highlight.page === pageNumber);
 
               return (
                 <div
@@ -165,7 +162,7 @@ export function PdfViewer({
                     if (el) pageRefs.current.set(pageNumber, el);
                     else pageRefs.current.delete(pageNumber);
                   }}
-                  className="relative rounded-lg bg-white shadow-md ring-1 ring-stone-950/5 dark:ring-white/10"
+                  className="relative bg-white shadow-[0_1px_3px_rgba(12,10,9,0.08),0_8px_24px_rgba(12,10,9,0.06)] ring-1 ring-stone-950/10 dark:ring-white/10"
                   style={{ width: baseRenderWidth }}
                   data-page-number={pageNumber}
                 >
@@ -176,10 +173,10 @@ export function PdfViewer({
                     renderTextLayer={true}
                     loading={
                       <div
-                        className="flex items-center justify-center bg-stone-50 dark:bg-stone-800"
+                        className="flex items-center justify-center bg-stone-50"
                         style={{ height: baseRenderWidth * 1.3 }}
                       >
-                        <Loader2 className="h-5 w-5 animate-spin text-stone-400" />
+                        <Loader2 className="size-5 animate-spin text-stone-400" aria-hidden="true" />
                       </div>
                     }
                   />
@@ -187,7 +184,7 @@ export function PdfViewer({
                   {/* Highlight Overlays Layer */}
                   <div className="absolute inset-0 pointer-events-none overflow-hidden">
                     {pageHighlights.map((item, hIdx) => {
-                      const { highlight, findingId } = item;
+                      const { highlight, findingId, label } = item;
                       const isSelected = findingId === selectedFindingId;
                       const style = computeHighlightStyle({
                         bbox: highlight.bbox || [0, 0, 0, 0],
@@ -204,10 +201,17 @@ export function PdfViewer({
                             e.stopPropagation();
                             onSelectFinding(findingId);
                           }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              onSelectFinding(findingId);
+                            }
+                          }}
                           tabIndex={0}
                           role="button"
-                          aria-label={`Highlight for finding ${findingId}`}
-                          className={`pointer-events-auto absolute cursor-pointer rounded-xs transition-colors focus-visible:outline focus-visible:outline-2 ${
+                          aria-pressed={isSelected}
+                          aria-label={`${label ? `Highlight: ${label}` : "Finding highlight"}, page ${pageNumber}${highlight.approximate ? " (approximate location)" : ""}`}
+                          className={`pointer-events-auto absolute cursor-pointer rounded-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-03 ${
                             highlight.approximate
                               ? "border-2 border-dashed border-amber-500 bg-amber-400/20 hover:bg-amber-400/35"
                               : "border border-amber-500/80 bg-amber-300/30 hover:bg-amber-300/50"
@@ -231,8 +235,8 @@ export function PdfViewer({
                   </div>
 
                   {/* Page Number Label in Footer */}
-                  <div className="absolute -bottom-5 right-2 text-[10px] text-[var(--text-muted)] font-mono">
-                    Page {pageNumber} of {numPages}
+                  <div className="absolute -bottom-5 right-0 font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
+                    {pageNumber} / {numPages}
                   </div>
                 </div>
               );

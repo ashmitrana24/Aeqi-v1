@@ -269,10 +269,10 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
 
   // Compile all highlights across findings for the PDF viewer
   const highlightsList = useMemo(() => {
-    const list: { highlight: FindingHighlightItem; findingId: string }[] = [];
+    const list: { highlight: FindingHighlightItem; findingId: string; label?: string }[] = [];
     (findingsData?.items || []).forEach((f) => {
       (f.highlights || []).forEach((h) => {
-        list.push({ highlight: h, findingId: f.id });
+        list.push({ highlight: h, findingId: f.id, label: f.title || f.type });
       });
     });
     return list;

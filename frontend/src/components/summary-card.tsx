@@ -94,7 +94,7 @@ export function SummaryCard({ summary, onSelectFinding, findings }: SummaryCardP
                         className="group flex w-full cursor-pointer items-center gap-3 py-2.5 text-left text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                       >
                         <SeverityPill severity={reason.severity} size="sm" />
-                        <span className="min-w-0 flex-1 truncate font-medium text-[var(--text-primary)]">{displayTitle}</span>
+                        <span className="line-clamp-2 min-w-0 flex-1 font-medium text-[var(--text-primary)] sm:line-clamp-1">{displayTitle}</span>
                         {reason.clause_ref && (
                           <span className="shrink-0 font-mono text-[11px] text-[var(--text-muted)]">cl. {reason.clause_ref}</span>
                         )}
@@ -113,7 +113,7 @@ export function SummaryCard({ summary, onSelectFinding, findings }: SummaryCardP
 
         {/* Counts */}
         <div className="flex items-center border-t border-[var(--border-subtle)] p-6 lg:col-span-3 lg:border-l lg:border-t-0">
-          <StatGrid className="w-full grid-cols-3 sm:grid-cols-3 lg:grid-cols-1">
+          <StatGrid className="w-full grid-cols-1 sm:grid-cols-3 lg:grid-cols-1">
             <StatTile label="Tampering" value={countsCat.tampering || 0} />
             <StatTile label="Contradictions" value={countsCat.inconsistency || 0} />
             <StatTile label="Minor notes" value={summary.minor_notes_count || 0} />

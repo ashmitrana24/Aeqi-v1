@@ -1,10 +1,22 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { Check, X, HelpCircle, FileSearch, ChevronDown, Sparkles } from "lucide-react";
 import * as Accordion from "@radix-ui/react-accordion";
 import type { FindingResponse } from "@/lib/api";
 import { SeverityPill } from "./severity-pill";
+import { EmptyState, Kicker } from "@/components/ui";
+import { cn } from "@/lib/utils";
+
+const CHIP =
+  "cursor-pointer rounded-xs border px-2 py-1 font-mono text-[10.5px] uppercase tracking-wider transition-colors " +
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]";
+const CHIP_ON = "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-card)]";
+const CHIP_OFF = "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-muted)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)]";
+const TAG = "rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card-muted)] px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-[var(--text-muted)]";
+const ACTION =
+  "inline-flex cursor-pointer items-center gap-1 rounded-xs border px-2 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 " +
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]";
 
 interface FindingsTabProps {
   findings: FindingResponse[];
@@ -76,96 +88,65 @@ export function FindingsTab({
       });
   }, [scoredFindings, categoryFilter, selectedSeverities, hideDismissed]);
 
-  // Keyboard navigation: up and down arrows between findings
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't capture when typing in an input
-      if (
-        document.activeElement?.tagName === "INPUT" ||
-        document.activeElement?.tagName === "TEXTAREA"
-      ) {
-        return;
-      }
-
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        const currentIndex = filteredFindings.findIndex((f) => f.id === selectedFindingId);
-        if (e.key === "ArrowDown") {
-          const nextIndex =
-            currentIndex < filteredFindings.length - 1 ? currentIndex + 1 : 0;
-          const next = filteredFindings[nextIndex];
-          if (next) onSelectFinding(next.id, next.page);
-        } else if (e.key === "ArrowUp") {
-          const prevIndex =
-            currentIndex > 0 ? currentIndex - 1 : filteredFindings.length - 1;
-          const prev = filteredFindings[prevIndex];
-          if (prev) onSelectFinding(prev.id, prev.page);
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [filteredFindings, selectedFindingId, onSelectFinding]);
-
-  const toggleSeverity = (sev: string) => {
-    setSelectedSeverities((prev) =>
-      prev.includes(sev) ? prev.filter((s) => s !== sev) : [...prev, sev]
-    );
+  // Up/Down moves between findings while focus is inside the list.
+  // Scoped to the list so arrow keys still scroll the page elsewhere.
+  const handleListKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const target = e.target as HTMLElement;
+    if (target.closest("input, textarea, [contenteditable=true]")) return;
+    if (filteredFindings.length === 0) return;
+    e.preventDefault();
+    const currentIndex = filteredFindings.findIndex((f) => f.id === selectedFindingId);
+    const nextIndex =
+      e.key === "ArrowDown"
+        ? (currentIndex + 1) % filteredFindings.length
+        : (currentIndex - 1 + filteredFindings.length) % filteredFindings.length;
+    const next = filteredFindings[nextIndex];
+    onSelectFinding(next.id, next.page);
+    e.currentTarget.querySelector<HTMLElement>(`[data-finding-id="${next.id}"]`)?.focus();
   };
 
-  const handleFeedback = (
-    e: React.MouseEvent,
-    f: FindingResponse,
-    verdict: "confirmed" | "dismissed"
-  ) => {
+  const toggleSeverity = (sev: string) => {
+    setSelectedSeverities((prev) => (prev.includes(sev) ? prev.filter((s) => s !== sev) : [...prev, sev]));
+  };
+
+  const handleFeedback = (e: React.MouseEvent, f: FindingResponse, verdict: "confirmed" | "dismissed") => {
     e.stopPropagation();
     const current = f.feedback?.verdict;
-    const nextVerdict = current === verdict ? null : verdict;
-    onFeedbackChange(f.id, nextVerdict);
+    onFeedbackChange(f.id, current === verdict ? null : verdict);
   };
 
   return (
     <div className="flex h-full flex-col">
-      {/* Filter Chips Bar */}
-      <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 space-y-2.5 text-xs">
-        {/* Category Filter */}
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mr-1">
-            Category:
-          </span>
+      {/* Filters */}
+      <div className="space-y-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-3">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by category">
+          <Kicker className="mr-1 w-16">Category</Kicker>
           {(["all", "tampering", "inconsistency"] as const).map((cat) => (
             <button
               key={cat}
+              type="button"
+              aria-pressed={categoryFilter === cat}
               onClick={() => setCategoryFilter(cat)}
-              className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors capitalize focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
-                categoryFilter === cat
-                  ? "bg-[var(--accent)] text-[var(--accent-fg)]"
-                  : "bg-[var(--bg-card-muted)] text-[var(--text-secondary)] hover:bg-[var(--border-subtle)]"
-              }`}
+              className={cn(CHIP, categoryFilter === cat ? CHIP_ON : CHIP_OFF)}
             >
               {cat === "all" ? "All issues" : cat}
             </button>
           ))}
         </div>
 
-        {/* Severity Toggles & Dismissed Filter */}
-        <div className="flex items-center justify-between flex-wrap gap-2 pt-1">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mr-1">
-              Severity:
-            </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by severity">
+            <Kicker className="mr-1 w-16">Severity</Kicker>
             {["critical", "high", "medium", "low"].map((sev) => {
               const active = selectedSeverities.includes(sev);
               return (
                 <button
                   key={sev}
+                  type="button"
+                  aria-pressed={active}
                   onClick={() => toggleSeverity(sev)}
-                  className={`rounded-md px-2 py-0.5 text-[11px] font-medium border transition-colors capitalize focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
-                    active
-                      ? "border-[var(--border-hover)] bg-[var(--bg-card)] text-[var(--text-primary)] font-semibold"
-                      : "border-transparent bg-transparent text-[var(--text-muted)] opacity-60"
-                  }`}
+                  className={cn(CHIP, active ? CHIP_ON : CHIP_OFF)}
                 >
                   {sev}
                 </button>
@@ -173,201 +154,197 @@ export function FindingsTab({
             })}
           </div>
 
-          <label className="flex items-center gap-1.5 cursor-pointer text-[11px] text-[var(--text-secondary)] select-none">
+          <label className="flex cursor-pointer select-none items-center gap-1.5 text-xs text-[var(--text-secondary)]">
             <input
               type="checkbox"
               checked={hideDismissed}
               onChange={(e) => setHideDismissed(e.target.checked)}
-              className="rounded border-[var(--border-subtle)] text-[var(--accent)] focus:ring-[var(--accent)]"
+              className="size-3.5 rounded-xs border-[var(--border-hover)] accent-[var(--accent)]"
             />
-            <span>Hide dismissed</span>
+            Hide dismissed
           </label>
         </div>
       </div>
 
-      {/* Findings List */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3" role="list">
+      {/* Findings */}
+      <div className="flex-1 overflow-y-auto p-4" onKeyDown={handleListKeyDown}>
         {filteredFindings.length === 0 && (
-          <div className="rounded-xl border border-dashed border-[var(--border-subtle)] p-8 text-center text-xs text-[var(--text-muted)]">
-            <FileSearch className="mx-auto h-8 w-8 opacity-40 mb-2" />
-            <p className="font-medium text-[var(--text-secondary)]">No issues match the current filter</p>
-            <p className="mt-1">Adjust severity or category filters to view other findings.</p>
-          </div>
+          <EmptyState
+            icon={<FileSearch className="size-5" />}
+            title="No issues match these filters"
+            description="Turn a severity or category back on to see more findings."
+          />
         )}
 
-        {filteredFindings.map((f) => {
-          const isSelected = f.id === selectedFindingId;
-          const verdict = f.feedback?.verdict;
+        <ul className="space-y-3" aria-label="Findings">
+          {filteredFindings.map((f) => {
+            const isSelected = f.id === selectedFindingId;
+            const verdict = f.feedback?.verdict;
 
-          return (
-            <div
-              key={f.id}
-              role="listitem"
-              tabIndex={0}
-              onClick={() => onSelectFinding(f.id, f.page)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onSelectFinding(f.id, f.page);
-                }
-              }}
-              className={`group relative rounded-xl border p-4 transition-all cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
-                isSelected
-                  ? "border-[var(--accent)] bg-[var(--bg-card)] shadow-md ring-1 ring-[var(--accent)]/50"
-                  : "border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-[var(--border-hover)] hover:bg-[var(--bg-card-muted)]/50"
-              } ${verdict === "dismissed" ? "opacity-60" : ""}`}
-              data-testid="finding-card"
-              data-finding-id={f.id}
-            >
-              {/* Card Header: Severity, Title, Page/Clause Tag */}
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <SeverityPill severity={f.severity} size="sm" />
-                  <span className="text-xs font-semibold text-[var(--text-primary)]">
-                    {f.title || f.type}
-                  </span>
+            return (
+              <li
+                key={f.id}
+                tabIndex={0}
+                aria-current={isSelected ? "true" : undefined}
+                onClick={() => onSelectFinding(f.id, f.page)}
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onSelectFinding(f.id, f.page);
+                  }
+                }}
+                className={cn(
+                  "group relative cursor-pointer rounded-xs border bg-[var(--bg-card)] p-4 transition-colors",
+                  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]",
+                  isSelected
+                    ? "border-[var(--accent)] shadow-[inset_3px_0_0_var(--accent)]"
+                    : "border-[var(--border-subtle)] hover:border-[var(--border-hover)]",
+                  verdict === "dismissed" && "opacity-60",
+                )}
+                data-testid="finding-card"
+                data-finding-id={f.id}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <SeverityPill severity={f.severity} size="sm" />
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">{f.title || f.type}</h3>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {f.clause_ref && <span className={TAG}>cl. {f.clause_ref}</span>}
+                    {f.page && <span className={TAG}>p. {f.page}</span>}
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {f.clause_ref && (
-                    <span className="rounded bg-[var(--bg-card-muted)] px-1.5 py-0.5 text-[11px] font-mono text-[var(--text-muted)] border border-[var(--border-subtle)]">
-                      Clause {f.clause_ref}
+                <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">{f.what_it_means || f.explanation}</p>
+
+                {f.evidence && (
+                  <figure className="mt-3 border-l-2 border-[var(--accent)] bg-[var(--bg-card-muted)] px-3 py-2.5">
+                    <figcaption className="mb-1 select-none font-mono text-[10px] uppercase tracking-[1.4px] text-[var(--text-muted)]">
+                      Evidence
+                    </figcaption>
+                    <code className="block whitespace-pre-wrap break-words font-mono text-[12.5px] leading-relaxed text-[var(--text-primary)] [word-break:normal]">
+                      {f.evidence}
+                    </code>
+                  </figure>
+                )}
+
+                {f.what_to_check && (
+                  <p className="mt-2.5 rounded-xs border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+                    <strong className="font-semibold">What to check:</strong> {f.what_to_check}
+                  </p>
+                )}
+
+                {f.uncertain && (
+                  <p className="mt-2 inline-flex items-center gap-1 rounded-xs border border-dashed border-[var(--border-hover)] px-1.5 py-0.5 font-mono text-[10.5px] uppercase tracking-wider text-[var(--text-muted)]">
+                    <HelpCircle className="size-3" aria-hidden="true" />
+                    Uncertain / Heuristic signal
+                  </p>
+                )}
+
+                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--text-muted)]">
+                      {verdict === "confirmed" ? "Confirmed" : verdict === "dismissed" ? "Dismissed" : "Unreviewed"}
                     </span>
-                  )}
-                  {f.page && (
-                    <span className="rounded bg-[var(--bg-card-muted)] px-1.5 py-0.5 text-[11px] font-mono text-[var(--text-muted)] border border-[var(--border-subtle)]">
-                      Page {f.page}
-                    </span>
-                  )}
-                </div>
-              </div>
+                    {onAskAboutFinding && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onAskAboutFinding(f);
+                        }}
+                        disabled={!isAskAvailable || !isUserVerified}
+                        title={
+                          !isUserVerified
+                            ? "Email verification required to use the assistant"
+                            : !isAskAvailable
+                              ? "Assistant is currently unavailable"
+                              : "Explain finding in plain English"
+                        }
+                        aria-label="Explain in plain English"
+                        className={cn(
+                          ACTION,
+                          "border-[var(--accent)]/30 bg-[var(--accent-subtle)] text-[var(--accent)] hover:border-[var(--accent)]",
+                        )}
+                      >
+                        <Sparkles className="size-3" aria-hidden="true" />
+                        Explain in plain English
+                      </button>
+                    )}
+                  </div>
 
-              {/* Plain English Explanation */}
-              <p className="mt-2 text-xs text-[var(--text-secondary)] leading-relaxed">
-                {f.what_it_means || f.explanation}
-              </p>
-
-              {/* Evidence Code Block */}
-              {f.evidence && (
-                <div className="mt-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] p-2.5 text-[12.5px] font-mono text-[var(--text-primary)] break-words [word-break:normal] leading-normal">
-                  <span className="select-none text-[10px] uppercase tracking-wider text-[var(--text-muted)] block mb-1">
-                    Evidence:
-                  </span>
-                  <code>{f.evidence}</code>
-                </div>
-              )}
-
-              {/* What To Check Line */}
-              {f.what_to_check && (
-                <div className="mt-2 text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded px-2.5 py-1">
-                  <strong>What to check:</strong> {f.what_to_check}
-                </div>
-              )}
-
-              {/* Uncertain Tag with Tooltip */}
-              {f.uncertain && (
-                <div className="mt-2 inline-flex items-center gap-1 text-[11px] text-purple-700 dark:text-purple-300">
-                  <HelpCircle className="h-3 w-3" />
-                  <span>Uncertain / Heuristic signal</span>
-                </div>
-              )}
-
-              {/* Reviewer Action Buttons (Feedback & Ask Aeqi) */}
-              <div className="mt-3.5 flex items-center justify-between border-t border-[var(--border-subtle)] pt-2.5 text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-[var(--text-muted)]">
-                    {verdict === "confirmed" && "Status: Issue confirmed"}
-                    {verdict === "dismissed" && "Status: Dismissed (not an issue)"}
-                    {!verdict && "Unreviewed"}
-                  </span>
-                  {onAskAboutFinding && (
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onAskAboutFinding(f);
-                      }}
-                      disabled={!isAskAvailable || !isUserVerified}
-                      title={
-                        !isUserVerified
-                          ? "Email verification required to use the assistant"
-                          : !isAskAvailable
-                          ? "Assistant is currently unavailable"
-                          : `Explain finding in plain English`
-                      }
-                      aria-label="Explain in plain English"
-                      className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-subtle)] px-2 py-1 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition-colors border border-[var(--accent)]/20 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                      aria-pressed={verdict === "confirmed"}
+                      onClick={(e) => handleFeedback(e, f, "confirmed")}
+                      className={cn(
+                        ACTION,
+                        verdict === "confirmed"
+                          ? "border-emerald-700 bg-emerald-700 text-white"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-emerald-600 hover:text-emerald-700 dark:hover:text-emerald-400",
+                      )}
                     >
-                      <Sparkles className="h-3 w-3" />
-                      <span>Explain in plain English</span>
+                      <Check className="size-3" aria-hidden="true" />
+                      Confirm issue
                     </button>
-                  )}
+                    <button
+                      type="button"
+                      aria-pressed={verdict === "dismissed"}
+                      onClick={(e) => handleFeedback(e, f, "dismissed")}
+                      className={cn(
+                        ACTION,
+                        verdict === "dismissed"
+                          ? "border-stone-700 bg-stone-700 text-white dark:border-stone-300 dark:bg-stone-300 dark:text-stone-900"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)]",
+                      )}
+                    >
+                      <X className="size-3" aria-hidden="true" />
+                      Not an issue
+                    </button>
+                  </div>
                 </div>
+              </li>
+            );
+          })}
+        </ul>
 
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={(e) => handleFeedback(e, f, "confirmed")}
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors border ${
-                      verdict === "confirmed"
-                        ? "border-emerald-600 bg-emerald-600 text-white"
-                        : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/50"
-                    }`}
-                  >
-                    <Check className="h-3 w-3" />
-                    <span>Confirm issue</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={(e) => handleFeedback(e, f, "dismissed")}
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors border ${
-                      verdict === "dismissed"
-                        ? "border-stone-600 bg-stone-600 text-white dark:bg-stone-700"
-                        : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:bg-stone-100 hover:text-stone-900 dark:hover:bg-stone-800"
-                    }`}
-                  >
-                    <X className="h-3 w-3" />
-                    <span>Not an issue</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-
-        {/* Minor Notes Accordion */}
         {minorNotes.length > 0 && (
           <Accordion.Root type="single" collapsible className="mt-4">
-            <Accordion.Item
-              value="minor-notes"
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-muted)]"
-            >
-              <Accordion.Trigger className="flex w-full items-center justify-between p-3.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
-                <span>Minor notes & low-confidence items ({minorNotes.length})</span>
-                <ChevronDown className="h-4 w-4 transition-transform duration-200" />
-              </Accordion.Trigger>
-              <Accordion.Content className="p-3.5 pt-0 space-y-2 border-t border-[var(--border-subtle)]">
-                <p className="text-[11px] text-[var(--text-muted)] mb-2">
-                  These items are low severity or heuristic notes. They do not impact the risk score.
+            <Accordion.Item value="minor-notes" className="rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card-muted)]">
+              <Accordion.Header>
+                <Accordion.Trigger className="group flex w-full cursor-pointer items-center justify-between px-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.84px] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]">
+                    Minor notes and low-confidence items
+                    <span className="ml-2 tabular-nums text-[var(--text-muted)]">{minorNotes.length}</span>
+                  </span>
+                  <ChevronDown className="size-4 text-[var(--text-muted)] transition-transform duration-200 group-data-[state=open]:rotate-180" aria-hidden="true" />
+                </Accordion.Trigger>
+              </Accordion.Header>
+              <Accordion.Content className="space-y-2 border-t border-[var(--border-subtle)] p-4">
+                <p className="text-xs text-[var(--text-muted)]">
+                  Low severity or heuristic notes. They do not change the risk score.
                 </p>
-                {minorNotes.map((note) => (
-                  <div
-                    key={note.id}
-                    onClick={() => onSelectFinding(note.id, note.page)}
-                    className="cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] p-2.5 text-xs hover:border-[var(--accent)]"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium text-[var(--text-primary)]">{note.title}</span>
-                      <span className="text-[10px] text-[var(--text-muted)] font-mono">
-                        Page {note.page || 1}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                      {note.what_it_means || note.explanation}
-                    </p>
-                  </div>
-                ))}
+                <ul className="space-y-2">
+                  {minorNotes.map((note) => (
+                    <li key={note.id}>
+                      <button
+                        type="button"
+                        onClick={() => onSelectFinding(note.id, note.page)}
+                        className="block w-full cursor-pointer rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 text-left text-xs transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                      >
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="font-medium text-[var(--text-primary)]">{note.title}</span>
+                          {note.page ? <span className={TAG}>p. {note.page}</span> : null}
+                        </span>
+                        <span className="mt-1 block leading-relaxed text-[var(--text-secondary)]">
+                          {note.what_it_means || note.explanation}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </Accordion.Content>
             </Accordion.Item>
           </Accordion.Root>
