@@ -128,7 +128,7 @@ export function ClausesTab({
 
             return (
               <li
-                key={c.clause_id || c.order_idx}
+                key={c.order_idx}
                 tabIndex={page ? 0 : -1}
                 onClick={select}
                 onKeyDown={(e) => {

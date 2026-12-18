@@ -38,3 +38,23 @@ describe("KeyTermsTab", () => {
     expect(onSelectPage).toHaveBeenCalledWith(3);
   });
 });
+
+describe("ClausesTab with restarted numbering", () => {
+  it("renders every clause when two share a clause id", () => {
+    const errors: unknown[] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((...a) => errors.push(a));
+    render(
+      <ClausesTab
+        clauses={[
+          clause({ clause_id: "1", order_idx: 1, heading: "Definitions" }),
+          clause({ clause_id: "1", order_idx: 3, heading: "Restated definitions" }),
+        ]}
+        onSelectPage={vi.fn()}
+      />,
+    );
+    spy.mockRestore();
+    expect(screen.getByText("Definitions")).toBeInTheDocument();
+    expect(screen.getByText("Restated definitions")).toBeInTheDocument();
+    expect(errors.filter((e) => String(e).includes("same key"))).toEqual([]);
+  });
+});

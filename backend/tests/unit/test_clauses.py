@@ -436,3 +436,23 @@ def test_intricon_inline_block_splits_into_five_clauses():
 
 
 
+
+
+@pytest.mark.unit
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Known gap: numbering that restarts outside a recognised schedule yields duplicate "
+        "clause_ids, so Ask citations to '1' are ambiguous. Fix together with the Ask fixes "
+        "(changes retrieval input; re-run evals). The duplicate_clause_number finding must keep "
+        "seeing the raw number."
+    ),
+)
+def test_clause_ids_unique_when_numbering_restarts_without_schedule() -> None:
+    text = (
+        "AGREEMENT\n1. Definitions\nTerms have meanings set forth below in this Agreement.\n"
+        "2. Term\nThis agreement lasts one year from the effective date.\n"
+        "1. Definitions\nRestated definitions apply to the amended agreement here.\n"
+    )
+    ids = [c.clause_id for c in segment_clauses([_make_page(text)])]
+    assert len(ids) == len(set(ids)), ids
