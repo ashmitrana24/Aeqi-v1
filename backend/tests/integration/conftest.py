@@ -18,11 +18,39 @@ from clauseguard.db.session import _get_engine
 from clauseguard.storage.file_store import FileStore
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _test_database() -> None:
+    """Create the dedicated test database if missing and migrate it to head."""
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import create_engine
+    from sqlalchemy.engine import make_url
+
+    url = make_url(get_settings().database_url)
+    assert url.database and url.database.endswith("_test"), f"not a test database: {url.database}"
+    admin = create_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    with admin.connect() as conn:
+        exists = conn.execute(text("SELECT 1 FROM pg_database WHERE datname = :n"), {"n": url.database}).scalar()
+        if not exists:
+            conn.execute(text(f'CREATE DATABASE "{url.database}"'))
+    admin.dispose()
+
+    backend_dir = Path(__file__).resolve().parents[2]
+    cfg = Config(str(backend_dir / "alembic.ini"))
+    cfg.set_main_option("script_location", str(backend_dir / "alembic"))
+    cfg.set_main_option("sqlalchemy.url", url.render_as_string(hide_password=False))
+    command.upgrade(cfg, "head")
+
+
 @pytest.fixture(autouse=True)
 def clean_db() -> Generator[None, None, None]:
     """Truncate all existing application tables before each integration test."""
     from sqlalchemy import inspect
     engine = _get_engine()
+    # Last line of defence: never truncate a non-test database.
+    assert engine.url.database and engine.url.database.endswith("_test"), (
+        f"Refusing to truncate non-test database {engine.url.database!r}"
+    )
     candidate_tables = [
         "messages", "conversations", "findings", "finding_feedback", "analysis_runs",
         "clause_labels", "document_attributes", "risk_summaries", "clauses", "pages",
