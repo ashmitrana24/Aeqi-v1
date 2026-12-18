@@ -15,15 +15,44 @@ import {
   FolderOpen,
   Mail,
   CheckCircle2,
-  Info,
+  Loader2,
 } from "lucide-react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { api, type DocumentListItem } from "@/lib/api";
-import { formatBytes, formatDate } from "@/lib/utils";
+import { cn, formatBytes, formatDate } from "@/lib/utils";
 import { RiskBadge } from "@/components/risk-badge";
 import { DeleteDialog } from "@/components/delete-dialog";
+import { EmptyState, Frame, Kicker, TactileButton } from "@/components/ui";
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB
+
+/** Job states that are still moving; the list polls while any document is in one. */
+const IN_PROGRESS = new Set(["queued", "running", "retry_wait"]);
+
+const STATUS_LABEL: Record<string, string> = {
+  queued: "Queued",
+  running: "Analysing",
+  retry_wait: "Retrying",
+  succeeded: "Complete",
+  dead: "Failed",
+};
+
+const STATUS_STYLE: Record<string, string> = {
+  succeeded: "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300",
+  dead: "border-red-200 bg-red-50 text-red-800 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300",
+};
+const STATUS_STYLE_PENDING =
+  "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300";
+
+const SEVERITY_COUNTS = [
+  { key: "critical", label: "critical", dot: "bg-[var(--sev-critical)]" },
+  { key: "high", label: "high", dot: "bg-[var(--sev-high)]" },
+  { key: "medium", label: "medium", dot: "bg-[var(--sev-medium)]" },
+  { key: "low", label: "low", dot: "bg-[var(--sev-low)]" },
+] as const;
+
+const MENU_ITEM =
+  "flex cursor-pointer items-center gap-2 rounded-xs px-2.5 py-1.5 outline-none select-none data-[highlighted]:bg-[var(--bg-card-muted)]";
 
 const SAMPLES = [
   {
@@ -89,7 +118,7 @@ export default function HomePage() {
     refetchInterval: (query) => {
       // Poll while any document is queued or running
       const items = query.state.data?.items || [];
-      const hasPending = items.some((it) => it.status === "queued" || it.status === "running");
+      const hasPending = items.some((it) => IN_PROGRESS.has(it.status));
       return hasPending ? 2000 : false;
     },
   });
@@ -227,353 +256,326 @@ export default function HomePage() {
   };
 
   const items = docsData?.items || [];
+  const uploadDisabled = Boolean(isUnverified || isUploading);
+
+  const openFilePicker = () => {
+    if (!uploadDisabled) fileInputRef.current?.click();
+  };
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
-      {/* Unverified Email Alert Banner */}
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      {/* Unverified email */}
       {isUnverified && (
         <div
           role="alert"
           aria-live="polite"
-          className="mb-8 rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs sm:text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"
+          className="mb-6 rounded-xs border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div className="flex items-start gap-2.5">
-              <Mail className="size-4.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <Mail className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
               <div>
-                <p className="font-semibold text-amber-950 dark:text-amber-100">
-                  Verify your email address
-                </p>
-                <p className="mt-0.5 text-amber-800 dark:text-amber-300">
-                  Document upload and analysis are disabled until you verify your email address (
-                  <strong className="font-medium">{currentUser?.email}</strong>).
+                <p className="font-semibold text-amber-950 dark:text-amber-100">Verify your email address</p>
+                <p className="mt-0.5 text-xs text-amber-800 sm:text-sm dark:text-amber-300">
+                  Upload and analysis stay off until you verify{" "}
+                  <strong className="font-medium">{currentUser?.email}</strong>.
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={handleResendVerification}
-              disabled={isResending}
-              className="inline-flex shrink-0 items-center justify-center rounded-md border border-amber-400 bg-white px-3 py-1.5 text-xs font-medium text-amber-950 shadow-xs hover:bg-amber-100/60 dark:border-amber-800 dark:bg-amber-900/60 dark:text-amber-100 dark:hover:bg-amber-900 disabled:opacity-50 cursor-pointer"
-            >
-              {isResending ? "Sending..." : "Resend verification link"}
-            </button>
+            <TactileButton variant="secondary" size="sm" onClick={handleResendVerification} disabled={isResending}>
+              {isResending ? "Sending…" : "Resend verification link"}
+            </TactileButton>
           </div>
-          {resendStatus && (
-            <p className="mt-2 text-xs font-mono text-amber-900 dark:text-amber-200 pl-7">
-              {resendStatus}
-            </p>
-          )}
+          {resendStatus && <p className="mt-2 pl-6.5 font-mono text-xs">{resendStatus}</p>}
         </div>
       )}
 
-      {/* Duplicate Upload Notification Banner */}
-      {duplicateInfo && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-blue-300 bg-blue-50 p-4 text-xs sm:text-sm text-blue-950 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-200"
-        >
-          <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="size-5 text-blue-600 dark:text-blue-400 shrink-0" />
-            <span>
-              <strong>{duplicateInfo.message}.</strong> We identified this identical contract in your account.
-            </span>
-          </div>
-          <Link
-            href={`/app/documents/${duplicateInfo.documentId}`}
-            className="inline-flex shrink-0 items-center gap-1.5 font-medium text-blue-700 underline hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-100"
-          >
-            <span>View existing document</span>
-            <ExternalLink className="size-3.5" />
-          </Link>
-        </div>
-      )}
-
-      {/* Page Title & Mission */}
-      <div className="mb-8 text-center sm:mb-10">
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-          Review contracts for tampering, contradictions and key terms
+      {/* Page heading */}
+      <div className="mb-6 sm:mb-8">
+        <Kicker>Documents</Kicker>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+          Review a contract
         </h1>
-        <p className="mt-2 text-sm text-[var(--text-secondary)] sm:text-base max-w-2xl mx-auto">
-          An evidence-based workbench that flags structural tampering, internal contradictions,
-          and ambiguous definitions in contracts.
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
+          Upload a PDF. Aeqi checks the file for tampering, the text for contradictions, and pulls out key
+          terms, each with the evidence on the page.
         </p>
       </div>
 
-      {/* Main Upload Dropzone */}
-      <div className="mb-10">
-        <div
-          onDrop={handleDrop}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onClick={() => {
-            if (!isUploading && !isUnverified) {
-              fileInputRef.current?.click();
-            }
-          }}
-          className={`relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 sm:p-12 text-center transition-all ${
-            isUnverified
-              ? "border-[var(--border-subtle)] bg-[var(--bg-card-muted)]/50 opacity-70 cursor-not-allowed"
-              : dragActive
-              ? "border-[var(--accent)] bg-[var(--accent-subtle)] scale-[1.01]"
-              : "border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-[var(--border-hover)] hover:bg-[var(--bg-card-muted)] cursor-pointer"
-          }`}
-          role="region"
-          aria-label="File upload dropzone"
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".pdf,application/pdf"
-            onChange={(e) => {
-              if (e.target.files && e.target.files[0]) {
-                handleFile(e.target.files[0]);
+      {/* Upload + samples */}
+      <div className="mb-10 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex flex-col">
+          <div
+            role="button"
+            tabIndex={uploadDisabled ? -1 : 0}
+            aria-disabled={uploadDisabled}
+            aria-label={isUnverified ? "Upload a contract PDF (verify your email first)" : "Upload a contract PDF"}
+            onClick={openFilePicker}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openFilePicker();
               }
             }}
-            disabled={Boolean(isUnverified || isUploading)}
-            className="hidden"
-            aria-label="Upload PDF Contract"
-          />
+            onDrop={handleDrop}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            data-testid="upload-dropzone"
+            className={cn(
+              "group relative flex min-h-[248px] flex-1 flex-col items-center justify-center rounded-xs border border-dashed p-8 text-center transition-colors",
+              "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]",
+              isUnverified
+                ? "cursor-not-allowed border-[var(--border-subtle)] bg-[var(--bg-card-muted)] opacity-70"
+                : dragActive
+                  ? "border-[var(--accent)] bg-[var(--accent-subtle)]"
+                  : "cursor-pointer border-[var(--border-hover)] bg-[var(--bg-card)] hover:border-[var(--accent)]",
+            )}
+          >
+            <span className="pointer-events-none absolute left-3 top-3 size-3 border-l border-t border-[var(--accent)]/60" aria-hidden="true" />
+            <span className="pointer-events-none absolute right-3 top-3 size-3 border-r border-t border-[var(--accent)]/60" aria-hidden="true" />
+            <span className="pointer-events-none absolute bottom-3 left-3 size-3 border-b border-l border-[var(--accent)]/60" aria-hidden="true" />
+            <span className="pointer-events-none absolute bottom-3 right-3 size-3 border-b border-r border-[var(--accent)]/60" aria-hidden="true" />
 
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent-subtle)] text-[var(--accent)] mb-4">
-            <UploadCloud className="h-6 w-6" />
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,application/pdf"
+              onChange={(e) => {
+                if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+                e.target.value = "";
+              }}
+              disabled={uploadDisabled}
+              className="hidden"
+              aria-label="Upload PDF Contract"
+            />
+
+            <div
+              aria-hidden="true"
+              className="mb-4 flex size-11 items-center justify-center rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--accent)] shadow-xs"
+            >
+              {isUploading ? <Loader2 className="size-5 animate-spin" /> : <UploadCloud className="size-5" />}
+            </div>
+
+            <p className="text-base font-medium text-[var(--text-primary)]" aria-live="polite">
+              {isUploading ? uploadProgress : "Drop a contract PDF here"}
+            </p>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              {isUnverified ? "Verify your email to upload" : "or choose a file"}
+            </p>
+            <p className="mt-4 font-mono text-[10.5px] uppercase tracking-[1.4px] text-[var(--text-muted)]">
+              PDF · up to 25 MB
+            </p>
           </div>
 
-          <h2 className="text-base font-medium text-[var(--text-primary)]">
-            {isUploading ? uploadProgress : "Upload a contract PDF"}
-          </h2>
-          <p className="mt-1 text-xs text-[var(--text-muted)] sm:text-sm">
-            {isUnverified
-              ? "Upload disabled: verify your email to analyze contracts"
-              : "Drag & drop your PDF here, or click to browse (up to 25 MB)"}
-          </p>
+          {duplicateInfo && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="mt-3 flex flex-col justify-between gap-2.5 rounded-xs border border-[var(--accent)]/30 bg-[var(--accent-subtle)] p-3.5 text-sm text-[var(--text-primary)] sm:flex-row sm:items-center"
+            >
+              <div className="flex items-center gap-2.5">
+                <CheckCircle2 className="size-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+                <span>
+                  <strong className="font-semibold">{duplicateInfo.message}.</strong> It is already in your documents.
+                </span>
+              </div>
+              <Link
+                href={`/app/documents/${duplicateInfo.documentId}`}
+                className="inline-flex shrink-0 items-center gap-1.5 font-medium text-[var(--accent)] underline underline-offset-2"
+              >
+                View existing document
+                <ExternalLink className="size-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          )}
 
-          {isUploading && (
-            <div className="mt-4 flex items-center gap-2 text-xs font-mono text-[var(--accent)] animate-pulse">
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-              <span>{uploadProgress || "Uploading contract..."}</span>
+          {uploadError && (
+            <div
+              role="alert"
+              className="mt-3 flex items-center gap-2 rounded-xs border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300"
+            >
+              <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+              <span>{uploadError}</span>
             </div>
           )}
         </div>
 
-        {/* Duplicate Upload Notice Banner */}
-        {duplicateInfo && (
-          <div
-            role="status"
-            className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-lg border border-blue-200 bg-blue-50 p-4 text-xs sm:text-sm text-blue-900 dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-200"
-          >
-            <div className="flex items-center gap-2.5">
-              <Info className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
-              <span>{duplicateInfo.message || "You already uploaded this file"}</span>
-            </div>
-            <Link
-              href={`/app/documents/${duplicateInfo.documentId}`}
-              className="inline-flex items-center gap-1 font-medium text-blue-700 underline hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-100 shrink-0"
-            >
-              View existing document &rarr;
-            </Link>
-          </div>
-        )}
-
-        {/* Upload Error Banner */}
-        {uploadError && (
-          <div
-            role="alert"
-            className="mt-3 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
-          >
-            <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
-            <span>{uploadError}</span>
-          </div>
-        )}
+        <Frame kicker={<span className="inline-flex items-center gap-1.5"><FolderOpen className="size-3.5" aria-hidden="true" />Try a sample</span>} flush dots={false} aria-label="Sample contracts">
+          <ul className="divide-y divide-[var(--border-subtle)]">
+            {SAMPLES.map((sample) => (
+              <li key={sample.id}>
+                <button
+                  type="button"
+                  onClick={() => loadSample(sample.filename)}
+                  disabled={uploadDisabled}
+                  className="group flex w-full cursor-pointer items-start gap-3 px-5 py-3.5 text-left transition-colors hover:bg-[var(--bg-card-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <FileText className="mt-0.5 size-4 shrink-0 text-[var(--text-muted)] transition-colors group-hover:text-[var(--accent)]" aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium text-[var(--text-primary)]">{sample.name}</span>
+                    <span className="mt-0.5 block text-xs leading-relaxed text-[var(--text-secondary)]">{sample.description}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Frame>
       </div>
 
-      {/* Pre-Loaded Sample Contracts Strip */}
-      <div className="mb-12">
-        <div className="flex items-center gap-2 mb-3">
-          <FolderOpen className="h-4 w-4 text-[var(--text-muted)]" />
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Or try an instant sample agreement
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {SAMPLES.map((sample) => (
-            <button
-              key={sample.id}
-              onClick={() => loadSample(sample.filename)}
-              disabled={Boolean(isUploading || isUnverified)}
-              className="flex flex-col text-left rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3.5 hover:border-[var(--accent)] hover:shadow-xs transition-all disabled:opacity-60 disabled:pointer-events-none cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-            >
-              <div className="flex items-center justify-between w-full">
-                <span className="text-xs font-medium text-[var(--text-primary)]">
-                  {sample.name}
-                </span>
-                <FileText className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-              </div>
-              <p className="mt-1 text-[11px] text-[var(--text-secondary)] line-clamp-2">
-                {sample.description}
-              </p>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Documents Table / Recent Activity */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-[var(--text-primary)]">
-            Uploaded Contracts
-          </h2>
-          <button
-            onClick={() => refetchDocs()}
-            aria-label="Refresh contract list"
-            className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] rounded p-1"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            <span>Refresh</span>
-          </button>
+      {/* Documents */}
+      <section aria-labelledby="documents-heading">
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div>
+            <Kicker>Library</Kicker>
+            <h2 id="documents-heading" className="mt-1.5 text-lg font-semibold text-[var(--text-primary)]">
+              Your documents
+              {items.length > 0 && (
+                <span className="ml-2 font-mono text-sm font-normal tabular-nums text-[var(--text-muted)]">{items.length}</span>
+              )}
+            </h2>
+          </div>
+          <TactileButton variant="secondary" size="sm" onClick={() => refetchDocs()} aria-label="Refresh contract list">
+            <RefreshCw className="size-3.5" aria-hidden="true" />
+            Refresh
+          </TactileButton>
         </div>
 
         {isDocsLoading ? (
-          <div className="flex min-h-[160px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-8">
-            <RefreshCw className="h-5 w-5 animate-spin text-[var(--text-muted)]" />
+          <div className="flex min-h-[160px] items-center justify-center rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)]">
+            <Loader2 className="size-5 animate-spin text-[var(--text-muted)]" aria-label="Loading documents" />
           </div>
         ) : isDocsError ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
+          <div
+            role="alert"
+            className="rounded-xs border border-red-200 bg-red-50 p-6 text-center text-sm text-red-800 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300"
+          >
             {docsError instanceof Error ? docsError.message : "Failed to load contracts."}
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-8 text-center">
-            <FileText className="mx-auto h-8 w-8 text-[var(--text-muted)] mb-2" />
-            <h3 className="text-sm font-medium text-[var(--text-primary)]">No contracts yet</h3>
-            <p className="text-xs text-[var(--text-muted)] mt-1">
-              Upload your first PDF agreement above to run the integrity verification.
-            </p>
-          </div>
+          <EmptyState
+            icon={<FileText className="size-5" />}
+            title="No contracts yet"
+            description="Upload a PDF above, or try one of the samples to see a full report."
+          />
         ) : (
-          <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-xs">
+          <div className="overflow-hidden rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)]">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-card-muted)] text-[11px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">
-                    <th scope="col" className="py-3 px-4">Document</th>
-                    <th scope="col" className="py-3 px-3">Uploaded</th>
-                    <th scope="col" className="py-3 px-3">Status</th>
-                    <th scope="col" className="py-3 px-3">Risk Assessment</th>
-                    <th scope="col" className="py-3 px-3">Issues by Severity</th>
-                    <th scope="col" className="py-3 px-4 text-right">Actions</th>
+                  <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-card-muted)] font-mono text-[10.5px] uppercase tracking-[1.4px] text-[var(--text-muted)]">
+                    <th scope="col" className="px-4 py-2.5 font-semibold">Document</th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">Uploaded</th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">Status</th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">Risk</th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">Findings</th>
+                    <th scope="col" className="px-4 py-2.5 text-right font-semibold">
+                      <span className="sr-only">Actions</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)] text-sm">
                   {items.map((doc) => {
-                    const isProcessing = doc.status === "queued" || doc.status === "running";
+                    const inProgress = IN_PROGRESS.has(doc.status);
+                    const counts = doc.finding_counts_by_severity;
                     return (
                       <tr
                         key={doc.id}
                         onClick={() => router.push(`/app/documents/${doc.id}`)}
-                        className="group cursor-pointer hover:bg-[var(--bg-card-muted)] transition-colors"
+                        className="group cursor-pointer transition-colors hover:bg-[var(--bg-card-muted)]"
                       >
-                        <td className="py-3 px-4 font-medium text-[var(--text-primary)]">
+                        <td className="px-4 py-3">
                           <div className="flex items-center gap-2.5">
-                            <FileText className="h-4 w-4 text-[var(--text-muted)] group-hover:text-[var(--accent)] shrink-0 transition-colors" />
-                            <div className="truncate max-w-xs sm:max-w-md">
-                              <span className="block truncate">{doc.filename}</span>
-                              <span className="text-[11px] text-[var(--text-muted)] font-normal">
-                                {formatBytes(doc.size)} • {doc.page_count ? `${doc.page_count} pages` : "Pages unknown"}
+                            <FileText className="size-4 shrink-0 text-[var(--text-muted)] transition-colors group-hover:text-[var(--accent)]" aria-hidden="true" />
+                            <div className="min-w-0 max-w-xs sm:max-w-md">
+                              <Link
+                                href={`/app/documents/${doc.id}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="block truncate font-medium text-[var(--text-primary)] rounded-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                              >
+                                {doc.filename}
+                              </Link>
+                              <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                                {formatBytes(doc.size)} · {doc.page_count ? `${doc.page_count} pp` : "pages unknown"}
                               </span>
                             </div>
                           </div>
                         </td>
 
-                        <td className="py-3 px-3 text-xs text-[var(--text-secondary)] whitespace-nowrap">
+                        <td className="whitespace-nowrap px-3 py-3 font-mono text-xs tabular-nums text-[var(--text-secondary)]">
                           {formatDate(doc.uploaded_at)}
                         </td>
 
-                        <td className="py-3 px-3 whitespace-nowrap">
+                        <td className="whitespace-nowrap px-3 py-3">
                           <span
-                            className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${
-                              doc.status === "succeeded"
-                                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-                                : doc.status === "dead"
-                                ? "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300"
-                                : "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 animate-pulse"
-                            }`}
+                            className={cn(
+                              "inline-flex items-center gap-1.5 rounded-xs border px-1.5 py-0.5 font-mono text-[10.5px] uppercase tracking-wider",
+                              STATUS_STYLE[doc.status] ?? STATUS_STYLE_PENDING,
+                            )}
                           >
-                            <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                            <span className="capitalize">{doc.status}</span>
+                            {inProgress ? (
+                              <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+                            ) : (
+                              <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+                            )}
+                            {STATUS_LABEL[doc.status] ?? doc.status}
                           </span>
                         </td>
 
-                        <td className="py-3 px-3 whitespace-nowrap">
+                        <td className="whitespace-nowrap px-3 py-3">
                           {doc.risk ? (
-                            <RiskBadge
-                              band={doc.risk.band}
-                              score={doc.risk.score}
-                              size="sm"
-                              hasWarning={false}
-                            />
+                            <RiskBadge band={doc.risk.band} score={doc.risk.score} size="sm" hasWarning={false} />
                           ) : (
-                            <span className="text-xs text-[var(--text-muted)]">
-                              {isProcessing ? "Analyzing..." : "Pending"}
-                            </span>
+                            <span className="text-xs text-[var(--text-muted)]">{inProgress ? "Analysing…" : "—"}</span>
                           )}
                         </td>
 
-                        <td className="py-3 px-3 whitespace-nowrap">
-                          {doc.finding_counts_by_severity ? (
-                            <div className="flex items-center gap-2 text-xs tabular-nums text-[var(--text-secondary)]">
-                              <span title="Critical" className="inline-flex items-center gap-1">
-                                <span className="h-2 w-2 rounded-full bg-red-600" />
-                                {doc.finding_counts_by_severity.critical || 0}
-                              </span>
-                              <span title="High" className="inline-flex items-center gap-1">
-                                <span className="h-2 w-2 rounded-full bg-orange-500" />
-                                {doc.finding_counts_by_severity.high || 0}
-                              </span>
-                              <span title="Medium" className="inline-flex items-center gap-1">
-                                <span className="h-2 w-2 rounded-full bg-amber-500" />
-                                {doc.finding_counts_by_severity.medium || 0}
-                              </span>
-                              <span title="Low" className="inline-flex items-center gap-1">
-                                <span className="h-2 w-2 rounded-full bg-stone-400" />
-                                {doc.finding_counts_by_severity.low || 0}
-                              </span>
-                            </div>
+                        <td className="whitespace-nowrap px-3 py-3">
+                          {counts ? (
+                            <ul className="flex items-center gap-2.5 font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+                              {SEVERITY_COUNTS.map((sev) => (
+                                <li key={sev.key} className="inline-flex items-center gap-1" title={`${sev.label[0].toUpperCase()}${sev.label.slice(1)}`}>
+                                  <span className={cn("size-2 rounded-full", sev.dot)} aria-hidden="true" />
+                                  {counts[sev.key] || 0}
+                                  <span className="sr-only"> {sev.label}</span>
+                                </li>
+                              ))}
+                            </ul>
                           ) : (
                             <span className="text-xs text-[var(--text-muted)]">—</span>
                           )}
                         </td>
 
-                        <td className="py-3 px-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <td className="whitespace-nowrap px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
                           <DropdownMenu.Root>
                             <DropdownMenu.Trigger asChild>
                               <button
-                                aria-label="Open document options"
-                                className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                                type="button"
+                                aria-label={`Options for ${doc.filename}`}
+                                className="cursor-pointer rounded-xs p-1.5 text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-card-muted)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                               >
-                                <MoreVertical className="h-4 w-4" />
+                                <MoreVertical className="size-4" aria-hidden="true" />
                               </button>
                             </DropdownMenu.Trigger>
                             <DropdownMenu.Portal>
                               <DropdownMenu.Content
                                 align="end"
-                                className="z-40 min-w-[140px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1 shadow-lg text-xs"
+                                sideOffset={4}
+                                className="z-40 min-w-[160px] rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1 text-xs shadow-[0_8px_24px_rgba(12,10,9,0.12)]"
                               >
                                 <DropdownMenu.Item
-                                  onClick={() => router.push(`/app/documents/${doc.id}`)}
-                                  className="flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-[var(--text-primary)] hover:bg-[var(--bg-card-muted)] focus:outline-none"
+                                  onSelect={() => router.push(`/app/documents/${doc.id}`)}
+                                  className={cn(MENU_ITEM, "text-[var(--text-primary)]")}
                                 >
-                                  <ExternalLink className="h-3.5 w-3.5" />
-                                  <span>Open report</span>
+                                  <ExternalLink className="size-3.5" aria-hidden="true" />
+                                  Open report
                                 </DropdownMenu.Item>
                                 <DropdownMenu.Separator className="my-1 h-px bg-[var(--border-subtle)]" />
                                 <DropdownMenu.Item
-                                  onClick={() => setDeleteDoc(doc)}
-                                  className="flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 focus:outline-none"
+                                  onSelect={() => setDeleteDoc(doc)}
+                                  className={cn(MENU_ITEM, "text-red-700 data-[highlighted]:bg-red-50 dark:text-red-400 dark:data-[highlighted]:bg-red-950/40")}
                                 >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                  <span>Delete</span>
+                                  <Trash2 className="size-3.5" aria-hidden="true" />
+                                  Delete
                                 </DropdownMenu.Item>
                               </DropdownMenu.Content>
                             </DropdownMenu.Portal>
@@ -587,9 +589,8 @@ export default function HomePage() {
             </div>
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Delete Confirmation Modal */}
       <DeleteDialog
         open={Boolean(deleteDoc)}
         onOpenChange={(open) => !open && setDeleteDoc(null)}

@@ -225,8 +225,8 @@ test.describe("Phase 0: Comprehensive Auth, Session & Multi-Tenant Isolation", (
     await expect(page.getByRole("button", { name: "Resend verification link" })).toBeVisible();
 
     // Dropzone should indicate unverified / disabled state
-    const dropzone = page.locator("div.border-dashed").first();
-    await expect(dropzone).toHaveClass(/cursor-not-allowed/);
+    const dropzone = page.getByTestId("upload-dropzone");
+    await expect(dropzone).toHaveAttribute("aria-disabled", "true");
   });
 
   // ─────────────────────────────────────────────────────────────
