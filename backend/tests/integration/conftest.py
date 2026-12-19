@@ -55,7 +55,7 @@ def clean_db() -> Generator[None, None, None]:
     candidate_tables = [
         "messages", "conversations", "findings", "finding_feedback", "analysis_runs",
         "clause_labels", "document_attributes", "risk_summaries", "clauses", "pages",
-        "jobs", "documents", "email_tokens", "sessions", "invite_codes", "users"
+        "jobs", "documents", "email_tokens", "sessions", "invite_codes", "beta_feedback", "users"
     ]
     def _truncate() -> None:
         insp = inspect(engine)

@@ -50,6 +50,25 @@ class InviteCode(Base):
     )
 
 
+class BetaFeedback(Base):
+    """Free-text product feedback from a signed-in user. Deleted with the account."""
+
+    __tablename__ = "beta_feedback"
+    __table_args__ = (
+        CheckConstraint("length(message) BETWEEN 1 AND 2000", name="ck_beta_feedback_message_length"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    page: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), index=True
+    )
+
+
 class User(Base):
     __tablename__ = "users"
 

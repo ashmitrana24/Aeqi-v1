@@ -79,3 +79,16 @@ class InviteOut(BaseModel):
     used_count: int
     expires_at: datetime | None
     created_at: datetime
+
+
+class FeedbackCreateRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
+    page: str | None = Field(default=None, max_length=200, description="App path the feedback was sent from")
+
+
+class FeedbackOut(BaseModel):
+    id: uuid.UUID
+    email: str
+    message: str
+    page: str | None
+    created_at: datetime
