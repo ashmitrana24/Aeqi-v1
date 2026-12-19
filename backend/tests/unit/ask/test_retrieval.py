@@ -8,6 +8,7 @@ from unittest.mock import MagicMock
 from clauseguard.ask.chunking import RetrievalChunk
 from clauseguard.ask.retrieval import (
     BM25Index,
+    add_defining_chunks,
     expand_short_followup,
     is_overview_query,
     retrieve_evidence,
@@ -295,3 +296,31 @@ def test_retrieval_emptiness_regression() -> None:
 
 
 
+
+
+def _chunk(cid: str, text: str) -> RetrievalChunk:
+    return RetrievalChunk(chunk_id=cid, clause_id=cid, heading=None, text=text,
+                          page_start=1, page_end=1, word_count=len(text.split()))
+
+
+def test_add_defining_chunks_pulls_in_definition_of_term_used() -> None:
+    defs = _chunk("1", '"Term" means the two year period from the Effective Date. "Launch Date" means the day of launch.')
+    term = _chunk("5.1", "This Agreement shall continue for the Term.")
+    other = _chunk("9", "Notices must be in writing.")
+    chunks, scores = add_defining_chunks("What is the term of the agreement?", [term], [3.0], [defs, term, other])
+    assert [c.chunk_id for c in chunks] == ["5.1", "1"]
+    assert scores == [3.0, 3.0]  # appended at the lowest score, so evidence checks are unchanged
+
+
+def test_add_defining_chunks_ignores_terms_unrelated_to_question() -> None:
+    defs = _chunk("1", '"Launch Date" means the day of launch.')
+    used = _chunk("4", "Fees start on the Launch Date.")
+    chunks, _ = add_defining_chunks("What are the fees?", [used], [2.0], [defs, used])
+    assert [c.chunk_id for c in chunks] == ["4"]
+
+
+def test_add_defining_chunks_ignores_terms_not_used_in_retrieved_text() -> None:
+    defs = _chunk("1", '"Term" means two years.')
+    unrelated = _chunk("7", "Payment is due monthly.")
+    chunks, _ = add_defining_chunks("What is the term?", [unrelated], [1.0], [defs, unrelated])
+    assert [c.chunk_id for c in chunks] == ["7"]

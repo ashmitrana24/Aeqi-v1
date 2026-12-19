@@ -390,6 +390,44 @@ class RetrievalResult:
     has_sufficient_evidence: bool = True
 
 
+# "Term" means ... / "Launch Date" shall mean ... (straight or curly quotes)
+_DEFINITION_RE = re.compile(
+    r'["\u201c]([A-Z][A-Za-z0-9 \-]{1,40}?)["\u201d]\s*(?:means|shall mean|has the meaning|refers to)\b'
+)
+
+
+def add_defining_chunks(
+    query: str,
+    retrieved: list[RetrievalChunk],
+    scores: list[float],
+    all_chunks: Sequence[RetrievalChunk],
+    limit: int = 2,
+) -> tuple[list[RetrievalChunk], list[float]]:
+    """Append chunks that define a capitalised term the retrieved text relies on.
+
+    "shall continue for the Term" is unanswerable without '"Term" means ...'.
+    Only terms that share a word with the question are followed, at most
+    ``limit`` chunks are added, and they take the lowest score, so they never
+    decide whether evidence is sufficient.
+    """
+    q_tokens = set(tokenize(query))
+    have = {c.chunk_id for c in retrieved}
+    used_text = " ".join(c.text for c in retrieved)
+    floor = min(scores, default=0.0)
+    out, out_scores = list(retrieved), list(scores)
+    for chunk in all_chunks:
+        if len(out) - len(retrieved) >= limit:
+            break
+        if chunk.chunk_id in have:
+            continue
+        for term in _DEFINITION_RE.findall(chunk.text):
+            if q_tokens & set(tokenize(term)) and re.search(rf"\b{re.escape(term)}\b", used_text):
+                out.append(chunk)
+                out_scores.append(floor)
+                break
+    return out, out_scores
+
+
 def retrieve_evidence(
     document_id: Any,
     query: str,
@@ -513,6 +551,9 @@ def retrieve_evidence(
         if first_chunk.chunk_id not in {c.chunk_id for c in retrieved_chunks}:
             retrieved_chunks = [first_chunk, *retrieved_chunks]
             scores = [15.0, *scores]
+
+    if not overview:
+        retrieved_chunks, scores = add_defining_chunks(query, retrieved_chunks, scores, chunks)
 
     if focus_clause_ids:
         focus_set = {str(cid).strip().lower() for cid in focus_clause_ids if str(cid).strip()}
