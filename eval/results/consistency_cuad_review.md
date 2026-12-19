@@ -15,7 +15,8 @@ of severity MEDIUM or higher, along with misses and false positives per tamper t
   - **Severity**: `medium`
   - **Page**: 1
   - **Clause Ref**: 2
-  - **Evidence**: `Target '12' referenced in: ] (ii) Any other provision of Clause 12 shall remain in full force an`
+  - **Evidence**: `...[*****] (ii) Any other provision of Clause 12 shall remain in full force and
+effect....`
   - **Explanation**: Cross-reference to '12' in clause(s) 2 cannot be resolved: no clause with identifier '12' exists in the contract.
 
 ### Document: `cuad_BICYCLETHERAPEUTICSPLC_03_10_2020-EX-10.11-SERVICE AGREEMENT_clean`
@@ -23,17 +24,17 @@ of severity MEDIUM or higher, along with misses and false positives per tamper t
   - **Severity**: `medium`
   - **Page**: 6
   - **Clause Ref**: 11.1
-  - **Evidence**: `Target '13' referenced in:  including
-those set forth in paragraphs 13 - 15, and (in the case of the sepa (and 2 other occurrence(s))`
+  - **Evidence**: `...Company, including
+those set forth in paragraphs 13 - 15, and (in the case of the separation... (and 2 other occurrence(s))`
   - **Explanation**: Cross-reference to '13' in clause(s) 11.1, 14.1 cannot be resolved: no clause with identifier '13' exists in the contract (referenced 3 times).
 
 ### Document: `cuad_FuseMedicalInc_20190321_10-K_EX-10.43_11575454_EX-10.43_Distributor Agreement_clean`
 - **Finding Type**: `figure_words_mismatch`
   - **Severity**: `medium`
   - **Page**: 3
-  - **Clause Ref**: Schedule 4
-  - **Evidence**: `thirty (45) in snippet: 's within thirty (45) days of the date of'`
-  - **Explanation**: The amount in words (thirty = 30) does not match the amount in figures (45 = 45) in clause Schedule 4.
+  - **Clause Ref**: 5.1
+  - **Evidence**: `5.3 The Distributor must pay the full amount invoiced to it by the Supplier in USD$'s within thirty (45) days of the date of invoice.`
+  - **Explanation**: The amount in words (thirty = 30) does not match the amount in figures (45 = 45) in clause 5.1.
 
 ## Misses by Tamper Type (up to 5 per type)
 

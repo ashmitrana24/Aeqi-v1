@@ -129,6 +129,9 @@ def evaluate_split(
         # Check localization and type correctness per tamper
         type_correct_map: dict[str, bool] = {}
         localized_map: dict[str, bool] = {}
+        # Fresh per document: one shared map made every doc report the last doc's result.
+        clause_localized_map: dict[str, bool] = {}
+        page_localized_map: dict[str, bool] = {}
 
         for detail in tamper_details:
             t_type = detail.get("tamper_type")
@@ -168,9 +171,6 @@ def evaluate_split(
                 page_loc = False
 
             localized_map[t_type] = clause_loc
-            if "clause_localized_map" not in locals():
-                clause_localized_map: dict[str, bool] = {}
-                page_localized_map: dict[str, bool] = {}
             clause_localized_map[t_type] = clause_loc
             page_localized_map[t_type] = page_loc
 
@@ -195,8 +195,8 @@ def evaluate_split(
             ],
             "type_correct_map": type_correct_map,
             "localized_map": localized_map,
-            "clause_localized_map": clause_localized_map if "clause_localized_map" in locals() else localized_map,
-            "page_localized_map": page_localized_map if "page_localized_map" in locals() else localized_map,
+            "clause_localized_map": clause_localized_map,
+            "page_localized_map": page_localized_map,
             "duration_ms": dur_ms,
         })
 
