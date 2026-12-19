@@ -6,7 +6,7 @@ import logging
 from pathlib import Path
 
 from argon2 import PasswordHasher, Type
-from argon2.exceptions import VerifyMismatchError
+from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
 from clauseguard.config import get_settings
 
@@ -31,7 +31,7 @@ def _load_common_passwords() -> set[str]:
         try:
             with open(_COMMON_PASSWORDS_FILE, encoding="utf-8", errors="ignore") as f:
                 _COMMON_PASSWORDS = {line.strip().lower() for line in f if line.strip()}
-        except Exception as exc:
+        except OSError as exc:
             logger.warning("Failed to load common passwords list: %s", exc)
     return _COMMON_PASSWORDS
 
@@ -105,7 +105,7 @@ def verify_password(password: str, password_hash: str, pepper: str | None = None
         return _hasher.verify(password_hash, _apply_pepper(password, pepper))
     except VerifyMismatchError:
         return False
-    except Exception as exc:
+    except (VerificationError, InvalidHashError) as exc:
         # Type only: messages from the hash library can include the stored hash.
         logger.warning("Error verifying password: %s", type(exc).__name__)
         return False
@@ -123,5 +123,5 @@ def check_needs_rehash(password_hash: str) -> bool:
     """Return True if argon2id parameters have changed and password needs rehash."""
     try:
         return _hasher.check_needs_rehash(password_hash)
-    except Exception:
+    except InvalidHashError:
         return False

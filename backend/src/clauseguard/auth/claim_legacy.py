@@ -81,7 +81,7 @@ def main() -> None:
     except ValueError as exc:
         print(f"Error: {exc}", file=sys.stderr)  # noqa: T201
         sys.exit(1)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - CLI top level: report and exit 2
         print(f"Unexpected error: {exc}", file=sys.stderr)  # noqa: T201
         sys.exit(2)
 

@@ -59,10 +59,12 @@ src = ["src", "."]
 exclude = ["scripts"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "C4", "T20", "RUF"]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "T20", "RUF", "BLE"]
 ignore = ["E501", "RUF001", "RUF002", "RUF003", "B008"]
 
 [tool.ruff.lint.per-file-ignores]
+# Broad excepts are linted on the request path (api, auth, db) only for now.
+"!src/clauseguard/{api,auth,db}/**" = ["BLE"]
 "src/clauseguard/bench/*" = ["T201"]
 "src/clauseguard/forensics/run.py" = ["T201"]
 "src/clauseguard/worker/reprocess.py" = ["T201"]

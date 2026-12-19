@@ -13,7 +13,7 @@ Detects mismatches between written words and figures:
 from __future__ import annotations
 
 import re
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from clauseguard.consistency.dates import parse_date
 from clauseguard.consistency.models import (
@@ -406,7 +406,7 @@ def detect_pairs(
             if pct_raw:
                 try:
                     pct_val = Decimal(pct_raw) / Decimal(100)
-                except Exception:
+                except InvalidOperation:
                     continue
             else:
                 w = m_pct.group(2)
@@ -423,7 +423,7 @@ def detect_pairs(
                 continue
             try:
                 stated_val = Decimal(stated_clean)
-            except Exception:
+            except InvalidOperation:
                 continue
 
             # find base amount in preceding text
@@ -437,7 +437,7 @@ def detect_pairs(
             base_clean = base_match.group(1).replace(",", "").strip()
             try:
                 base_val = Decimal(base_clean)
-            except Exception:
+            except InvalidOperation:
                 continue
 
             stats["pairs_found"] += 1

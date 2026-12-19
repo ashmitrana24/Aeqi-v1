@@ -6,13 +6,17 @@ created per-request or per-job via the ``get_session`` context manager.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Generator
 from contextlib import contextmanager
 
 from sqlalchemy import create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from clauseguard.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 _engine = None
 _SessionLocal = None
@@ -60,5 +64,6 @@ def check_connection() -> bool:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
         return True
-    except Exception:
+    except SQLAlchemyError as exc:
+        logger.warning("Postgres health check failed: %s", type(exc).__name__)
         return False

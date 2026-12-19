@@ -178,7 +178,7 @@ def _validate_store_enqueue(
     # --- PyMuPDF validation ---
     try:
         doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - PyMuPDF raises many types on bad input; all mean 422
         logger.info("Rejected unreadable PDF upload: %s", exc)
         return _err(
             "invalid_pdf",
@@ -270,7 +270,7 @@ def _validate_store_enqueue(
         )
         db.commit()
         logger.info("Job %s enqueued as stream entry %s", job_id, entry_id)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - job row is saved; the sweeper re-enqueues it
         logger.error(
             "Failed to enqueue job %s to redis; sweeper will pick it up: %s",
             job_id,

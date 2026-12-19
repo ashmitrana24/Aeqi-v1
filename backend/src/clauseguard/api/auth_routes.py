@@ -66,7 +66,7 @@ def _deliver_mail(send: Callable[[str, str], None], to: str, token: str, kind: s
     """Send one email after the response has gone out. Failures are logged, never raised."""
     try:
         send(to, token)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - background task: nothing above it to raise to
         logger.error("Failed to send %s email: %s", kind, type(exc).__name__)
 
 
