@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/app/documents/abc" }));
@@ -7,9 +8,19 @@ vi.mock("@/lib/api", () => ({ api: { sendFeedback: (...a: unknown[]) => sendFeed
 
 import { FeedbackDialog } from "@/components/feedback-dialog";
 
+function Harness() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>Send feedback</button>
+      <FeedbackDialog open={open} onOpenChange={setOpen} />
+    </>
+  );
+}
+
 describe("FeedbackDialog", () => {
   it("sends the trimmed message with the current page and confirms inside the dialog", async () => {
-    render(<FeedbackDialog />);
+    render(<Harness />);
     fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
     fireEvent.change(screen.getByLabelText("Message"), { target: { value: "  Clause list is great  " } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
@@ -21,7 +32,7 @@ describe("FeedbackDialog", () => {
 
   it("does not send an empty message", () => {
     sendFeedback.mockClear();
-    render(<FeedbackDialog />);
+    render(<Harness />);
     fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Please write a message first.");

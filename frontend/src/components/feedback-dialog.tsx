@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { usePathname } from "next/navigation";
-import { Loader2, MessageSquare } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -10,10 +10,10 @@ import { DIALOG, LABEL, Notice, tactileButtonClasses } from "@/components/ui";
 
 const MAX = 2000;
 
-/** Header button that opens a short feedback form; the current path is sent with it. */
-export function FeedbackDialog({ triggerClassName }: { triggerClassName?: string }) {
+/** Short feedback form; the current path is sent with it. The caller owns the open state
+ *  (the header opens it from a button on wide screens and from the account menu on phones). */
+export function FeedbackDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const pathname = usePathname() ?? "";
-  const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<{ tone: "success" | "error"; text: string } | null>(null);
@@ -42,16 +42,10 @@ export function FeedbackDialog({ triggerClassName }: { triggerClassName?: string
       open={open}
       onOpenChange={(next) => {
         if (sending) return;
-        setOpen(next);
+        onOpenChange(next);
         if (next) setResult(null);
       }}
     >
-      <Dialog.Trigger asChild>
-        <button type="button" aria-label="Send feedback" className={triggerClassName}>
-          <MessageSquare className="size-4" aria-hidden="true" />
-          <span className="hidden font-mono text-[11px] uppercase tracking-[0.84px] lg:inline">Feedback</span>
-        </button>
-      </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-stone-950/40 backdrop-blur-sm" />
         <Dialog.Content className={cn(DIALOG, "border-[var(--border-subtle)]")}>

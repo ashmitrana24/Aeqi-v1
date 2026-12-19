@@ -1,9 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Sun, Moon, LogOut, Settings as SettingsIcon, CheckCircle2, AlertTriangle, ShieldCheck } from "lucide-react";
+import { Sun, Moon, LogOut, Settings as SettingsIcon, CheckCircle2, AlertTriangle, ShieldCheck, MessageSquare } from "lucide-react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "./theme-provider";
@@ -29,6 +29,7 @@ export function Header() {
   const router = useRouter();
   const pathname = usePathname() ?? "";
   const queryClient = useQueryClient();
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   const { data: user } = useQuery({
     queryKey: ["currentUser"],
@@ -85,12 +86,22 @@ export function Header() {
 
         <div className="flex shrink-0 items-center gap-2">
           {user?.email_verified && (
-            <FeedbackDialog
-              triggerClassName={cn(
-                "flex h-9 cursor-pointer items-center gap-2 rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)]",
-                FOCUS_RING,
-              )}
-            />
+            <>
+              {/* Phones have no room in the bar: the account menu offers feedback there. */}
+              <button
+                type="button"
+                aria-label="Send feedback"
+                onClick={() => setFeedbackOpen(true)}
+                className={cn(
+                  "hidden h-9 cursor-pointer items-center gap-2 rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] sm:flex",
+                  FOCUS_RING,
+                )}
+              >
+                <MessageSquare className="size-4" aria-hidden="true" />
+                <span className="hidden font-mono text-[11px] uppercase tracking-[0.84px] lg:inline">Feedback</span>
+              </button>
+              <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
+            </>
           )}
           <button
             type="button"
@@ -150,6 +161,15 @@ export function Header() {
                     </div>
                   </div>
 
+                  {user.email_verified && (
+                    <DropdownMenu.Item
+                      onSelect={() => setFeedbackOpen(true)}
+                      className={cn(MENU_ITEM, "text-[var(--text-secondary)] data-[highlighted]:text-[var(--text-primary)] sm:hidden")}
+                    >
+                      <MessageSquare className="size-3.5" aria-hidden="true" />
+                      <span>Send feedback</span>
+                    </DropdownMenu.Item>
+                  )}
                   {user.is_admin && (
                     <DropdownMenu.Item
                       onSelect={() => router.push("/app/admin")}
