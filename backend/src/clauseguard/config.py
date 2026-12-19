@@ -6,7 +6,7 @@ No value is hardcoded here except sensible defaults.
 
 from __future__ import annotations
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -144,6 +144,13 @@ class Settings(BaseSettings):
     cookie_name: str = Field(default="cg_session", description="Session cookie name")
     csrf_cookie_name: str = Field(default="cg_csrf", description="CSRF double-submit cookie name")
     frontend_base_url: str = Field(default="http://localhost:3000", description="Base URL of frontend application")
+    public_base_url: str | None = Field(
+        default=None,
+        description=(
+            "Public https URL the app is reached at (e.g. an HTTPS tunnel). When set it becomes "
+            "FRONTEND_BASE_URL, is added to the allowed origins, and makes cookies Secure."
+        ),
+    )
     cors_allowed_origins: list[str] | str = Field(
         default=["http://localhost:3000"],
         description="Allowed CORS origins list or comma-separated string",
@@ -255,6 +262,13 @@ class Settings(BaseSettings):
         description="Whether to log full prompt text (NEVER enabled in production)",
     )
 
+    @model_validator(mode="after")
+    def _apply_public_base_url(self) -> Settings:
+        if self.public_base_url:
+            self.public_base_url = self.public_base_url.strip().rstrip("/")
+            self.frontend_base_url = self.public_base_url
+        return self
+
     @property
     def effective_llm_base_url(self) -> str | None:
         return self.llm_base_url or self.llm_api_base
@@ -267,9 +281,10 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         raw = self.cors_allowed_origins if self.cors_allowed_origins else self.cors_origins
-        if isinstance(raw, list):
-            return raw
-        return [o.strip() for o in raw.split(",") if o.strip()]
+        origins = list(raw) if isinstance(raw, list) else [o.strip() for o in raw.split(",") if o.strip()]
+        if self.public_base_url and self.public_base_url not in origins:
+            origins.append(self.public_base_url)
+        return origins
 
     @property
     def is_production(self) -> bool:
@@ -289,7 +304,7 @@ class Settings(BaseSettings):
     def cookie_secure(self) -> bool:
         if self.session_cookie_secure is not None:
             return self.session_cookie_secure
-        return self.is_shared_deployment
+        return self.is_shared_deployment or (self.public_base_url or "").startswith("https://")
 
 
 _settings: Settings | None = None
