@@ -8,6 +8,8 @@
 import type { components } from "./schema";
 
 export type UserProfile = components["schemas"]["UserResponse"];
+export type InviteOut = components["schemas"]["InviteOut"];
+export type FeedbackOut = components["schemas"]["FeedbackOut"];
 export type CSRFResponse = components["schemas"]["CSRFResponse"];
 export type DocumentListItem = components["schemas"]["DocumentListItem"];
 export type PaginatedDocumentsResponse = components["schemas"]["PaginatedDocumentsResponse"];
@@ -246,6 +248,31 @@ export class AeqiClient {
 
   public async getCurrentUser(): Promise<UserProfile> {
     return this.request<UserProfile>("/v1/auth/me");
+  }
+
+  public async sendFeedback(message: string, page: string): Promise<{ message: string }> {
+    return this.request("/v1/feedback", { method: "POST", body: JSON.stringify({ message, page }) });
+  }
+
+  // --- Admin (404 for non-admins) ---
+  public async adminListInvites(): Promise<InviteOut[]> {
+    return this.request<InviteOut[]>("/v1/admin/invites");
+  }
+
+  public async adminCreateInvite(max_uses: number, expires_in_days: number | null): Promise<InviteOut> {
+    return this.request<InviteOut>("/v1/admin/invites", {
+      method: "POST",
+      body: JSON.stringify({ max_uses, expires_in_days }),
+    });
+  }
+
+  public async adminListFeedback(): Promise<FeedbackOut[]> {
+    return this.request<FeedbackOut[]>("/v1/admin/feedback");
+  }
+
+  /** Plain link target: the browser sends the session cookie and downloads the file. */
+  public get feedbackCsvUrl(): string {
+    return `${this.baseUrl}/v1/admin/feedback.csv`;
   }
 
   public async getMe(): Promise<UserProfile> {

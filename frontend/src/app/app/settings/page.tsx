@@ -18,33 +18,7 @@ import {
 import * as Dialog from "@radix-ui/react-dialog";
 import { api, ApiError } from "@/lib/api";
 import { getPasswordReasonMessage, formatDate } from "@/lib/utils";
-import { Frame, Kicker, TactileButton, tactileButtonClasses } from "@/components/ui";
-
-const INPUT =
-  "h-10 w-full rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-primary)] " +
-  "focus:border-[var(--accent)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]";
-const LABEL = "mb-1.5 block font-mono text-[10.5px] font-semibold uppercase tracking-[1.2px] text-[var(--text-muted)]";
-const DIALOG =
-  "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xs border bg-[var(--bg-card)] " +
-  "text-[var(--text-primary)] shadow-[0_16px_48px_rgba(12,10,9,0.18)] focus:outline-none";
-
-function Notice({ tone, children }: { tone: "success" | "error"; children: React.ReactNode }) {
-  const success = tone === "success";
-  const Icon = success ? CheckCircle2 : AlertTriangle;
-  return (
-    <div
-      role={success ? "status" : "alert"}
-      className={
-        success
-          ? "flex items-center gap-2 rounded-xs border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
-          : "flex items-center gap-2 rounded-xs border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300"
-      }
-    >
-      <Icon className="size-4 shrink-0" aria-hidden="true" />
-      <span>{children}</span>
-    </div>
-  );
-}
+import { DIALOG, Frame, INPUT, Kicker, LABEL, Notice, TactileButton, tactileButtonClasses } from "@/components/ui";
 
 export default function SettingsPage() {
   const router = useRouter();
