@@ -18,6 +18,7 @@ stack with `docker-compose.beta.yml`, which sets:
 | `PUBLIC_BASE_URL` | the tunnel URL | email links, allowed origin (CORS + CSRF), Secure cookies |
 | `BETA_MODE` | `true` | shared deployment: API docs off, strict config checks |
 | `BETA_INVITE_REQUIRED` | `true` | signup needs an invite code |
+| `MAX_DOCUMENTS_PER_USER` | `25` | caps storage and analysis cost per tester; duplicates do not count |
 | `TRUSTED_PROXY_COUNT` | `2` | per-user rate limits behind Cloudflare + the Next.js proxy |
 
 A quick tunnel gets a new URL each start. Links in emails sent before a restart

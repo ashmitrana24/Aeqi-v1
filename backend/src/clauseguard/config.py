@@ -50,6 +50,11 @@ class Settings(BaseSettings):
         default=500,
         description="Maximum accepted page count per document",
     )
+    max_documents_per_user: int = Field(
+        default=0,
+        ge=0,
+        description="Documents one user may keep (0 = no limit). Re-uploading a duplicate does not count.",
+    )
 
     # --- Worker / job settings ---
     lease_seconds: int = Field(

@@ -136,6 +136,7 @@ def test_bad_inputs_validation(
         r_large = client.post("/v1/documents", files={"file": ("big.pdf", huge_pdf, "application/pdf")})
         assert r_large.status_code == 413
         assert r_large.json()["error"] == "file_too_large"
+        assert r_large.json()["detail"] == "This file is too large. The limit is 50 bytes."
 
     # 4. Truncated / corrupt PDF -> 422
     r_corrupt = client.post("/v1/documents", files={"file": ("corrupt.pdf", b"%PDF-1.4 but corrupt body", "application/pdf")})
@@ -156,6 +157,7 @@ def test_bad_inputs_validation(
         r_pages = client.post("/v1/documents", files={"file": ("long.pdf", multi_page, "application/pdf")})
         assert r_pages.status_code == 422
         assert r_pages.json()["error"] == "too_many_pages"
+        assert r_pages.json()["detail"] == "This PDF has 5 pages. The limit is 3 pages."
 
     # Assert nothing was stored or enqueued
     with get_session() as s:
@@ -194,3 +196,18 @@ def test_tampered_pdfs_upload_and_parse(
             job_id = resp.json()["job_id"]
             jresp = client.get(f"/v1/jobs/{job_id}")
             assert jresp.json()["status"] == "succeeded"
+
+
+@pytest.mark.integration
+def test_per_user_document_cap(client: TestClient, test_cfg: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    from clauseguard.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "max_documents_per_user", 1)
+    first = _make_pdf("First contract")
+    assert client.post("/v1/documents", files={"file": ("a.pdf", first, "application/pdf")}).status_code == 202
+    # Re-uploading the same file is a duplicate, not a new document: still allowed.
+    assert client.post("/v1/documents", files={"file": ("a.pdf", first, "application/pdf")}).status_code == 200
+    r = client.post("/v1/documents", files={"file": ("b.pdf", _make_pdf("Second contract"), "application/pdf")})
+    assert r.status_code == 409
+    assert r.json()["error"] == "document_limit_reached"
+    assert "1 document" in r.json()["detail"]

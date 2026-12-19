@@ -6,5 +6,6 @@ services:
       - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:?run scripts/beta_start.ps1 to set the tunnel URL}
       - BETA_MODE=true
       - BETA_INVITE_REQUIRED=true
+      - MAX_DOCUMENTS_PER_USER=25
       # Cloudflare edge and the Next.js /api proxy each append to X-Forwarded-For.
       - TRUSTED_PROXY_COUNT=2

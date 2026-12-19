@@ -82,6 +82,17 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
+_NOT_A_PDF = "Only PDF files can be uploaded. This file is not a PDF."
+
+
+def _human_size(n: int) -> str:
+    if n >= 1024**2:
+        return f"{n / 1024**2:g} MB"
+    if n >= 1024:
+        return f"{n / 1024:g} KB"
+    return f"{n} bytes"
+
+
 def _err(code: str, detail: str, status: int) -> JSONResponse:
     return JSONResponse(
         status_code=status,
@@ -141,20 +152,20 @@ async def upload_document(
             break
         total += len(chunk)
         if total > max_bytes:
-            return _err("file_too_large", f"File exceeds {max_bytes} bytes", 413)
+            return _err("file_too_large", f"This file is too large. The limit is {_human_size(max_bytes)}.", 413)
         if first_chunk:
             # Check PDF magic bytes in first 1024 bytes
             peek = chunk[:1024]
             if b"%PDF-" not in peek:
-                return _err("not_a_pdf", "File does not have a PDF header", 400)
+                return _err("not_a_pdf", _NOT_A_PDF, 400)
             pdf_header_ok = True
             first_chunk = False
         buf.write(chunk)
 
     if total == 0:
-        return _err("empty_file", "Uploaded file is empty", 400)
+        return _err("empty_file", "This file is empty.", 400)
     if not pdf_header_ok:
-        return _err("not_a_pdf", "File does not have a PDF header", 400)
+        return _err("not_a_pdf", _NOT_A_PDF, 400)
 
     pdf_bytes = buf.getvalue()
 
@@ -189,13 +200,17 @@ def _validate_store_enqueue(
     try:
         if doc.is_encrypted:
             if doc.authenticate("") == 0:
-                return _err("encrypted_pdf", "PDF requires a password", 422)
+                return _err(
+                    "encrypted_pdf",
+                    "This PDF is password-protected. Remove the password and upload it again.",
+                    422,
+                )
 
         page_count = doc.page_count
         if page_count > cfg.max_pages:
             return _err(
                 "too_many_pages",
-                f"PDF has {page_count} pages; max is {cfg.max_pages}",
+                f"This PDF has {page_count} pages. The limit is {cfg.max_pages} pages.",
                 422,
             )
     finally:
@@ -214,6 +229,17 @@ def _validate_store_enqueue(
 
     if existing_doc is not None:
         return _deduplicated_response(db, existing_doc)
+
+    limit = cfg.max_documents_per_user
+    if limit and db.scalar(
+        select(func.count()).select_from(Document).where(Document.user_id == current_user.id)
+    ) >= limit:
+        noun = "document" if limit == 1 else "documents"
+        return _err(
+            "document_limit_reached",
+            f"You have reached the limit of {limit} {noun}. Delete one to upload another.",
+            409,
+        )
 
     # --- Store file in shared content-addressed store ---
     storage_key = store.save(pdf_bytes, sha256)
