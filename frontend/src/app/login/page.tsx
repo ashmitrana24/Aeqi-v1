@@ -33,6 +33,8 @@ function AuthForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  // Beta invite links look like /login?mode=signup&invite=CODE
+  const [inviteCode, setInviteCode] = useState(searchParams.get("invite") ?? "");
   const [rememberMe, setRememberMe] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
 
@@ -136,6 +138,7 @@ function AuthForm() {
           email: email.trim(),
           password,
           full_name: fullName.trim(),
+          invite_code: inviteCode.trim() || undefined,
         });
         setSignupSuccessEmail(email.trim());
       } else {
@@ -164,6 +167,8 @@ function AuthForm() {
           setFieldErrors({ email: "An account with this email already exists." });
         } else if (err.error === "invalid_credentials") {
           setGeneralError("Invalid email or password.");
+        } else if (err.error === "invalid_invite") {
+          setFieldErrors({ inviteCode: "This invite code is not valid or has been used up." });
         } else if (err.error === "invalid_email") {
           setFieldErrors({ email: "Please enter a valid email address." });
         } else {
@@ -334,6 +339,43 @@ function AuthForm() {
                       {fieldErrors.fullName && (
                         <p id="fullName-error" className="mt-1 text-xs text-red-600">
                           {fieldErrors.fullName}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {mode === "signup" && (
+                    <div>
+                      <label
+                        htmlFor="inviteCode"
+                        className="block font-sans text-[12.5px] font-medium text-stone-700 mb-1"
+                      >
+                        Invite code <span className="font-normal text-stone-500">(needed during the beta)</span>
+                      </label>
+                      <input
+                        id="inviteCode"
+                        type="text"
+                        autoComplete="off"
+                        spellCheck={false}
+                        maxLength={64}
+                        value={inviteCode}
+                        onChange={(e) => {
+                          setInviteCode(e.target.value);
+                          if (fieldErrors.inviteCode) {
+                            setFieldErrors((prev) => ({ ...prev, inviteCode: "" }));
+                          }
+                        }}
+                        aria-invalid={Boolean(fieldErrors.inviteCode)}
+                        aria-describedby={fieldErrors.inviteCode ? "inviteCode-error" : undefined}
+                        className={`h-11 w-full rounded-md border bg-white px-3.5 text-[14px] text-stone-900 placeholder:text-stone-400 transition-colors focus:outline-none focus:ring-1 ${
+                          fieldErrors.inviteCode
+                            ? "border-red-400 focus:border-red-500 focus:ring-red-500"
+                            : "border-stone-300 focus:border-stone-900 focus:ring-stone-900"
+                        }`}
+                      />
+                      {fieldErrors.inviteCode && (
+                        <p id="inviteCode-error" className="mt-1 text-xs text-red-600">
+                          {fieldErrors.inviteCode}
                         </p>
                       )}
                     </div>

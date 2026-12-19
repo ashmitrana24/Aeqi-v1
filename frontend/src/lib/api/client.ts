@@ -220,7 +220,7 @@ export class AeqiClient {
   // Authentication Endpoints
   // -------------------------------------------------------------------------
 
-  public async signup(data: { email: string; password: string; full_name?: string }): Promise<{ message: string; user?: UserProfile }> {
+  public async signup(data: { email: string; password: string; full_name?: string; invite_code?: string }): Promise<{ message: string; user?: UserProfile }> {
     return this.request("/v1/auth/signup", {
       method: "POST",
       body: JSON.stringify(data),

@@ -152,6 +152,10 @@ class Settings(BaseSettings):
         default="",
         description="Comma-separated emails of administrators (e.g. beta feedback review). Empty means no admins.",
     )
+    beta_invite_required: bool = Field(
+        default=False,
+        description="When true, signup needs a valid invite code (created by an admin).",
+    )
     require_email_verification: bool = Field(
         default=True,
         validation_alias=AliasChoices("require_email_verification", "auth_require_email_verification"),

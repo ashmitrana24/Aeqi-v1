@@ -12,6 +12,7 @@ class SignupRequest(BaseModel):
     email: str = Field(..., description="User email address")
     password: str = Field(..., description="Password (min 12, max 128 chars)")
     full_name: str | None = Field(default=None, description="Optional user full name")
+    invite_code: str | None = Field(default=None, max_length=64, description="Beta invite code, when signup is invite-only")
 
 
 class LoginRequest(BaseModel):
@@ -65,3 +66,16 @@ class ChangePasswordRequest(BaseModel):
 
 class DeleteAccountRequest(BaseModel):
     password: str = Field(..., description="Account password required for deletion confirmation")
+
+
+class InviteCreateRequest(BaseModel):
+    max_uses: int = Field(default=1, ge=1, le=100)
+    expires_in_days: int | None = Field(default=14, ge=1, le=365)
+
+
+class InviteOut(BaseModel):
+    code: str
+    max_uses: int
+    used_count: int
+    expires_at: datetime | None
+    created_at: datetime

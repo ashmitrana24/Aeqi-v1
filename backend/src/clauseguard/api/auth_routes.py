@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session as DBSession
 from clauseguard.api.deps import get_cfg, get_db, get_store
 from clauseguard.auth.csrf import clear_csrf_cookie, generate_csrf_token, set_csrf_cookie
 from clauseguard.auth.deps import AuthError, get_current_user, is_admin
+from clauseguard.auth.invites import consume_invite, find_usable_invite
 from clauseguard.auth.mailer import get_mailer
 from clauseguard.auth.passwords import (
     check_needs_rehash,
@@ -141,6 +142,12 @@ def signup(
     if not valid:
         return _err("weak_password", err_msg or "Password does not meet requirements.", 400, reason=reason)
 
+    # Checked before the account lookup, so a bad code gives the same answer
+    # whether or not the email is registered (no enumeration).
+    invite = find_usable_invite(db, req.invite_code) if cfg.beta_invite_required else None
+    if cfg.beta_invite_required and invite is None:
+        return _err("invalid_invite", "This invite code is not valid or has been used up.", 400)
+
     # Check if user already exists
     existing = db.execute(
         select(User).where(User.email == clean_email, User.deleted_at.is_(None))
@@ -167,6 +174,11 @@ def signup(
         failed_logins=0,
         created_at=now,
     )
+    if invite is not None:
+        if not consume_invite(db, invite.id):
+            db.rollback()
+            return _err("invalid_invite", "This invite code is not valid or has been used up.", 400)
+        user.invite_code_id = invite.id
     db.add(user)
     db.flush()
 
