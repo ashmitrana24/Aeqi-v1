@@ -384,6 +384,28 @@ def extract_parties(
 # Detector
 # ---------------------------------------------------------------------------
 
+def _acting_party_severity(seg_text: str, m: re.Match[str], clause_ref: str | None) -> Severity | None:
+    """Severity if the match acts as a contracting party (subject, possessive,
+    object of a party verb, or "between X and"), else None. Notice and signature
+    blocks are only LOW: names there are often informal."""
+    after = seg_text[m.end() : m.end() + 60].lower()
+    before = seg_text[max(0, m.start() - 100) : m.start()].lower()
+    acts_as_party = (
+        re.search(r"^\s+(?:shall|will|must|agrees|warrants|represents|covenants|undertakes|is\s+obligated|or\s+its\s+authorised|and\s+its\s+authorised|grants)\b", after)
+        or re.match(r"^['’]s\s+(?:obligations|records|rights|discretion|consent|personnel|duties|liabilities|confidential|performance|services|reasonable|employees)\b", after)
+        or re.search(r"\b(?:consent\s+of|notice\s+to|provided\s+by|approved\s+by|entered\s+into\s+with|between\s+[\w\s,.\-'\"]+?and|for\s+all\s+services\s+rendered\s+by|deliverables\s+created\s+specifically\s+for|provide\s+to|provides\s+to|pay)\s*$", before)
+        or (re.search(r"\bbetween\s*$", before) and re.match(r"^\s+and\b", after))
+    )
+    if not acts_as_party:
+        return None
+    in_notice_or_sig = (
+        re.search(r"\b(?:notice|notices|communication|addresses)\b", str(clause_ref or "").lower())
+        or re.search(r"\b(?:If to\s+|Attention:\s*|Attn:\s*|Facsimile:|Telecopy:|notices\s+shall\s+be\s+sent|notice\s+to\s*:)\b", seg_text, re.I)
+        or re.search(r"\b(?:IN WITNESS WHEREOF|executed as of|By:\s*|Title:\s*|Name:\s*|Authorized Signatory|Duly Authorized)\b", seg_text, re.I)
+    )
+    return Severity.LOW if in_notice_or_sig else Severity.MEDIUM
+
+
 def detect_party_inconsistencies(
     doc: ParsedDocument,
     index: TextIndex,
@@ -687,22 +709,8 @@ def detect_party_inconsistencies(
                     # Must appear at most 2 times across the entire document
                     total_cand_count = len(a_pat.findall(full_text))
                     if 0 < total_cand_count <= 2:
-                        after_text = seg_text[m_init.end() : m_init.end() + 60].lower()
-                        before_text = seg_text[max(0, m_init.start() - 100) : m_init.start()].lower()
-
-                        is_subject = bool(re.search(r"^\s+(?:shall|will|must|agrees|warrants|represents|covenants|undertakes|is\s+obligated|or\s+its\s+authorised|and\s+its\s+authorised|grants)\b", after_text))
-                        is_possessive = bool(re.match(r"^['’]s\s+(?:obligations|records|rights|discretion|consent|personnel|duties|liabilities|confidential|performance|services|reasonable|employees)\b", after_text))
-                        is_prepositional = bool(re.search(r"\b(?:consent\s+of|notice\s+to|provided\s+by|approved\s+by|entered\s+into\s+with|between\s+[\w\s,.\-'\"]+?and|for\s+all\s+services\s+rendered\s+by|deliverables\s+created\s+specifically\s+for|provide\s+to|provides\s+to|pay)\s*$", before_text))
-                        is_between_x_and_y = bool(re.search(r"\bbetween\s*$", before_text) and re.match(r"^\s+and\b", after_text))
-
-                        if is_subject or is_possessive or is_prepositional or is_between_x_and_y:
-                            is_notice_or_sig = bool(
-                                re.search(r"\b(?:notice|notices|communication|addresses)\b", str(segment.clause_ref or "").lower())
-                                or re.search(r"\b(?:If to\s+|Attention:\s*|Attn:\s*|Facsimile:|Telecopy:|notices\s+shall\s+be\s+sent|notice\s+to\s*:)\b", seg_text, re.I)
-                                or re.search(r"\b(?:IN WITNESS WHEREOF|executed as of|By:\s*|Title:\s*|Name:\s*|Authorized Signatory|Duly Authorized)\b", seg_text, re.I)
-                            )
-                            sev = Severity.LOW if is_notice_or_sig else Severity.MEDIUM
-
+                        sev = _acting_party_severity(seg_text, m_init, segment.clause_ref)
+                        if sev is not None:
                             v_key = f"{party.raw_name}::{party.initials}::{segment.clause_ref}"
                             if v_key not in seen_variant_keys:
                                 seen_variant_keys.add(v_key)
@@ -740,22 +748,8 @@ def detect_party_inconsistencies(
                     # Must appear at most 2 times across the entire document
                     total_cand_count = len(party_first_tok_pats[party.raw_name].findall(full_text))
                     if 0 < total_cand_count <= 2:
-                        after_text = seg_text[m_tok.end() : m_tok.end() + 60].lower()
-                        before_text = seg_text[max(0, m_tok.start() - 100) : m_tok.start()].lower()
-
-                        is_subject = bool(re.search(r"^\s+(?:shall|will|must|agrees|warrants|represents|covenants|undertakes|is\s+obligated|or\s+its\s+authorised|and\s+its\s+authorised|grants)\b", after_text))
-                        is_possessive = bool(re.match(r"^['’]s\s+(?:obligations|records|rights|discretion|consent|personnel|duties|liabilities|confidential|performance|services|reasonable|employees)\b", after_text))
-                        is_prepositional = bool(re.search(r"\b(?:consent\s+of|notice\s+to|provided\s+by|approved\s+by|entered\s+into\s+with|between\s+[\w\s,.\-'\"]+?and|for\s+all\s+services\s+rendered\s+by|deliverables\s+created\s+specifically\s+for|provide\s+to|provides\s+to|pay)\s*$", before_text))
-                        is_between_x_and_y = bool(re.search(r"\bbetween\s*$", before_text) and re.match(r"^\s+and\b", after_text))
-
-                        if is_subject or is_possessive or is_prepositional or is_between_x_and_y:
-                            is_notice_or_sig = bool(
-                                re.search(r"\b(?:notice|notices|communication|addresses)\b", str(segment.clause_ref or "").lower())
-                                or re.search(r"\b(?:If to\s+|Attention:\s*|Attn:\s*|Facsimile:|Telecopy:|notices\s+shall\s+be\s+sent|notice\s+to\s*:)\b", seg_text, re.I)
-                                or re.search(r"\b(?:IN WITNESS WHEREOF|executed as of|By:\s*|Title:\s*|Name:\s*|Authorized Signatory|Duly Authorized)\b", seg_text, re.I)
-                            )
-                            sev = Severity.LOW if is_notice_or_sig else Severity.MEDIUM
-
+                        sev = _acting_party_severity(seg_text, m_tok, segment.clause_ref)
+                        if sev is not None:
                             v_key = f"{party.raw_name}::{party.first_token}::{segment.clause_ref}"
                             if v_key not in seen_variant_keys:
                                 seen_variant_keys.add(v_key)
