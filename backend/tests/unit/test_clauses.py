@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from clauseguard.parsing.clauses import segment_clauses
+from clauseguard.parsing.clauses import raw_clause_number, segment_clauses
 from clauseguard.schemas.parsed import PageModel
 
 
@@ -439,20 +439,26 @@ def test_intricon_inline_block_splits_into_five_clauses():
 
 
 @pytest.mark.unit
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Known gap: numbering that restarts outside a recognised schedule yields duplicate "
-        "clause_ids, so Ask citations to '1' are ambiguous. Fix together with the Ask fixes "
-        "(changes retrieval input; re-run evals). The duplicate_clause_number finding must keep "
-        "seeing the raw number."
-    ),
-)
 def test_clause_ids_unique_when_numbering_restarts_without_schedule() -> None:
     text = (
         "AGREEMENT\n1. Definitions\nTerms have meanings set forth below in this Agreement.\n"
         "2. Term\nThis agreement lasts one year from the effective date.\n"
         "1. Definitions\nRestated definitions apply to the amended agreement here.\n"
     )
-    ids = [c.clause_id for c in segment_clauses([_make_page(text)])]
+    clauses = segment_clauses([_make_page(text)])
+    ids = [c.clause_id for c in clauses]
     assert len(ids) == len(set(ids)), ids
+    assert "1_2" in ids
+    assert {raw_clause_number(i) for i in ids} >= {"1", "2"}
+
+
+@pytest.mark.unit
+def test_children_of_repeated_clause_point_at_latest_parent() -> None:
+    text = (
+        "AGREEMENT\n1. Definitions\nTerms have meanings set forth below in this Agreement.\n"
+        "2. Term\nThis agreement lasts one year from the effective date.\n"
+        "1. Definitions\nRestated definitions apply to the amended agreement here.\n"
+        "1.1 Scope\nThis restated scope applies only to the amended agreement.\n"
+    )
+    by_id = {c.clause_id: c for c in segment_clauses([_make_page(text)])}
+    assert by_id["1.1"].parent_clause_id == "1_2"

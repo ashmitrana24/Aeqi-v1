@@ -21,6 +21,7 @@ from clauseguard.consistency.models import (
     MAX_EVIDENCE_CHARS,
     ConsistencySettings,
 )
+from clauseguard.parsing.clauses import raw_clause_number
 from clauseguard.schemas.findings import Finding, Severity
 
 if TYPE_CHECKING:
@@ -63,7 +64,7 @@ def detect_clause_numbering(
     for clause in doc.clauses:
         if clause.kind in ("preamble", "signatures") or clause.clause_id in ("0", "SIG", "U"):
             continue
-        cid_str = str(clause.clause_id).strip()
+        cid_str = raw_clause_number(str(clause.clause_id)).strip()
         if cid_str.isdigit():
             num = int(cid_str)
             if num == 0:

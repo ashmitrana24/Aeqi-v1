@@ -90,13 +90,15 @@ def test_gap_next_to_reserved_not_flagged():
     assert len(gap_findings) == 0
 
 
-def test_duplicate_clause_numbers_flagged_medium():
+# The segmenter suffixes repeats ("3_2"); the check must still see clause 3 twice.
+@pytest.mark.parametrize("repeat_id", ["3", "3_2"])
+def test_duplicate_clause_numbers_flagged_medium(repeat_id: str):
     """Duplicate top-level clause numbers are flagged with MEDIUM severity."""
     doc = _make_doc([
         ("1", "Definitions", "Terms defined herein."),
         ("2", "Scope of Work", "Services provided."),
         ("3", "Payment Terms", "Fees paid monthly."),
-        ("3", "Alternate Payment Schedule", "Milestone payments."),
+        (repeat_id, "Alternate Payment Schedule", "Milestone payments."),
         ("4", "Confidentiality", "Non-disclosure terms."),
         ("5", "Governing Law", "Laws of India."),
     ])

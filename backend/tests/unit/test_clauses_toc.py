@@ -49,4 +49,5 @@ def test_empty_parent_heading_is_kept() -> None:
 @pytest.mark.unit
 def test_repeated_id_with_bodies_both_kept() -> None:
     cl = _seg("1. Alpha\nFirst body.\n2. Beta\nSecond.\n1. Alpha again\nThird body.\n2. Gamma\nFourth.")
-    assert [c.clause_id for c in cl if c.kind == "clause"] == ["1", "2", "1", "2"]
+    ids = [c.clause_id for c in cl if c.kind == "clause"]
+    assert ids == ["1", "2", "1_2", "2_2"]  # both kept; repeats suffixed so ids are unique

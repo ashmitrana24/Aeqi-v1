@@ -172,6 +172,15 @@ class _ClauseDraft:
 # ---------------------------------------------------------------------------
 
 
+DUPLICATE_ID_SEP = "_"
+_UNSUFFIXED_IDS = frozenset({"0", "U", "SIG"})
+
+
+def raw_clause_number(clause_id: str) -> str:
+    """The number as printed in the contract: "1_2" (second clause 1) gives "1"."""
+    return clause_id.split(DUPLICATE_ID_SEP, 1)[0]
+
+
 def _id_level(clause_id: str) -> int:
     """Return the nesting level of a clause id.
 
@@ -902,18 +911,31 @@ def segment_clauses(
         )
         order += 1
 
+    # A number that repeats outside a schedule (e.g. restarted numbering) gets a
+    # suffix, "1" then "1_2", so every clause_id is unique and Ask citations are
+    # unambiguous. Children follow their latest parent. raw_clause_number() undoes it.
+    seen: dict[str, int] = {}
+    latest: dict[str, str] = {}
     for i, draft in enumerate(drafts):
         body = "\n".join(draft.lines).strip()
+        clause_id = draft.clause_id
+        if clause_id not in _UNSUFFIXED_IDS:
+            seen[clause_id] = seen.get(clause_id, 0) + 1
+            if seen[clause_id] > 1:
+                clause_id = f"{clause_id}{DUPLICATE_ID_SEP}{seen[clause_id]}"
+            latest[draft.clause_id] = clause_id
+        parent = draft.parent_clause_id
+        parent = latest.get(parent, parent) if parent else None
         # Set char_end to next clause's char_start, or end of document
         c_end = drafts[i + 1].char_start if i + 1 < len(drafts) else total_len
         result.append(
             ClauseModel(
                 order_idx=order,
-                clause_id=draft.clause_id,
+                clause_id=clause_id,
                 heading=draft.heading,
                 text=body,
                 level=draft.level,
-                parent_clause_id=draft.parent_clause_id,
+                parent_clause_id=parent,
                 page_start=draft.page_start,
                 page_end=draft.page_end,
                 kind=draft.kind,
