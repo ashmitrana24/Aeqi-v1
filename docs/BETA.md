@@ -31,16 +31,17 @@ proxies.
 
 ## Invite testers
 
-Your account must be listed in `ADMIN_EMAILS` in `.env`. Signed in, create a
-code (each code allows `max_uses` signups and expires after `expires_in_days`):
-
-```http
-POST /api/v1/admin/invites   {"max_uses": 5, "expires_in_days": 14}
-GET  /api/v1/admin/invites
-```
-
-Share `https://<tunnel>/login?mode=signup&invite=<code>`; the code is filled in
+Your account must be listed in `ADMIN_EMAILS` in `.env`. Signed in, open
+**Admin** from the account menu (`/app/admin`). Create a code (how many signups
+it allows and how many days it lasts); the page shows a link to share, of the
+form `https://<tunnel>/login?mode=signup&invite=<code>`, which fills the code in
 for the tester.
+
+## Feedback
+
+Testers use the **Feedback** button in the header. Read it on the admin page,
+or download it with **Export CSV**. Feedback is deleted when its author deletes
+their account.
 
 ## Switching between live email and E2E test mode
 
