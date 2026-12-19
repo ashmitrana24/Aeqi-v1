@@ -29,8 +29,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from clauseguard.ask.answer import execute_ask, is_abstention_answer, normalize_for_verification
-from clauseguard.ask.privacy import AEQI_SYSTEM_PROMPT
+from clauseguard.ask.answer import (
+    execute_ask,
+    is_abstention_answer,
+    normalize_for_verification,
+    prompt_hash,
+)
 from clauseguard.ask.retrieval import retrieve_evidence
 from clauseguard.config import get_settings
 from clauseguard.db.models import Clause, Document, Page, User
@@ -67,8 +71,8 @@ def is_git_dirty() -> bool:
 
 
 def get_system_prompt_hash() -> str:
-    """Return SHA256 hash of the core system prompt."""
-    return hashlib.sha256(AEQI_SYSTEM_PROMPT.encode("utf-8")).hexdigest()
+    """Hash of the system prompt and answer rules (one source: ask.answer.prompt_hash)."""
+    return prompt_hash()
 
 
 def check_duplicate_results(

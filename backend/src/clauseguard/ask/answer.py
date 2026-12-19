@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import re
 import time
@@ -726,6 +727,28 @@ def strip_citations_from_calculations(text: str) -> str:
     return "\n".join(cleaned_lines)
 
 
+# Static answer rules sent with every question. Part of prompt_hash().
+ANSWER_INSTRUCTIONS = (
+    "Provide a concise, grounded answer based strictly on the excerpts above. "
+    "Every factual sentence in your answer MUST carry a clause citation bracket e.g. [1] or [6] to the retrieved excerpt supporting it. "
+    "Do not make claims or state contract details without citing the supporting clause in that exact sentence. "
+    "Quote verbatim terms of >= 6 characters in double quotes. Quotes must be copied exactly with no brackets, ellipses inside quotes or edits; if shortening use separate quotes. "
+    "CRITICAL FOR QUOTES: Place quotation marks ONLY around exact words from the excerpts. NEVER include your own framing or introductory phrases (such as 'The contract states that', 'The operative terms limit', 'It states that') inside quotation marks. "
+    "Never replace leading determiners or words with 'The' inside quotes (e.g. if the text says 'This Agreement...', quote 'This Agreement...', NEVER 'The Agreement...'; if the text says 'a minimum volume...', quote 'a minimum volume...', NEVER 'The minimum volume...'; if the text says 'Cerner\'s total liability...', quote 'Cerner\'s total liability...', NEVER 'The total liability...'). If you want to use 'The' in your sentence, keep 'The' OUTSIDE the quotes. Never quote excerpt headings or labels (such as 'Security Directive:') as contract text. "
+    "CALCULATED FIGURES: Any figure or total you compute that does not appear verbatim in the excerpts (such as summing fees and GST) MUST be explicitly labelled as calculated with its inputs (for example: 'Calculated: Rs. 18,50,000 + Rs. 3,63,000 = Rs. 22,13,000'). A 'Calculated:' sentence must NOT carry a clause citation bracket e.g. [4]. It must NEVER look like a quote or be placed inside quotation marks. "
+    "If the question asks for something the contract does not specify but related text exists (for example fees mentioned without a schedule), "
+    "state what is missing and cite the related clauses, e.g. 'The contract does not set a fee amount or payment schedule. Clause 6 says IP transfers upon full payment of fees [6]; clause 3 says the consultant is paid for services rendered up to termination [3].' "
+    "If the excerpts do not contain the answer or any related information, begin your reply with: "
+    "'The contract does not say' followed by a short clause naming what was looked for."
+)
+
+
+def prompt_hash() -> str:
+    """SHA-256 of everything static the model is told: system prompt + answer rules.
+    Eval results record it, so any prompt edit shows up as a new hash."""
+    return hashlib.sha256(f"{AEQI_SYSTEM_PROMPT}\n{ANSWER_INSTRUCTIONS}".encode()).hexdigest()
+
+
 def construct_prompt(
     question: str,
     retrieval: RetrievalResult,
@@ -752,20 +775,7 @@ def construct_prompt(
             + "\nIf answering about any of these clauses, your answer MUST include one short sentence naming the clause and open findings (e.g. 'Note: clause 4 has open findings: the Project Fee figure and words disagree, and the GST amount does not match 18% of the fee.'). It must NOT be cited like a quote.\n"
         )
 
-    parts.append(
-        f"\nUSER QUESTION: {question}\n\n"
-        "Provide a concise, grounded answer based strictly on the excerpts above. "
-        "Every factual sentence in your answer MUST carry a clause citation bracket e.g. [1] or [6] to the retrieved excerpt supporting it. "
-        "Do not make claims or state contract details without citing the supporting clause in that exact sentence. "
-        "Quote verbatim terms of >= 6 characters in double quotes. Quotes must be copied exactly with no brackets, ellipses inside quotes or edits; if shortening use separate quotes. "
-        "CRITICAL FOR QUOTES: Place quotation marks ONLY around exact words from the excerpts. NEVER include your own framing or introductory phrases (such as 'The contract states that', 'The operative terms limit', 'It states that') inside quotation marks. "
-        "Never replace leading determiners or words with 'The' inside quotes (e.g. if the text says 'This Agreement...', quote 'This Agreement...', NEVER 'The Agreement...'; if the text says 'a minimum volume...', quote 'a minimum volume...', NEVER 'The minimum volume...'; if the text says 'Cerner\'s total liability...', quote 'Cerner\'s total liability...', NEVER 'The total liability...'). If you want to use 'The' in your sentence, keep 'The' OUTSIDE the quotes. Never quote excerpt headings or labels (such as 'Security Directive:') as contract text. "
-        "CALCULATED FIGURES: Any figure or total you compute that does not appear verbatim in the excerpts (such as summing fees and GST) MUST be explicitly labelled as calculated with its inputs (for example: 'Calculated: Rs. 18,50,000 + Rs. 3,63,000 = Rs. 22,13,000'). A 'Calculated:' sentence must NOT carry a clause citation bracket e.g. [4]. It must NEVER look like a quote or be placed inside quotation marks. "
-        "If the question asks for something the contract does not specify but related text exists (for example fees mentioned without a schedule), "
-        "state what is missing and cite the related clauses, e.g. 'The contract does not set a fee amount or payment schedule. Clause 6 says IP transfers upon full payment of fees [6]; clause 3 says the consultant is paid for services rendered up to termination [3].' "
-        "If the excerpts do not contain the answer or any related information, begin your reply with: "
-        "'The contract does not say' followed by a short clause naming what was looked for."
-    )
+    parts.append(f"\nUSER QUESTION: {question}\n\n" + ANSWER_INSTRUCTIONS)
     return "\n".join(parts), hidden_excluded
 
 
