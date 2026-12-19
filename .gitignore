@@ -68,3 +68,6 @@ report-screenshots
 
 # Brand source kit (local only; used assets are copied into frontend/src/app and docs/assets/brand)
 aeqi-stack-logo-kit/
+
+# Beta runtime state (tunnel pid/log)
+.beta/

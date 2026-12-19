@@ -1,0 +1,10 @@
+# Beta overlay: started by scripts/beta_start.ps1, which sets PUBLIC_BASE_URL
+# to the HTTPS tunnel address. Real SMTP stays on (from .env).
+services:
+  api:
+    environment:
+      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:?run scripts/beta_start.ps1 to set the tunnel URL}
+      - BETA_MODE=true
+      - BETA_INVITE_REQUIRED=true
+      # Cloudflare edge and the Next.js /api proxy each append to X-Forwarded-For.
+      - TRUSTED_PROXY_COUNT=2
