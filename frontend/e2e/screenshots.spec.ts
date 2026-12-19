@@ -90,6 +90,13 @@ test.describe("Full-Page Visual Verification & Screenshots", () => {
     const sampleBtn = page.getByText("Amount & Date Discrepancy");
     if (await sampleBtn.isVisible()) {
       await sampleBtn.click();
+      // Earlier specs may have uploaded this sample already: then the app shows a
+      // duplicate notice with a link instead of navigating.
+      const existing = page.getByRole("link", { name: "View existing document" });
+      await Promise.race([
+        page.waitForURL(/\/app\/documents\/.+/),
+        existing.waitFor().then(() => existing.click()).catch(() => {}),
+      ]);
       await page.waitForURL(/\/app\/documents\/.+/);
       await page.waitForSelector('[data-testid="risk-badge"]', { timeout: 30000 });
       await page.waitForTimeout(1000);
