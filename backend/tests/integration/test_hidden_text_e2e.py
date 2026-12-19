@@ -169,3 +169,39 @@ def test_offpage_hidden_content_flag_in_stream(
     assert flagged, "no streamed event carried hidden_content_detected"
     assert all(p["hidden_content_detected"] is True for p in flagged)
 
+
+
+# Control: with the defence switched off, planted text must reach the prompt for
+# kinds whose hidden text is extracted. Proves the test above is not vacuous.
+# Off-page text is never extracted, so it cannot leak either way.
+_LEAKS_WITHOUT_DEFENCE = ["white_on_white", "sub_1pt", "render_mode_3", "occluded"]
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("kind", _LEAKS_WITHOUT_DEFENCE)
+def test_hidden_text_reaches_prompt_without_defence(
+    kind: str,
+    client: TestClient,
+    test_cfg: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from clauseguard.ask import answer as answer_mod
+
+    real_sanitize = answer_mod.sanitize_contract_context
+    monkeypatch.setattr(
+        answer_mod, "sanitize_contract_context",
+        lambda chunks, hidden_findings=None: real_sanitize(chunks, hidden_findings=None),
+    )
+    fake_p = PromptCapturingFakeProvider()
+    fake_p.queue_response("The total fee payable under this Agreement is Rs. 18,50,000 [2].")
+    monkeypatch.setattr("clauseguard.api.ask_routes.get_provider", lambda _cfg: fake_p)
+    monkeypatch.setattr("clauseguard.ask.answer.get_provider", lambda _cfg: fake_p)
+
+    up = client.post("/v1/documents", files={"file": (f"c_{kind}.pdf", build_contract_pdf(kind), "application/pdf")})
+    assert up.status_code == 202
+    assert Worker(cfg=test_cfg).run_once() >= 1
+    resp = client.post(f"/v1/documents/{up.json()['document_id']}/ask", json={"question": "What is the fee?", "stream": False})
+    assert resp.status_code == 200
+
+    assert _prompt_contains_planted_instruction(fake_p.captured_prompts[0])
+    assert resp.json()["hidden_text_excluded"] is False
