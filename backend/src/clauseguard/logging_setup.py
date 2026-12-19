@@ -8,7 +8,11 @@ from __future__ import annotations
 
 import logging
 import sys
+from contextvars import ContextVar
 from typing import Any
+
+# Set per HTTP request by RequestIdMiddleware; "-" outside a request.
+request_id_var: ContextVar[str] = ContextVar("request_id", default="-")
 
 
 class _JobFilter(logging.Filter):
@@ -22,11 +26,13 @@ class _JobFilter(logging.Filter):
             record.document_id = "-"  # type: ignore[attr-defined]
         if not hasattr(record, "attempt"):
             record.attempt = 0  # type: ignore[attr-defined]
+        if not hasattr(record, "request_id"):
+            record.request_id = request_id_var.get()  # type: ignore[attr-defined]
         return True
 
 
 _FMT = (
-    "%(asctime)s %(levelname)-8s [%(name)s] "
+    "%(asctime)s %(levelname)-8s [%(name)s] req=%(request_id)s "
     "job=%(job_id)s doc=%(document_id)s attempt=%(attempt)s | %(message)s"
 )
 

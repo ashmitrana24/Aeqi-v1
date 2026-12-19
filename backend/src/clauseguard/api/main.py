@@ -17,6 +17,8 @@ from clauseguard.api.admin_routes import admin_router
 from clauseguard.api.ask_routes import ask_router
 from clauseguard.api.auth_routes import auth_router
 from clauseguard.api.compare_routes import compare_router
+from clauseguard.api.request_id import HEADER as REQUEST_ID_HEADER
+from clauseguard.api.request_id import RequestIdMiddleware
 from clauseguard.api.routes import router
 from clauseguard.auth.deps import AuthError
 from clauseguard.auth.mailer import validate_mail_startup
@@ -68,8 +70,8 @@ def create_app() -> FastAPI:
     )
 
     # Middleware execution order in Starlette:
-    # Requests: SecurityHeaders -> CSRF -> CORS -> Router
-    # Responses: Router -> CORS -> CSRF -> SecurityHeaders
+    # Requests: RequestId -> SecurityHeaders -> CSRF -> CORS -> Router
+    # Responses: Router -> CORS -> CSRF -> SecurityHeaders -> RequestId
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(CSRFMiddleware)
     app.add_middleware(
@@ -78,8 +80,10 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["*"],
-        expose_headers=["Retry-After"],
+        expose_headers=["Retry-After", REQUEST_ID_HEADER],
     )
+    # Added last, so it runs first and every log line of the request has the id.
+    app.add_middleware(RequestIdMiddleware)
 
     app.include_router(auth_router)
     app.include_router(router)
@@ -138,6 +142,22 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=422,
             content=ErrorResponse(error="validation_error", detail=str(exc)).model_dump(),
+        )
+
+    @app.exception_handler(Exception)
+    async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
+        # Log the real error once, with the request id; the client gets only the id.
+        rid = getattr(request.state, "request_id", "-")
+        logger.error(
+            "request.failed %s %s", request.method, request.url.path,
+            exc_info=exc, extra={"request_id": rid},
+        )
+        return JSONResponse(
+            status_code=500,
+            headers={REQUEST_ID_HEADER: rid},
+            content=ErrorResponse(
+                error="internal_error", detail=f"Something went wrong. Request id: {rid}"
+            ).model_dump(),
         )
 
     return app
