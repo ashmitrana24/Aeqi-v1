@@ -12,9 +12,9 @@ Diminishing returns:
     and each finding type is capped at twice its base weight.
     Total score = min(100, sum).
 
-Bands:
-    High: any critical OR score >= 60.
-    Medium: any high OR score >= 20.
+Bands (thresholds from Settings):
+    High: any critical, any high-severity tampering finding, OR score >= risk_high_threshold (60).
+    Medium: any high OR score >= risk_medium_threshold (8, so one medium finding is enough).
     Low: otherwise.
 """
 
@@ -225,7 +225,7 @@ def summarize(
     )
     has_high_tampering = getattr(settings, "risk_tampering_high_escalation", True) and any(
         _get_severity_val(f) in ("critical", "high")
-        and get_finding_type_info(getattr(f, "type", ""), getattr(f, "module", None)).category == "tampering"
+        and get_finding_type_info(_get_val(f, "type", ""), _get_val(f, "module", None)).category == "tampering"
         and not _is_uncertain(f)
         for f in findings
     )
@@ -284,15 +284,20 @@ def summarize(
             )
         )
 
-    clause_count = coverage_inputs.get("clause_count", 10)
+    # None means the caller did not say; never invent a count.
+    clause_count: int | None = coverage_inputs.get("clause_count")
     unsegmented = coverage_inputs.get("unsegmented", False)
-    if unsegmented or clause_count < 5:
+    if unsegmented or (clause_count is not None and clause_count < 5):
         has_warning = True
+        if clause_count is None:
+            seg_msg = "Clause segmentation was incomplete."
+        else:
+            seg_msg = f"Only {clause_count} clause{'s were' if clause_count != 1 else ' was'} segmented."
         coverage_notes.append(
             CoverageNote(
                 level="warning",
                 code="unsegmented_clauses",
-                message=f"Only {clause_count} clauses were segmented. Cross-reference and structural numbering checks have limited scope.",
+                message=f"{seg_msg} Cross-reference and structural numbering checks have limited scope.",
             )
         )
 

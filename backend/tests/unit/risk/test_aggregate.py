@@ -165,3 +165,25 @@ def test_summary_determinism() -> None:
     assert s1.band == s2.band
     assert s1.headline == s2.headline
     assert s1.minor_notes_count == s2.minor_notes_count
+
+
+def test_dict_tampering_finding_escalates_to_high_band() -> None:
+    """Findings passed as dicts (eval scripts, API rows) must escalate like model objects."""
+    as_dict = {
+        "module": "forensics",
+        "type": "hidden_text",
+        "severity": "high",
+        "details": {},
+        "explanation": "hidden text",
+    }
+    summary = summarize([as_dict], settings=Settings())
+    assert summary.counts_by_category["tampering"] == 1
+    assert summary.band == "high"
+
+
+def test_missing_clause_count_is_not_invented() -> None:
+    """Without a clause_count the segmentation note must not quote a made-up number."""
+    summary = summarize([], {"unsegmented": True})
+    notes = [n for n in summary.coverage_notes if n.code == "unsegmented_clauses"]
+    assert len(notes) == 1
+    assert "10" not in notes[0].message
