@@ -25,6 +25,10 @@ You may change any code, tests, Docker setup, migrations, docs, dependencies and
 - Changes to the Ask pipeline or system prompt change `system_prompt_hash`, which the eval results depend on. Make such changes deliberately, say so in the commit message, and re-run the evals afterwards.
 
 ## Roadmap
-1. First real development-split run: `python eval\eval_real.py --split development --timeout-seconds 900`. Set up `data/real_contracts` first: move `collection.csv` in, delete questions T01_q5 and T03_q5, fix G02.
-2. Fixes 1-8: scope-qualified answers (nm_13) and the hidden-text no-defence control.
-3. Beta Pack 1: invite-code signup, HTTPS tunnel support, beta start/stop scripts and `docs/BETA.md`, upload limits with friendly errors, sample-contract button, feedback control with admin list and CSV export.
+Owner instruction (2026-12-24): do not change the website. No edits under `frontend/src` or `frontend/public`, including drawings and landing copy, unless the owner asks.
+
+1. Phase 6A (backend part done): detector reliability, band threshold check, independent tamper set, CI.
+2. Phase 6B: Clause risk score, separate from the integrity score. Backend and API only for now.
+3. Phase 6C: first real development-split run on the free Groq key, with throttle and resume: `python eval\eval_real.py --split development --timeout-seconds 900`.
+4. Phase 6D: accuracy upgrades, shipped only on a measured gain.
+5. Phase 7: beta on the laptop tunnel. Phase 8: PDF export, key dates, DOCX, OCR, labelling tool. Phase 9: held-out evaluation, only when the owner asks.

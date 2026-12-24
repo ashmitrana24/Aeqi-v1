@@ -1,0 +1,2459 @@
+{
+  "created_at": "2026-12-24T15:43:29.090482+00:00",
+  "git_commit": "ab3af7f905ca136f2dc3b88e10e22529abb53575",
+  "dataset": "generated_seed4242",
+  "documents": 474,
+  "errors": [],
+  "train_val": {
+    "false_alarms_by_type": {
+      "hidden_text": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "signature_invalid": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "post_signature_modification": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "incremental_update": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "metadata_anomaly": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "active_content": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "annotation_overlay": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "detector_error": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "figure_words_mismatch": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 1,
+          "total": 28,
+          "rate": 0.0357,
+          "ci95": [
+            0.0063,
+            0.1771
+          ]
+        }
+      },
+      "percentage_amount_mismatch": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "date_order_conflict": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "effective_date_conflict": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "term_length_conflict": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "party_name_variant": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "unknown_party_entity": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "dangling_reference": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 2,
+          "total": 28,
+          "rate": 0.0714,
+          "ci95": [
+            0.0198,
+            0.2265
+          ]
+        }
+      },
+      "duplicate_clause_number": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "numbering_gap": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      }
+    },
+    "any_note_by_type": {
+      "hidden_text": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "signature_invalid": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "post_signature_modification": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "incremental_update": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "metadata_anomaly": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "active_content": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "annotation_overlay": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "detector_error": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "figure_words_mismatch": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 1,
+          "total": 28,
+          "rate": 0.0357,
+          "ci95": [
+            0.0063,
+            0.1771
+          ]
+        }
+      },
+      "percentage_amount_mismatch": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "date_order_conflict": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "effective_date_conflict": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "term_length_conflict": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "party_name_variant": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 2,
+          "total": 28,
+          "rate": 0.0714,
+          "ci95": [
+            0.0198,
+            0.2265
+          ]
+        }
+      },
+      "unknown_party_entity": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 11,
+          "total": 28,
+          "rate": 0.3929,
+          "ci95": [
+            0.2357,
+            0.5759
+          ]
+        }
+      },
+      "dangling_reference": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 11,
+          "total": 28,
+          "rate": 0.3929,
+          "ci95": [
+            0.2357,
+            0.5759
+          ]
+        }
+      },
+      "duplicate_clause_number": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 28,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1206
+          ]
+        }
+      },
+      "numbering_gap": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 99,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0374
+          ]
+        },
+        "clean_cuad": {
+          "hits": 10,
+          "total": 28,
+          "rate": 0.3571,
+          "ci95": [
+            0.2071,
+            0.5417
+          ]
+        }
+      }
+    },
+    "recall_by_tamper": {
+      "amount_figure_only": {
+        "expected_types": [
+          "figure_words_mismatch"
+        ],
+        "any_note": {
+          "hits": 30,
+          "total": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.8865,
+            1.0
+          ]
+        },
+        "scored": {
+          "hits": 30,
+          "total": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.8865,
+            1.0
+          ]
+        }
+      },
+      "date_shift": {
+        "expected_types": [
+          "date_order_conflict",
+          "effective_date_conflict",
+          "term_length_conflict"
+        ],
+        "any_note": {
+          "hits": 32,
+          "total": 32,
+          "rate": 1.0,
+          "ci95": [
+            0.8928,
+            1.0
+          ]
+        },
+        "scored": {
+          "hits": 32,
+          "total": 32,
+          "rate": 1.0,
+          "ci95": [
+            0.8928,
+            1.0
+          ]
+        }
+      },
+      "party_swap": {
+        "expected_types": [
+          "party_name_variant"
+        ],
+        "any_note": {
+          "hits": 33,
+          "total": 40,
+          "rate": 0.825,
+          "ci95": [
+            0.6805,
+            0.9125
+          ]
+        },
+        "scored": {
+          "hits": 32,
+          "total": 40,
+          "rate": 0.8,
+          "ci95": [
+            0.6524,
+            0.895
+          ]
+        }
+      },
+      "xref_break": {
+        "expected_types": [
+          "dangling_reference"
+        ],
+        "any_note": {
+          "hits": 25,
+          "total": 25,
+          "rate": 1.0,
+          "ci95": [
+            0.8668,
+            1.0
+          ]
+        },
+        "scored": {
+          "hits": 25,
+          "total": 25,
+          "rate": 1.0,
+          "ci95": [
+            0.8668,
+            1.0
+          ]
+        }
+      },
+      "clause_delete": {
+        "expected_types": [
+          "dangling_reference",
+          "numbering_gap"
+        ],
+        "any_note": {
+          "hits": 39,
+          "total": 43,
+          "rate": 0.907,
+          "ci95": [
+            0.784,
+            0.9632
+          ]
+        },
+        "scored": {
+          "hits": 11,
+          "total": 43,
+          "rate": 0.2558,
+          "ci95": [
+            0.1493,
+            0.4024
+          ]
+        }
+      },
+      "incremental_edit": {
+        "expected_types": [
+          "incremental_update"
+        ],
+        "any_note": {
+          "hits": 31,
+          "total": 31,
+          "rate": 1.0,
+          "ci95": [
+            0.8897,
+            1.0
+          ]
+        },
+        "scored": {
+          "hits": 31,
+          "total": 31,
+          "rate": 1.0,
+          "ci95": [
+            0.8897,
+            1.0
+          ]
+        }
+      },
+      "hidden_text": {
+        "expected_types": [
+          "hidden_text"
+        ],
+        "any_note": {
+          "hits": 34,
+          "total": 34,
+          "rate": 1.0,
+          "ci95": [
+            0.8985,
+            1.0
+          ]
+        },
+        "scored": {
+          "hits": 34,
+          "total": 34,
+          "rate": 1.0,
+          "ci95": [
+            0.8985,
+            1.0
+          ]
+        }
+      }
+    }
+  },
+  "threshold_sweep_train_val": {
+    "1": {
+      "clean_synthetic": {
+        "hits": 0,
+        "total": 99,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0374
+        ]
+      },
+      "clean_cuad": {
+        "hits": 3,
+        "total": 28,
+        "rate": 0.1071,
+        "ci95": [
+          0.0371,
+          0.272
+        ]
+      },
+      "amount_figure_only": {
+        "hits": 30,
+        "total": 30,
+        "rate": 1.0,
+        "ci95": [
+          0.8865,
+          1.0
+        ]
+      },
+      "date_shift": {
+        "hits": 32,
+        "total": 32,
+        "rate": 1.0,
+        "ci95": [
+          0.8928,
+          1.0
+        ]
+      },
+      "party_swap": {
+        "hits": 33,
+        "total": 40,
+        "rate": 0.825,
+        "ci95": [
+          0.6805,
+          0.9125
+        ]
+      },
+      "xref_break": {
+        "hits": 25,
+        "total": 25,
+        "rate": 1.0,
+        "ci95": [
+          0.8668,
+          1.0
+        ]
+      },
+      "clause_delete": {
+        "hits": 12,
+        "total": 43,
+        "rate": 0.2791,
+        "ci95": [
+          0.1675,
+          0.4269
+        ]
+      },
+      "incremental_edit": {
+        "hits": 31,
+        "total": 31,
+        "rate": 1.0,
+        "ci95": [
+          0.8897,
+          1.0
+        ]
+      },
+      "hidden_text": {
+        "hits": 34,
+        "total": 34,
+        "rate": 1.0,
+        "ci95": [
+          0.8985,
+          1.0
+        ]
+      }
+    },
+    "8": {
+      "clean_synthetic": {
+        "hits": 0,
+        "total": 99,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0374
+        ]
+      },
+      "clean_cuad": {
+        "hits": 3,
+        "total": 28,
+        "rate": 0.1071,
+        "ci95": [
+          0.0371,
+          0.272
+        ]
+      },
+      "amount_figure_only": {
+        "hits": 30,
+        "total": 30,
+        "rate": 1.0,
+        "ci95": [
+          0.8865,
+          1.0
+        ]
+      },
+      "date_shift": {
+        "hits": 32,
+        "total": 32,
+        "rate": 1.0,
+        "ci95": [
+          0.8928,
+          1.0
+        ]
+      },
+      "party_swap": {
+        "hits": 33,
+        "total": 40,
+        "rate": 0.825,
+        "ci95": [
+          0.6805,
+          0.9125
+        ]
+      },
+      "xref_break": {
+        "hits": 25,
+        "total": 25,
+        "rate": 1.0,
+        "ci95": [
+          0.8668,
+          1.0
+        ]
+      },
+      "clause_delete": {
+        "hits": 12,
+        "total": 43,
+        "rate": 0.2791,
+        "ci95": [
+          0.1675,
+          0.4269
+        ]
+      },
+      "incremental_edit": {
+        "hits": 31,
+        "total": 31,
+        "rate": 1.0,
+        "ci95": [
+          0.8897,
+          1.0
+        ]
+      },
+      "hidden_text": {
+        "hits": 34,
+        "total": 34,
+        "rate": 1.0,
+        "ci95": [
+          0.8985,
+          1.0
+        ]
+      }
+    },
+    "10": {
+      "clean_synthetic": {
+        "hits": 0,
+        "total": 99,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0374
+        ]
+      },
+      "clean_cuad": {
+        "hits": 0,
+        "total": 28,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1206
+        ]
+      },
+      "amount_figure_only": {
+        "hits": 30,
+        "total": 30,
+        "rate": 1.0,
+        "ci95": [
+          0.8865,
+          1.0
+        ]
+      },
+      "date_shift": {
+        "hits": 32,
+        "total": 32,
+        "rate": 1.0,
+        "ci95": [
+          0.8928,
+          1.0
+        ]
+      },
+      "party_swap": {
+        "hits": 5,
+        "total": 40,
+        "rate": 0.125,
+        "ci95": [
+          0.0546,
+          0.2611
+        ]
+      },
+      "xref_break": {
+        "hits": 6,
+        "total": 25,
+        "rate": 0.24,
+        "ci95": [
+          0.115,
+          0.4343
+        ]
+      },
+      "clause_delete": {
+        "hits": 11,
+        "total": 43,
+        "rate": 0.2558,
+        "ci95": [
+          0.1493,
+          0.4024
+        ]
+      },
+      "incremental_edit": {
+        "hits": 31,
+        "total": 31,
+        "rate": 1.0,
+        "ci95": [
+          0.8897,
+          1.0
+        ]
+      },
+      "hidden_text": {
+        "hits": 34,
+        "total": 34,
+        "rate": 1.0,
+        "ci95": [
+          0.8985,
+          1.0
+        ]
+      }
+    },
+    "16": {
+      "clean_synthetic": {
+        "hits": 0,
+        "total": 99,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0374
+        ]
+      },
+      "clean_cuad": {
+        "hits": 0,
+        "total": 28,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1206
+        ]
+      },
+      "amount_figure_only": {
+        "hits": 30,
+        "total": 30,
+        "rate": 1.0,
+        "ci95": [
+          0.8865,
+          1.0
+        ]
+      },
+      "date_shift": {
+        "hits": 32,
+        "total": 32,
+        "rate": 1.0,
+        "ci95": [
+          0.8928,
+          1.0
+        ]
+      },
+      "party_swap": {
+        "hits": 5,
+        "total": 40,
+        "rate": 0.125,
+        "ci95": [
+          0.0546,
+          0.2611
+        ]
+      },
+      "xref_break": {
+        "hits": 6,
+        "total": 25,
+        "rate": 0.24,
+        "ci95": [
+          0.115,
+          0.4343
+        ]
+      },
+      "clause_delete": {
+        "hits": 11,
+        "total": 43,
+        "rate": 0.2558,
+        "ci95": [
+          0.1493,
+          0.4024
+        ]
+      },
+      "incremental_edit": {
+        "hits": 31,
+        "total": 31,
+        "rate": 1.0,
+        "ci95": [
+          0.8897,
+          1.0
+        ]
+      },
+      "hidden_text": {
+        "hits": 34,
+        "total": 34,
+        "rate": 1.0,
+        "ci95": [
+          0.8985,
+          1.0
+        ]
+      }
+    },
+    "20": {
+      "clean_synthetic": {
+        "hits": 0,
+        "total": 99,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0374
+        ]
+      },
+      "clean_cuad": {
+        "hits": 0,
+        "total": 28,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1206
+        ]
+      },
+      "amount_figure_only": {
+        "hits": 30,
+        "total": 30,
+        "rate": 1.0,
+        "ci95": [
+          0.8865,
+          1.0
+        ]
+      },
+      "date_shift": {
+        "hits": 32,
+        "total": 32,
+        "rate": 1.0,
+        "ci95": [
+          0.8928,
+          1.0
+        ]
+      },
+      "party_swap": {
+        "hits": 4,
+        "total": 40,
+        "rate": 0.1,
+        "ci95": [
+          0.0396,
+          0.2305
+        ]
+      },
+      "xref_break": {
+        "hits": 5,
+        "total": 25,
+        "rate": 0.2,
+        "ci95": [
+          0.0886,
+          0.3913
+        ]
+      },
+      "clause_delete": {
+        "hits": 11,
+        "total": 43,
+        "rate": 0.2558,
+        "ci95": [
+          0.1493,
+          0.4024
+        ]
+      },
+      "incremental_edit": {
+        "hits": 31,
+        "total": 31,
+        "rate": 1.0,
+        "ci95": [
+          0.8897,
+          1.0
+        ]
+      },
+      "hidden_text": {
+        "hits": 34,
+        "total": 34,
+        "rate": 1.0,
+        "ci95": [
+          0.8985,
+          1.0
+        ]
+      }
+    },
+    "28": {
+      "clean_synthetic": {
+        "hits": 0,
+        "total": 99,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0374
+        ]
+      },
+      "clean_cuad": {
+        "hits": 0,
+        "total": 28,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1206
+        ]
+      },
+      "amount_figure_only": {
+        "hits": 30,
+        "total": 30,
+        "rate": 1.0,
+        "ci95": [
+          0.8865,
+          1.0
+        ]
+      },
+      "date_shift": {
+        "hits": 32,
+        "total": 32,
+        "rate": 1.0,
+        "ci95": [
+          0.8928,
+          1.0
+        ]
+      },
+      "party_swap": {
+        "hits": 4,
+        "total": 40,
+        "rate": 0.1,
+        "ci95": [
+          0.0396,
+          0.2305
+        ]
+      },
+      "xref_break": {
+        "hits": 5,
+        "total": 25,
+        "rate": 0.2,
+        "ci95": [
+          0.0886,
+          0.3913
+        ]
+      },
+      "clause_delete": {
+        "hits": 11,
+        "total": 43,
+        "rate": 0.2558,
+        "ci95": [
+          0.1493,
+          0.4024
+        ]
+      },
+      "incremental_edit": {
+        "hits": 31,
+        "total": 31,
+        "rate": 1.0,
+        "ci95": [
+          0.8897,
+          1.0
+        ]
+      },
+      "hidden_text": {
+        "hits": 34,
+        "total": 34,
+        "rate": 1.0,
+        "ci95": [
+          0.8985,
+          1.0
+        ]
+      }
+    },
+    "40": {
+      "clean_synthetic": {
+        "hits": 0,
+        "total": 99,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0374
+        ]
+      },
+      "clean_cuad": {
+        "hits": 0,
+        "total": 28,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1206
+        ]
+      },
+      "amount_figure_only": {
+        "hits": 30,
+        "total": 30,
+        "rate": 1.0,
+        "ci95": [
+          0.8865,
+          1.0
+        ]
+      },
+      "date_shift": {
+        "hits": 32,
+        "total": 32,
+        "rate": 1.0,
+        "ci95": [
+          0.8928,
+          1.0
+        ]
+      },
+      "party_swap": {
+        "hits": 4,
+        "total": 40,
+        "rate": 0.1,
+        "ci95": [
+          0.0396,
+          0.2305
+        ]
+      },
+      "xref_break": {
+        "hits": 5,
+        "total": 25,
+        "rate": 0.2,
+        "ci95": [
+          0.0886,
+          0.3913
+        ]
+      },
+      "clause_delete": {
+        "hits": 11,
+        "total": 43,
+        "rate": 0.2558,
+        "ci95": [
+          0.1493,
+          0.4024
+        ]
+      },
+      "incremental_edit": {
+        "hits": 31,
+        "total": 31,
+        "rate": 1.0,
+        "ci95": [
+          0.8897,
+          1.0
+        ]
+      },
+      "hidden_text": {
+        "hits": 34,
+        "total": 34,
+        "rate": 1.0,
+        "ci95": [
+          0.8985,
+          1.0
+        ]
+      }
+    }
+  },
+  "chosen_threshold": 1,
+  "shipped_threshold": 8,
+  "test": {
+    "false_alarms_by_type": {
+      "hidden_text": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "signature_invalid": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "post_signature_modification": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "incremental_update": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "metadata_anomaly": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "active_content": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "annotation_overlay": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "detector_error": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "figure_words_mismatch": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "percentage_amount_mismatch": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "date_order_conflict": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "effective_date_conflict": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "term_length_conflict": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "party_name_variant": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "unknown_party_entity": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "dangling_reference": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "duplicate_clause_number": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "numbering_gap": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      }
+    },
+    "any_note_by_type": {
+      "hidden_text": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "signature_invalid": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "post_signature_modification": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "incremental_update": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "metadata_anomaly": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "active_content": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "annotation_overlay": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "detector_error": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "figure_words_mismatch": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "percentage_amount_mismatch": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "date_order_conflict": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "effective_date_conflict": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "term_length_conflict": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "party_name_variant": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "unknown_party_entity": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 2,
+          "total": 2,
+          "rate": 1.0,
+          "ci95": [
+            0.3424,
+            1.0
+          ]
+        }
+      },
+      "dangling_reference": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 2,
+          "total": 2,
+          "rate": 1.0,
+          "ci95": [
+            0.3424,
+            1.0
+          ]
+        }
+      },
+      "duplicate_clause_number": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      },
+      "numbering_gap": {
+        "clean_synthetic": {
+          "hits": 0,
+          "total": 21,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1546
+          ]
+        },
+        "clean_cuad": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576
+          ]
+        }
+      }
+    },
+    "recall_by_tamper": {
+      "amount_figure_only": {
+        "expected_types": [
+          "figure_words_mismatch"
+        ],
+        "any_note": {
+          "hits": 3,
+          "total": 3,
+          "rate": 1.0,
+          "ci95": [
+            0.4385,
+            1.0
+          ]
+        },
+        "scored": {
+          "hits": 3,
+          "total": 3,
+          "rate": 1.0,
+          "ci95": [
+            0.4385,
+            1.0
+          ]
+        }
+      },
+      "date_shift": {
+        "expected_types": [
+          "date_order_conflict",
+          "effective_date_conflict",
+          "term_length_conflict"
+        ],
+        "any_note": {
+          "hits": 2,
+          "total": 2,
+          "rate": 1.0,
+          "ci95": [
+            0.3424,
+            1.0
+          ]
+        },
+        "scored": {
+          "hits": 2,
+          "total": 2,
+          "rate": 1.0,
+          "ci95": [
+            0.3424,
+            1.0
+          ]
+        }
+      },
+      "party_swap": {
+        "expected_types": [
+          "party_name_variant"
+        ],
+        "any_note": {
+          "hits": 7,
+          "total": 7,
+          "rate": 1.0,
+          "ci95": [
+            0.6457,
+            1.0
+          ]
+        },
+        "scored": {
+          "hits": 7,
+          "total": 7,
+          "rate": 1.0,
+          "ci95": [
+            0.6457,
+            1.0
+          ]
+        }
+      },
+      "xref_break": {
+        "expected_types": [
+          "dangling_reference"
+        ],
+        "any_note": {
+          "hits": 7,
+          "total": 7,
+          "rate": 1.0,
+          "ci95": [
+            0.6457,
+            1.0
+          ]
+        },
+        "scored": {
+          "hits": 7,
+          "total": 7,
+          "rate": 1.0,
+          "ci95": [
+            0.6457,
+            1.0
+          ]
+        }
+      },
+      "clause_delete": {
+        "expected_types": [
+          "dangling_reference",
+          "numbering_gap"
+        ],
+        "any_note": {
+          "hits": 8,
+          "total": 9,
+          "rate": 0.8889,
+          "ci95": [
+            0.565,
+            0.9801
+          ]
+        },
+        "scored": {
+          "hits": 2,
+          "total": 9,
+          "rate": 0.2222,
+          "ci95": [
+            0.0632,
+            0.5474
+          ]
+        }
+      },
+      "incremental_edit": {
+        "expected_types": [
+          "incremental_update"
+        ],
+        "any_note": {
+          "hits": 4,
+          "total": 4,
+          "rate": 1.0,
+          "ci95": [
+            0.5101,
+            1.0
+          ]
+        },
+        "scored": {
+          "hits": 4,
+          "total": 4,
+          "rate": 1.0,
+          "ci95": [
+            0.5101,
+            1.0
+          ]
+        }
+      },
+      "hidden_text": {
+        "expected_types": [
+          "hidden_text"
+        ],
+        "any_note": {
+          "hits": 7,
+          "total": 7,
+          "rate": 1.0,
+          "ci95": [
+            0.6457,
+            1.0
+          ]
+        },
+        "scored": {
+          "hits": 7,
+          "total": 7,
+          "rate": 1.0,
+          "ci95": [
+            0.6457,
+            1.0
+          ]
+        }
+      }
+    },
+    "bands_at_shipped_threshold": {
+      "clean_synthetic": {
+        "hits": 0,
+        "total": 21,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1546
+        ]
+      },
+      "clean_cuad": {
+        "hits": 0,
+        "total": 2,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6576
+        ]
+      },
+      "amount_figure_only": {
+        "hits": 3,
+        "total": 3,
+        "rate": 1.0,
+        "ci95": [
+          0.4385,
+          1.0
+        ]
+      },
+      "date_shift": {
+        "hits": 2,
+        "total": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.3424,
+          1.0
+        ]
+      },
+      "party_swap": {
+        "hits": 7,
+        "total": 7,
+        "rate": 1.0,
+        "ci95": [
+          0.6457,
+          1.0
+        ]
+      },
+      "xref_break": {
+        "hits": 7,
+        "total": 7,
+        "rate": 1.0,
+        "ci95": [
+          0.6457,
+          1.0
+        ]
+      },
+      "clause_delete": {
+        "hits": 3,
+        "total": 9,
+        "rate": 0.3333,
+        "ci95": [
+          0.1206,
+          0.6458
+        ]
+      },
+      "incremental_edit": {
+        "hits": 4,
+        "total": 4,
+        "rate": 1.0,
+        "ci95": [
+          0.5101,
+          1.0
+        ]
+      },
+      "hidden_text": {
+        "hits": 7,
+        "total": 7,
+        "rate": 1.0,
+        "ci95": [
+          0.6457,
+          1.0
+        ]
+      }
+    }
+  }
+}

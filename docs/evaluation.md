@@ -27,6 +27,23 @@ Conservative file-level inspection engine for contract PDF documents:
 - **Metadata Chronology**: Identifies time travel, future dates, reversed modification dates, and traces from online PDF editor tools.
 - **Active Content & Overlays**: Detects embedded JavaScript, `/Launch` execution commands, `/OpenAction`, and page-masking annotation rectangles.
 - **Evaluation Benchmark**: Evaluated on Module 1 labeled dataset (`labels.jsonl`) achieving **100.0% precision, 100.0% recall, 0.0% clean false positive rate**, and 100% incremental edit localization.
+
+#### Check on real PDFs not altered by our own generator (2026-12-24, `ab3af7f`)
+The 100% figures above come from files our own generator altered, so they partly test the generator. This check alters the 9 public development contracts with other tools (raw pikepdf operators and pyHanko incremental updates). Script: `eval/independent_tamper_eval.py`; results: `eval/results/independent_tamper.json`.
+
+| Alteration | Before (`b448548`) | After (`ab3af7f`) | 95% CI after |
+|---|---|---|---|
+| White, near-white, 1 pt, off-page, white-box-covered, zero-opacity text (each) | 9/9 | 9/9 | 70.1% to 100% |
+| Visible edit as an incremental update | 9/9 | 9/9 | 70.1% to 100% |
+| Text removed by a clipping path | 0/9 | **8/9** | 56.5% to 98.0% |
+| Invisible render mode | 5/9 | 5/9 | 26.7% to 81.1% |
+| Untouched originals with a scored finding | 3/9 | 2/9 | 6.3% to 54.7% |
+
+- The detector was fixed using these same files, so the "after" column is a development result, not an unseen one.
+- **Known limit:** invisible text placed on top of a scanned page looks the same as an OCR layer and is not reported. That is all 4 invisible-text misses and the 1 clipped-text miss.
+- The 2 flagged originals contain real edits: one has page numbers covered by white boxes, the other had draft stamps removed in later revisions.
+- Nine files is a small sample; read the intervals, not the rates.
+
 - **Benign Baseline Suite**: 17 dedicated benchmark test cases yielding zero false alarms on standard enterprise contracts.
 
 ### [Module 4: Contract Consistency Engine (`backend/src/clauseguard/consistency/`)](../backend/README.md)
@@ -196,6 +213,18 @@ Evaluated across `data/generated_seed4242` (474 contracts) and `data/generated` 
 | `tamper_amount_figure_only` | 33 | 0 (0.0%) | 5 (15.2%) | 28 (84.8%) | $\ge 90\%$ Med/High | **MET** (100.0%) |
 | `tamper_date_shift` | 34 | 0 (0.0%) | 32 (94.1%) | 2 (5.9%) | $\ge 90\%$ Med/High | **MET** (100.0%) |
 | `file_level_tampers` (`incremental_edit` + `hidden_text`) | 75 | 0 (0.0%) | 0 (0.0%) | 75 (**100.0%**) | $\ge 95\%$ High | **MET** (100.0%) |
+
+#### Medium-band threshold check (2026-12-24, `ab3af7f`)
+Script: `eval/integrity_calibration.py`; results: `eval/results/integrity_calibration.json`. Chosen on train_val of `generated_seed4242` (400 documents) with a rule fixed before the run: clean CUAD flagged at 15% or less, and at least 90% recall on five tamper types.
+
+| Threshold | Clean CUAD flagged | Broken cross-references flagged | Party swaps flagged |
+|---|---|---|---|
+| **8 (shipped)** | 3/28 (95% CI 3.7% to 27.2%) | 25/25 | 33/40 |
+| 10 to 16 | 0/28 | 6/25 | 5/40 |
+
+The shipped threshold of 8 stays. A higher one removes the 3 false alarms only by missing most broken cross-references. With 28 clean real contracts, the true false-alarm rate could be as high as 27%.
+
+Recall by the expected, scored finding on train_val: amounts 30/30, dates 32/32, cross-references 25/25, incremental edits 31/31, hidden text 34/34, party swaps 32/40 (65.2% to 89.5%), deleted clauses 11/43 (14.9% to 40.2%). Numbering-gap notes appear on most deleted-clause files, but also on 10/28 clean CUAD contracts, so scoring them would not be a fair fix.
 
 > [!NOTE]
 > **Known Limitation — Real-World SEC Contract Noise**:
