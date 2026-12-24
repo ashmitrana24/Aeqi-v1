@@ -120,6 +120,14 @@ def detector_reliability(records: list[dict[str, Any]]) -> dict[str, Any]:
         }
         for ftype in CATALOG
     }
+    # Notes never move the score, but a note that is rare on clean files is unused signal.
+    notes = {
+        ftype: {
+            f"clean_{src}": rate(sum(any(f["type"] == ftype for f in r["findings"]) for r in docs), len(docs))
+            for src, docs in clean.items()
+        }
+        for ftype in CATALOG
+    }
     recall = {}
     for tamper, expected in EXPECTED_TYPES.items():
         docs = [r for r in records if tamper in r["tamper_types"]]
@@ -130,7 +138,7 @@ def detector_reliability(records: list[dict[str, Any]]) -> dict[str, Any]:
                 sum(any(f["type"] in expected and is_scored(f) for f in r["findings"]) for r in docs), len(docs)
             ),
         }
-    return {"false_alarms_by_type": false_alarms, "recall_by_tamper": recall}
+    return {"false_alarms_by_type": false_alarms, "any_note_by_type": notes, "recall_by_tamper": recall}
 
 
 def band_rates(records: list[dict[str, Any]], medium_threshold: int) -> dict[str, Any]:
