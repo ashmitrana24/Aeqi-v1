@@ -29,6 +29,6 @@ Owner instruction (2026-12-24, clarified the same day): do not change the public
 
 1. Phase 6A (backend part done): detector reliability, band threshold check, independent tamper set, CI.
 2. Phase 6B (done): Clause risk score, separate from the integrity score. Rules in `risk/clause_risk.py`; re-run `eval/clause_risk_eval.py --write` after changing any rule.
-3. Phase 6C: first real development-split run on the free Groq key, with throttle and resume: `python eval\eval_real.py --split development --timeout-seconds 900`.
+3. Phase 6C (development baseline saved in `eval/results/real_baseline_development.json`; answer and hard sets being re-run): first real development-split run on the free Groq key, with throttle and resume: `python eval\eval_real.py --split development --timeout-seconds 900`.
 4. Phase 6D: accuracy upgrades, shipped only on a measured gain.
 5. Phase 7: beta on the laptop tunnel. Phase 8: PDF export, key dates, DOCX, OCR, labelling tool. Phase 9: held-out evaluation, only when the owner asks.

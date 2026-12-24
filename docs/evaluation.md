@@ -263,6 +263,30 @@ A polished contract integrity review workbench built with Next.js 16 (App Router
 - **Responsive & Accessible**: Continuous PDF scroll, zoom controls, coordinate-scaled highlight overlays (dashed for approximate, pulsing for active), split view resizable workbench (55/45 desktop, tabbed mobile), dark/light mode toggle, and WCAG AA compliance with zero axe accessibility violations.
 
 
+## Real Contracts: Ask Baseline (Phase 6C, development split)
+
+Run on 2026-12-24 at commit `5db664c`, prompt hash `46f58e27c28e`, model `openai/gpt-oss-120b` on Groq, clean tree. Per-question grades: `eval/results/real_baseline_development.json`. The held-out split was not used.
+
+| Measure | Result | 95% CI |
+| :--- | :--- | :--- |
+| Correct answers | **89.1%** (41 / 46) | 77.0% to 95.3% |
+| Partly correct | 3 / 46 | |
+| Wrong or incomplete | 2 / 46 | |
+| Citation check passed | **97.8%** (45 / 46) | 88.7% to 99.6% |
+| Contract does not give the answer (8 unanswerable, 6 near-miss) | 14 / 14 correct | |
+| Median latency, including free-tier waiting | 9.7 s | |
+
+**Errors**
+- `R01_q3`, `R03_q3`, `T01_q3` (partial): asked whether a clause exists, Ask said the contract does not say, instead of "no".
+- `R07_q1` (wrong): named the "DPI Rate" but did not give its value, 18%, from the annexure.
+- `R07_q3` (wrong): the answer was cut off at the model length limit and still shown as an answer.
+
+**Limits**
+- An AI graded the answers, not a lawyer. The same AI wrote the 12 questions for R05 and R07, before seeing any answer.
+- 46 questions over 8 contracts is a small sample. G01, G03 and G07 were processed but have no questions.
+- The harness's automatic abstention rate (50%) is not used: it misses correct answers worded as "the contract does not say how many".
+- Integrity check on the 11 files: G01 scores "high" on two white boxes over page headers, probably a false alarm. R03 scores "high" on real edits that removed draft notes. Clause labelling passed its 10-second limit on two long contracts.
+
 ## Module 6: Ask ClauseGuard Evaluation Scorecard
 
 ### Evaluation Metrics (Old vs New Side-by-Side)

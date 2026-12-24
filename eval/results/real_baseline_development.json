@@ -1,0 +1,612 @@
+{
+  "git_commit": "5db664c0167056dbc3a7cad9d0cbf42338d91f37",
+  "git_dirty": false,
+  "system_prompt_hash": "46f58e27c28eef7da5544a00eec4d2bf082da018725e4f1bd4fda70893ed84de",
+  "model": "openai/gpt-oss-120b",
+  "provider": "openai_compat",
+  "parser_version": "2.3.0_clean_segments",
+  "timestamp": "20261224T170035Z",
+  "split": "development",
+  "grader": "AI (Claude), not a lawyer. Questions for R05 and R07 were also written by the AI before any answer was seen.",
+  "summary": {
+    "questions": 46,
+    "answered": 46,
+    "correct": 41,
+    "partial": 3,
+    "wrong": 2,
+    "correct_rate": 0.8913,
+    "correct_ci95": [
+      0.77,
+      0.953
+    ],
+    "citation_valid": 45,
+    "citation_valid_ci95": [
+      0.887,
+      0.996
+    ],
+    "median_latency_ms": 9744.0
+  },
+  "contracts_not_run": [],
+  "contracts_without_questions": [
+    "G01",
+    "G03",
+    "G07"
+  ],
+  "contracts": [
+    {
+      "id": "G01",
+      "pages": 248,
+      "clauses": 521,
+      "integrity_score": 25,
+      "band": "high",
+      "findings_by_type": {
+        "hidden_text": 2
+      }
+    },
+    {
+      "id": "G03",
+      "pages": 191,
+      "clauses": 735,
+      "integrity_score": 0,
+      "band": "low",
+      "findings_by_type": {
+        "dangling_reference": 5
+      }
+    },
+    {
+      "id": "G05",
+      "pages": 32,
+      "clauses": 243,
+      "integrity_score": 0,
+      "band": "low",
+      "findings_by_type": {
+        "incremental_update": 1,
+        "dangling_reference": 5
+      }
+    },
+    {
+      "id": "G07",
+      "pages": 234,
+      "clauses": 666,
+      "integrity_score": 0,
+      "band": "low",
+      "findings_by_type": {
+        "dangling_reference": 2
+      }
+    },
+    {
+      "id": "G09",
+      "pages": 33,
+      "clauses": 29,
+      "integrity_score": 0,
+      "band": "low",
+      "findings_by_type": {
+        "metadata_anomaly": 1,
+        "unknown_party_entity": 1
+      }
+    },
+    {
+      "id": "R01",
+      "pages": 42,
+      "clauses": 271,
+      "integrity_score": 0,
+      "band": "low",
+      "findings_by_type": {
+        "metadata_anomaly": 1
+      }
+    },
+    {
+      "id": "R03",
+      "pages": 31,
+      "clauses": 134,
+      "integrity_score": 53,
+      "band": "high",
+      "findings_by_type": {
+        "incremental_update": 2,
+        "metadata_anomaly": 1,
+        "unknown_party_entity": 2
+      }
+    },
+    {
+      "id": "R05",
+      "pages": 15,
+      "clauses": 9,
+      "integrity_score": 0,
+      "band": "low",
+      "findings_by_type": {
+        "unknown_party_entity": 3,
+        "dangling_reference": 1
+      }
+    },
+    {
+      "id": "R07",
+      "pages": 51,
+      "clauses": 233,
+      "integrity_score": 20,
+      "band": "medium",
+      "findings_by_type": {
+        "date_order_conflict": 1
+      }
+    },
+    {
+      "id": "T01",
+      "pages": 2,
+      "clauses": 19,
+      "integrity_score": 0,
+      "band": "low",
+      "findings_by_type": {
+        "incremental_update": 1
+      }
+    },
+    {
+      "id": "T03",
+      "pages": 4,
+      "clauses": 81,
+      "integrity_score": 0,
+      "band": "low",
+      "findings_by_type": {}
+    }
+  ],
+  "questions": [
+    {
+      "question_id": "G05_q1",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 2901
+    },
+    {
+      "question_id": "G05_q2",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 895
+    },
+    {
+      "question_id": "G05_q3",
+      "type": "yes_no",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 1239
+    },
+    {
+      "question_id": "G05_q4",
+      "type": "unanswerable",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 1408
+    },
+    {
+      "question_id": "G05_q5",
+      "type": "near_miss",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 12632
+    },
+    {
+      "question_id": "G05_q6",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 15808
+    },
+    {
+      "question_id": "G09_q1",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 1578
+    },
+    {
+      "question_id": "G09_q2",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 3419
+    },
+    {
+      "question_id": "G09_q3",
+      "type": "yes_no",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 18734
+    },
+    {
+      "question_id": "G09_q4",
+      "type": "unanswerable",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 13054
+    },
+    {
+      "question_id": "G09_q5",
+      "type": "near_miss",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 16065
+    },
+    {
+      "question_id": "G09_q6",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 15454
+    },
+    {
+      "question_id": "R01_q1",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 7416
+    },
+    {
+      "question_id": "R01_q2",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 9013
+    },
+    {
+      "question_id": "R01_q3",
+      "type": "yes_no",
+      "status": "answered",
+      "grade": "partial",
+      "note": "Said the contract does not say; the correct answer is no.",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 9314
+    },
+    {
+      "question_id": "R01_q4",
+      "type": "unanswerable",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 14044
+    },
+    {
+      "question_id": "R01_q5",
+      "type": "near_miss",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 12652
+    },
+    {
+      "question_id": "R01_q6",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 16760
+    },
+    {
+      "question_id": "R03_q1",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 10282
+    },
+    {
+      "question_id": "R03_q2",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 9010
+    },
+    {
+      "question_id": "R03_q3",
+      "type": "yes_no",
+      "status": "answered",
+      "grade": "partial",
+      "note": "Said the contract does not say; the correct answer is no.",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 11764
+    },
+    {
+      "question_id": "R03_q4",
+      "type": "unanswerable",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 9695
+    },
+    {
+      "question_id": "R03_q5",
+      "type": "near_miss",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 6362
+    },
+    {
+      "question_id": "R03_q6",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 10682
+    },
+    {
+      "question_id": "R05_q1",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 9793
+    },
+    {
+      "question_id": "R05_q2",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 14518
+    },
+    {
+      "question_id": "R05_q3",
+      "type": "yes_no",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 12197
+    },
+    {
+      "question_id": "R05_q4",
+      "type": "unanswerable",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 10087
+    },
+    {
+      "question_id": "R05_q5",
+      "type": "near_miss",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 13646
+    },
+    {
+      "question_id": "R05_q6",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": false,
+      "latency_ms": 29306
+    },
+    {
+      "question_id": "R07_q1",
+      "type": "fact",
+      "status": "answered",
+      "grade": "wrong",
+      "note": "Named the DPI Rate but not its value, 18% per annum, which is in the annexure.",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 1221
+    },
+    {
+      "question_id": "R07_q2",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 14664
+    },
+    {
+      "question_id": "R07_q3",
+      "type": "yes_no",
+      "status": "answered",
+      "grade": "wrong",
+      "note": "Answer cut off at the model length limit.",
+      "citation_valid": false,
+      "first_pass_citation_valid": false,
+      "latency_ms": 53423
+    },
+    {
+      "question_id": "R07_q4",
+      "type": "unanswerable",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 1118
+    },
+    {
+      "question_id": "R07_q5",
+      "type": "near_miss",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 14499
+    },
+    {
+      "question_id": "R07_q6",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 13024
+    },
+    {
+      "question_id": "T01_q1",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 11125
+    },
+    {
+      "question_id": "T01_q2",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 3713
+    },
+    {
+      "question_id": "T01_q3",
+      "type": "yes_no",
+      "status": "answered",
+      "grade": "partial",
+      "note": "Said the contract does not say; the correct answer is no.",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 7192
+    },
+    {
+      "question_id": "T01_q4",
+      "type": "unanswerable",
+      "status": "insufficient_evidence",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 6
+    },
+    {
+      "question_id": "T01_q6",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 8351
+    },
+    {
+      "question_id": "T03_q1",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 8180
+    },
+    {
+      "question_id": "T03_q2",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 610
+    },
+    {
+      "question_id": "T03_q3",
+      "type": "yes_no",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 5858
+    },
+    {
+      "question_id": "T03_q4",
+      "type": "unanswerable",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 5874
+    },
+    {
+      "question_id": "T03_q6",
+      "type": "fact",
+      "status": "answered",
+      "grade": "correct",
+      "note": "",
+      "citation_valid": true,
+      "first_pass_citation_valid": true,
+      "latency_ms": 5719
+    }
+  ]
+}
