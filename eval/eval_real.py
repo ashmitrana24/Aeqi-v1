@@ -18,6 +18,7 @@ import subprocess
 import sys
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -44,7 +45,7 @@ from clauseguard.llm import get_provider
 from clauseguard.parsing import PARSER_VERSION
 from clauseguard.storage.file_store import FileStore
 from clauseguard.worker.processor import _execute_parsing
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 logger = logging.getLogger("eval_real")
 
@@ -52,6 +53,10 @@ VALID_SPLITS = ("development", "held_out", "all")
 VALID_QUESTION_TYPES = ("fact", "yes_no", "unanswerable", "near_miss")
 HELD_OUT_LOCK_FILENAME = "HELD_OUT_LOCKED"
 HELD_OUT_LOCK_MESSAGE = "Create this file to confirm the commit is frozen."
+
+# The model gave no usable answer. These are outages, not wrong answers: they are
+# retried, counted separately, and left out of every rate.
+NOT_ANSWERED_STATUSES = ("error", "retrieve_only", "empty_response")
 
 
 @dataclass(frozen=True)
@@ -292,6 +297,7 @@ def _create_document_record(
     doc_id = uuid.uuid4()
     with get_session() as session:
         user_id = _get_or_create_eval_user(session)
+        _delete_previous_eval_document(session, user_id, sha)
         doc = Document(
             id=doc_id,
             user_id=user_id,
@@ -304,6 +310,80 @@ def _create_document_record(
     return doc_id
 
 
+def _delete_previous_eval_document(session: Any, user_id: uuid.UUID, sha256: str) -> None:
+    """Remove this evaluation user's earlier copy of a file so it can be processed afresh."""
+    for doc in session.execute(
+        select(Document).where(Document.user_id == user_id, Document.sha256 == sha256)
+    ).scalars():
+        session.execute(delete(Document).where(Document.id == doc.id))
+    session.flush()
+
+
+def is_answered(question_result: dict[str, Any]) -> bool:
+    """True when the model produced an answer (right, wrong or an abstention)."""
+    return question_result.get("status") not in NOT_ANSWERED_STATUSES
+
+
+def find_missing_contracts(
+    manifest: dict[str, ContractManifestEntry],
+    present_ids: set[str],
+    split: str,
+) -> list[dict[str, str]]:
+    """List contracts the manifest assigns to the split that have no PDF on disk."""
+    splits = ("development", "held_out") if split == "all" else (split,)
+    return [
+        {"id": e.id, "bucket": e.bucket, "split": e.split, "name": e.name, "status": "not_run", "notes": e.notes}
+        for e in sorted(manifest.values(), key=lambda e: e.id)
+        if e.split in splits and e.id not in present_ids
+    ]
+
+
+def load_checkpoint(path: Path, identity: dict[str, Any]) -> dict[str, Any]:
+    """Return saved progress, or empty progress if it came from a different setup."""
+    empty: dict[str, Any] = {"identity": identity, "contracts": {}, "questions": {}}
+    if not path.exists():
+        return empty
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        logger.warning("Ignoring unreadable checkpoint %s", path)
+        return empty
+    if data.get("identity") != identity:
+        logger.warning("Ignoring checkpoint %s: commit, prompt, model or questions changed", path)
+        return empty
+    return data
+
+
+def save_checkpoint(path: Path, checkpoint: dict[str, Any]) -> None:
+    """Write progress atomically so an interrupted run never leaves half a file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp.json")
+    tmp.write_text(json.dumps(checkpoint, indent=2), encoding="utf-8")
+    tmp.replace(path)
+
+
+def ask_with_retry(
+    ask: Callable[[], Any],
+    *,
+    attempts: int = 3,
+    wait_seconds: float = 30.0,
+    sleep: Callable[[float], None] = time.sleep,
+) -> Any:
+    """Call ``ask`` until the model answers. The last failed result or error is returned or raised."""
+    for attempt in range(1, attempts + 1):
+        try:
+            res = ask()
+            if res.status not in NOT_ANSWERED_STATUSES or attempt == attempts:
+                return res
+            logger.warning("No answer (%s), attempt %d of %d", res.status, attempt, attempts)
+        except Exception as exc:
+            if attempt == attempts:
+                raise
+            logger.warning("Ask failed (%s), attempt %d of %d", exc, attempt, attempts)
+        sleep(wait_seconds * attempt)
+    raise ValueError("attempts must be at least 1")
+
+
 def write_answers_review_csv(path: Path, question_results: list[dict[str, Any]]) -> None:
     """Write answers_review_<split>_<timestamp>.csv with a blank human_grade column."""
     fieldnames = [
@@ -313,6 +393,7 @@ def write_answers_review_csv(path: Path, question_results: list[dict[str, Any]])
         "type",
         "question",
         "expected_answer",
+        "status",
         "answer_text",
         "cited_clause_ids",
         "first_pass_citation_valid",
@@ -335,6 +416,7 @@ def write_answers_review_csv(path: Path, question_results: list[dict[str, Any]])
                 "type": q["type"],
                 "question": q["question"],
                 "expected_answer": q["expected_answer"],
+                "status": q.get("status", ""),
                 "answer_text": q["answer_text"],
                 "cited_clause_ids": ";".join(str(c) for c in q.get("cited_clause_ids", [])),
                 "first_pass_citation_valid": q["first_pass_citation_valid"],
@@ -385,7 +467,8 @@ def _safe_rate(num: float, den: float) -> float | None:
     return round(num / den, 4) if den else None
 
 
-def _summarize_questions(qs: list[dict[str, Any]]) -> dict[str, Any]:
+def _summarize_questions(all_qs: list[dict[str, Any]]) -> dict[str, Any]:
+    qs = [q for q in all_qs if is_answered(q)]
     kp_hits = sum(q.get("key_phrases_hit", 0) for q in qs)
     kp_total = sum(q.get("key_phrases_total", 0) for q in qs)
     first_valid = sum(1 for q in qs if q.get("first_pass_citation_valid"))
@@ -395,7 +478,9 @@ def _summarize_questions(qs: list[dict[str, Any]]) -> dict[str, Any]:
     all_abst_hits = sum(1 for q in qs if q.get("abstained"))
     latencies = [float(q["latency_ms"]) for q in qs if q.get("latency_ms") is not None]
     return {
-        "questions": len(qs),
+        "questions": len(all_qs),
+        "answered": len(qs),
+        "not_answered": len(all_qs) - len(qs),
         "key_phrase_hit_rate": _safe_rate(kp_hits, kp_total),
         "first_pass_citation_validity": _safe_rate(first_valid, len(qs)),
         "final_citation_validity": _safe_rate(final_valid, len(qs)),
@@ -470,7 +555,11 @@ def format_summary_table(summary: dict[str, Any]) -> str:
         f"Forensic flags/contract: {_fmt_num(ov['forensic_flags_per_contract'])}"
     )
     lines.append(
-        f"Questions: {ov['questions']} | Key-phrase hit: {_fmt_pct(ov['key_phrase_hit_rate'])} | "
+        f"Questions: {ov['questions']} | Answered: {ov['answered']} | "
+        f"Not answered (excluded from rates): {ov['not_answered']}"
+    )
+    lines.append(
+        f"Key-phrase hit: {_fmt_pct(ov['key_phrase_hit_rate'])} | "
         f"1st-pass cite: {_fmt_pct(ov['first_pass_citation_validity'])} | "
         f"Final cite: {_fmt_pct(ov['final_citation_validity'])} | "
         f"Unans/NearMiss abst: {_fmt_pct(ov['abstention_rate_unanswerable_near_miss'])} | "
@@ -504,6 +593,18 @@ def format_summary_table(summary: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _reusable_document_id(saved_profile: dict[str, Any] | None, pdf_bytes: bytes) -> uuid.UUID | None:
+    """Return the saved document's ID if it still exists and is the same file."""
+    if not saved_profile or saved_profile.get("status") != "ok" or not saved_profile.get("document_id"):
+        return None
+    doc_id = uuid.UUID(saved_profile["document_id"])
+    with get_session() as session:
+        doc = session.get(Document, doc_id)
+        if doc is None or doc.sha256 != hashlib.sha256(pdf_bytes).hexdigest():
+            return None
+    return doc_id
+
+
 def run_eval(
     *,
     split: str,
@@ -513,8 +614,15 @@ def run_eval(
     contract_timeout_seconds: float = 120.0,
     provider_override: str | None = None,
     repo_root: Path | None = None,
+    delay_seconds: float = 0.0,
+    resume: bool = True,
 ) -> dict[str, Any]:
-    """Run the real-contract evaluation harness end to end."""
+    """Run the real-contract evaluation harness end to end.
+
+    Progress is saved after every contract and question. A later run with the same
+    commit, prompt, model and questions continues from there and asks again only the
+    questions the model did not answer.
+    """
     root = repo_root or _REPO_ROOT
     git_commit, git_dirty = check_preconditions(split, allow_dirty, data_dir, repo_root=root)
 
@@ -536,6 +644,25 @@ def run_eval(
     store = FileStore(cfg.storage_dir)
     provider = get_provider(cfg)
 
+    identity = {
+        "split": split,
+        "git_commit": git_commit,
+        "git_dirty": git_dirty,
+        "parser_version": PARSER_VERSION,
+        "provider": cfg.llm_provider,
+        "model": cfg.llm_model,
+        "system_prompt_hash": get_system_prompt_hash(),
+        "questions_sha256": hashlib.sha256((data_dir / "questions.csv").read_bytes()).hexdigest(),
+    }
+    checkpoint_path = output_dir / f"real_contracts_{split}_partial.json"
+    checkpoint = load_checkpoint(checkpoint_path, identity) if resume else {
+        "identity": identity, "contracts": {}, "questions": {},
+    }
+
+    missing_contracts = find_missing_contracts(manifest, {p[0] for p in pdfs}, split)
+    for m in missing_contracts:
+        logger.warning("Contract %s not run: no PDF on disk", m["id"])
+
     contract_profiles: list[dict[str, Any]] = []
     question_results: list[dict[str, Any]] = []
 
@@ -548,14 +675,21 @@ def run_eval(
         doc_id: uuid.UUID | None = None
         proc_status = "ok"
         proc_error: str | None = None
+        saved_profile = checkpoint["contracts"].get(cid)
 
         try:
             pdf_bytes = pdf_path.read_bytes()
-            doc_id = _create_document_record(pdf_bytes, pdf_path.name, store)
-            job_id = uuid.uuid4()
-            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-                fut = pool.submit(_execute_parsing, doc_id, job_id, store, cfg)
-                fut.result(timeout=contract_timeout_seconds)
+            doc_id = _reusable_document_id(saved_profile, pdf_bytes)
+            if doc_id is None:
+                saved_profile = None
+                # Saved answers cite clause IDs of the old copy, so they go with it.
+                for q in questions_by_contract.get(cid, []):
+                    checkpoint["questions"].pop(q.question_id, None)
+                doc_id = _create_document_record(pdf_bytes, pdf_path.name, store)
+                job_id = uuid.uuid4()
+                with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                    fut = pool.submit(_execute_parsing, doc_id, job_id, store, cfg)
+                    fut.result(timeout=contract_timeout_seconds)
         except concurrent.futures.TimeoutError:
             proc_status = "timeout"
             proc_error = f"Processing timed out after {contract_timeout_seconds}s"
@@ -624,13 +758,15 @@ def run_eval(
                         "confidence": f.confidence,
                     })
 
-            contract_profiles.append({
+            contract_profiles.append(saved_profile or {
                 "id": cid,
+                "document_id": str(doc_id),
                 "bucket": bucket,
                 "split": sp_name,
                 "name": name,
                 "status": "ok",
                 "error": None,
+                "question_count": len(questions_by_contract.get(cid, [])),
                 "pages": page_count,
                 "characters_extracted": chars_extracted,
                 "empty_extraction": empty_extraction,
@@ -644,9 +780,20 @@ def run_eval(
                 "forensic_findings": forensic_findings,
             })
 
+            checkpoint["contracts"][cid] = contract_profiles[-1]
+            save_checkpoint(checkpoint_path, checkpoint)
+
             for q in questions_by_contract.get(cid, []):
+                saved_answer = checkpoint["questions"].get(q.question_id)
+                if saved_answer and is_answered(saved_answer):
+                    question_results.append(saved_answer)
+                    continue
+                if delay_seconds > 0:
+                    time.sleep(delay_seconds)
                 try:
-                    res = execute_ask(doc_id, q.question, session=session, cfg=cfg, provider=provider)
+                    res = ask_with_retry(
+                        lambda q=q, doc_id=doc_id: execute_ask(doc_id, q.question, session=session, cfg=cfg, provider=provider)
+                    )
                     abstained = (
                         res.status == "insufficient_evidence"
                         or res.verification.kind == "abstention"
@@ -683,7 +830,7 @@ def run_eval(
                         "tokens": res.token_count,
                         "key_phrases_hit": kp_hit,
                         "key_phrases_total": kp_total,
-                        "auto_flag": auto_flag,
+                        "auto_flag": auto_flag if res.status not in NOT_ANSWERED_STATUSES else "",
                         "human_grade": "",
                     })
                 except Exception as exc:  # noqa: BLE001
@@ -713,6 +860,9 @@ def run_eval(
                         "auto_flag": "",
                         "human_grade": "",
                     })
+                checkpoint["questions"][q.question_id] = question_results[-1]
+                save_checkpoint(checkpoint_path, checkpoint)
+                logger.info("%s %s", q.question_id, question_results[-1]["status"])
 
     summary = compute_summary(contract_profiles, question_results)
 
@@ -728,6 +878,8 @@ def run_eval(
         "model": cfg.llm_model,
         "system_prompt_hash": get_system_prompt_hash(),
         "summary": summary,
+        "contracts_not_run": missing_contracts,
+        "contracts_without_questions": [c["id"] for c in contract_profiles if c["id"] not in questions_by_contract],
         "contracts": contract_profiles,
         "questions": question_results,
     }
@@ -741,6 +893,9 @@ def run_eval(
         json.dump(payload, fh, indent=2)
     write_answers_review_csv(answers_csv_path, question_results)
     write_findings_review_csv(findings_csv_path, contract_profiles)
+    # Keep the checkpoint while any question is unanswered, so a re-run can finish it.
+    if summary["overall"]["not_answered"] == 0 and summary["overall"]["failures"] == 0:
+        checkpoint_path.unlink(missing_ok=True)
 
     return {
         "payload": payload,
@@ -787,6 +942,17 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional LLM provider override (e.g. fake)",
     )
+    parser.add_argument(
+        "--delay-seconds",
+        type=float,
+        default=4.0,
+        help="Pause before each question, to stay inside the provider's free limits",
+    )
+    parser.add_argument(
+        "--no-resume",
+        action="store_true",
+        help="Ignore saved progress and start again",
+    )
     return parser
 
 
@@ -800,9 +966,15 @@ def main(argv: list[str] | None = None) -> int:
         output_dir=args.output_dir,
         contract_timeout_seconds=args.timeout_seconds,
         provider_override=args.provider,
+        delay_seconds=args.delay_seconds,
+        resume=not args.no_resume,
     )
     print(format_summary_table(res["payload"]["summary"]))
-    print(f"\nJSON written to:            {res['json_path']}")
+    payload = res["payload"]
+    not_run = ", ".join(c["id"] for c in payload["contracts_not_run"]) or "none"
+    print(f"\nNot run (no PDF):          {not_run}")
+    print(f"Parsed, no questions:      {', '.join(payload['contracts_without_questions']) or 'none'}")
+    print(f"JSON written to:            {res['json_path']}")
     print(f"Answers review CSV written: {res['answers_csv_path']}")
     print(f"Findings review CSV written:{res['findings_csv_path']}")
     return 0
