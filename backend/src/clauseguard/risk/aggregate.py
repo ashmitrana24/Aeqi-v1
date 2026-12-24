@@ -1,4 +1,7 @@
-"""Deterministic risk scoring and summary aggregator for ClauseGuard.
+"""Deterministic integrity scoring and summary aggregator for ClauseGuard.
+
+The score covers tampering and internal contradictions only. It says nothing about
+whether the terms are risky, fair or legal.
 
 Pure function:
     summarize(findings, coverage_inputs, settings) -> RiskSummary
@@ -55,8 +58,8 @@ class CoverageNote(BaseModel):
 class RiskSummary(BaseModel):
     """Structured deterministic risk analysis summary."""
 
-    score: int = Field(ge=0, le=100, description="Risk score between 0 and 100")
-    band: RiskBand = Field(description="Risk band: low, medium, or high")
+    score: int = Field(ge=0, le=100, description="Integrity score between 0 and 100: tampering and contradictions only, not contract terms")
+    band: RiskBand = Field(description="Integrity band: low, medium, or high")
     headline: str = Field(description="Deterministic human summary headline")
     top_reasons: list[TopReason] = Field(
         default_factory=list,
