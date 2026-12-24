@@ -498,6 +498,7 @@ Deterministic, anti-hallucination extractors located in `clauseguard.clauses.att
 **REST API Endpoints**:
 - `GET /v1/documents/{id}/clauses`: Returns segmented clauses with their multi-label classification array, methods (`model`, `rules`, `both`), and scores.
 - `GET /v1/documents/{id}/clause-types`: Returns summary frequency counts and highest scores per detected clause type.
+- `GET /v1/documents/{id}/clause-risk`: Returns contract terms worth a closer look, with source clauses and the measured precision of each check. Separate from the integrity score at `/risk`.
 - `GET /v1/documents/{id}/attributes`: Returns extracted key-term attributes.
 
 **Standalone CLI Runner**:

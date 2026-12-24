@@ -176,6 +176,7 @@ def test_two_user_data_isolation_returns_404_on_all_unowned_resources(
         ("GET", f"/v1/documents/{doc_a_id}/file"),
         ("GET", f"/v1/jobs/{job_a_id}"),
         ("GET", f"/v1/documents/{doc_a_id}/risk"),
+        ("GET", f"/v1/documents/{doc_a_id}/clause-risk"),
         ("GET", f"/v1/documents/{doc_a_id}/findings"),
         ("POST", f"/v1/findings/{finding_a_id}/feedback", {"verdict": "confirmed"}),
         ("DELETE", f"/v1/findings/{finding_a_id}/feedback"),

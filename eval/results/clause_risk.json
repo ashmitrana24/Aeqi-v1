@@ -1,0 +1,75 @@
+{
+  "version": "1.0.0",
+  "dataset": "CUAD v1, val and test splits (seed 42)",
+  "contracts": 204,
+  "min_precision_to_score": 0.8,
+  "min_hits_to_score": 15,
+  "rules": {
+    "no_liability_cap": {
+      "precision": 0.915,
+      "correct": 86,
+      "hits": 94,
+      "ci95": [
+        0.841,
+        0.956
+      ],
+      "judged_by": "cuad_expert_labels",
+      "adds_to_score": true
+    },
+    "liability_outside_cap": {
+      "precision": 0.905,
+      "correct": 19,
+      "hits": 21,
+      "ci95": [
+        0.711,
+        0.974
+      ],
+      "judged_by": "cuad_expert_labels",
+      "adds_to_score": true
+    },
+    "one_sided_indemnity": {
+      "precision": 0.92,
+      "correct": 23,
+      "hits": 25,
+      "ci95": [
+        0.75,
+        0.978
+      ],
+      "judged_by": "ai_review",
+      "adds_to_score": true
+    },
+    "one_sided_termination": {
+      "precision": 0.909,
+      "correct": 10,
+      "hits": 11,
+      "ci95": [
+        0.623,
+        0.984
+      ],
+      "judged_by": "ai_review",
+      "adds_to_score": false
+    },
+    "auto_renewal": {
+      "precision": 1.0,
+      "correct": 35,
+      "hits": 35,
+      "ci95": [
+        0.901,
+        1.0
+      ],
+      "judged_by": "cuad_expert_labels",
+      "adds_to_score": true
+    },
+    "unilateral_amendment": {
+      "precision": 0.6,
+      "correct": 6,
+      "hits": 10,
+      "ci95": [
+        0.313,
+        0.832
+      ],
+      "judged_by": "ai_review",
+      "adds_to_score": false
+    }
+  }
+}

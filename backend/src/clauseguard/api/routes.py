@@ -49,6 +49,8 @@ from clauseguard.db.session import check_connection as pg_check
 from clauseguard.queue import streams as qs
 from clauseguard.risk.aggregate import RiskSummary, summarize
 from clauseguard.risk.catalog import get_catalog, get_finding_type_info
+from clauseguard.risk.clause_risk import ClauseRiskSummary
+from clauseguard.risk.clause_risk_store import get_clause_risk
 from clauseguard.risk.highlights import compute_highlights
 from clauseguard.schemas.api import (
     AnalysisRunResponse,
@@ -684,6 +686,22 @@ def get_document_risk(
 ) -> RiskSummary:
     _assert_doc_exists(db, document_id, user_id=current_user.id)
     return _get_or_compute_risk_summary(db, document_id, cfg)
+
+
+# ---------------------------------------------------------------------------
+# GET /v1/documents/{document_id}/clause-risk (Owner only)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/v1/documents/{document_id}/clause-risk", response_model=ClauseRiskSummary)
+def get_document_clause_risk(
+    document_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ClauseRiskSummary:
+    """Terms worth a closer look. Never merged with the integrity score."""
+    _assert_doc_exists(db, document_id, user_id=current_user.id)
+    return get_clause_risk(db, db.get_one(Document, document_id))
 
 
 # ---------------------------------------------------------------------------

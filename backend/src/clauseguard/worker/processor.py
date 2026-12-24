@@ -31,6 +31,7 @@ from clauseguard.db.models import (
     AnalysisRun,
     Clause,
     ClauseLabelRow,
+    ClauseRiskSummaryRow,
     Document,
     DocumentAttributeRow,
     FindingRow,
@@ -266,6 +267,7 @@ def _execute_parsing(
         session.execute(delete(ClauseLabelRow).where(ClauseLabelRow.document_id == document_id))
         session.execute(delete(DocumentAttributeRow).where(DocumentAttributeRow.document_id == document_id))
         session.execute(delete(RiskSummaryRow).where(RiskSummaryRow.document_id == document_id))
+        session.execute(delete(ClauseRiskSummaryRow).where(ClauseRiskSummaryRow.document_id == document_id))
 
         # Insert pages
         page_entities = [

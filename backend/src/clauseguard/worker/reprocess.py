@@ -30,6 +30,7 @@ from clauseguard.db.models import (
     AnalysisRun,
     Clause,
     ClauseLabelRow,
+    ClauseRiskSummaryRow,
     Document,
     DocumentAttributeRow,
     FindingRow,
@@ -320,6 +321,9 @@ def reprocess_document(
             },
         )
         session.add(cl_run_entity)
+
+    # Any re-run stage can change clauses, labels or reliability. It is recomputed on request.
+    session.execute(delete(ClauseRiskSummaryRow).where(ClauseRiskSummaryRow.document_id == document_id))
 
     # 5. RISK SUMMARY STAGE
     risk_band = None

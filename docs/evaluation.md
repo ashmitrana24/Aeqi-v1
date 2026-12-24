@@ -232,6 +232,29 @@ Recall by the expected, scored finding on train_val: amounts 30/30, dates 32/32,
 > 1. **Genuine SEC Drafting Anomalies**: SEC Edgar filings frequently contain typographical errors by the original drafters, such as `thirty (45)` figure/words mismatches (e.g. `cuad_FuseMedicalInc`) and subtle entity name variations between signatory blocks and recitals (e.g. `AbbVie Inc` vs `ABBVIE BIOTECHNOLOGY LTD` in `cuad_HarpoonTherapeuticsInc`).
 > 2. **Complex Formatting Noise**: Unsegmented external schedules, letter attachments, or non-standard numbering schemes. ClauseGuard guards against false escalation using the **Segmentation Reliability Gate**: when structural anomalies are noisy or multiple gaps are detected, structural findings (such as numbering gaps and cross-references) are reported as `LOW` and flagged `uncertain`, preventing clean documents from escalating to `HIGH` unless segmentation is verified as reliable.
 
+### Clause risk (`backend/src/clauseguard/risk/clause_risk.py`, 2026-12-24)
+
+Clause risk is a separate score for contract terms a lawyer would usually want to look at. It is never merged with the integrity score. Rules were written against the CUAD train split. Precision was then measured on the 204 val and test contracts with `python eval/clause_risk_eval.py --write` ([results](../eval/results/clause_risk.json)).
+
+Before measuring, we fixed the bar a rule must clear to add to the score: precision of at least 80% on at least 15 contracts. Any other rule is shown as "Possible, check manually" and adds nothing.
+
+| Rule | Correct / flagged contracts | Precision (95% range) | Judged by | Adds to score |
+|---|---|---|---|---|
+| Renews automatically | 35 / 35 | 100% (90.1% to 100%) | CUAD expert labels | Yes |
+| Only one party gives an indemnity | 23 / 25 | 92.0% (75.0% to 97.8%) | AI review | Yes |
+| No liability limit found | 86 / 94 | 91.5% (84.1% to 95.6%) | CUAD expert labels | Yes |
+| Some liability falls outside the limit | 19 / 21 | 90.5% (71.1% to 97.4%) | CUAD expert labels | Yes |
+| Only one party can end the contract without cause | 10 / 11 | 90.9% (62.3% to 98.4%) | AI review | No, too few hits |
+| One party can change terms or prices on its own | 6 / 10 | 60.0% (31.3% to 83.2%) | AI review | No |
+| Broad non-compete | 0 flagged | Not measured | None | No |
+
+**Limits**
+- "AI review" means Claude read each flagged passage in context. It was one reviewer, not a lawyer, and it was the same model that wrote the rules. The verdicts are in [`clause_risk_review.json`](../eval/results/clause_risk_review.json) so that a lawyer can check them.
+- Recall was not measured. A term that is not listed may still be in the contract.
+- An earlier renewal rule, "no opt-out wording found", was wrong on all 5 of its hits and was removed. "Renews automatically" replaced it after those 5 contracts had been read, so its result is not fully blind.
+- The rules ran on CUAD text, not on PDFs, and without the segmentation gate that the app applies.
+- The severity weights (30 and 15) and band limits (15 and 45) are judgement calls. They have not been checked against any expert rating.
+
 ### [Module 9: Web Application & Review Workbench (`frontend/`)](../frontend/)
 A polished contract integrity review workbench built with Next.js 16 (App Router), TypeScript, Tailwind CSS v4, Radix UI, TanStack Query, and react-pdf:
 - **Review Workbench Principle**: Designed specifically as a review workbench to show human reviewers what to look at and why. **It never claims that a contract is fraudulent or legally sound.**

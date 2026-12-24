@@ -433,6 +433,23 @@ class RiskSummaryRow(Base):
     document: Mapped[Document] = relationship("Document", back_populates="risk_summary")
 
 
+class ClauseRiskSummaryRow(Base):
+    """Clause risk per document. Separate from RiskSummaryRow, which covers integrity only."""
+
+    __tablename__ = "clause_risk_summaries"
+
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True
+    )
+    score: Mapped[int | None] = mapped_column(Integer, nullable=True)  # null: could not be assessed
+    band: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    summary: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    version: Mapped[str] = mapped_column(String(32), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 class FindingFeedbackRow(Base):
     """User verification feedback on an individual finding."""
 
