@@ -8,12 +8,13 @@ Flags:
 - tiny_text: font size < threshold (default 2 pt)
 - offpage_text: bbox outside the page rectangle
 - occluded_text: text covered by an opaque filled rectangle drawn AFTER it
+- clipped_text: text of which no character survives the clipping path
 
 Does NOT flag:
 - Invisible text (render mode 3) overlaid on images (OCR layer pattern)
 - Text on genuinely dark backgrounds (white text on dark bg is legitimate)
 - Small footnotes >= 6 pt
-- render-mode-3 text when page has significant image coverage
+- Text whose rendered image background gives it normal contrast (white title on a photo)
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from clauseguard.schemas.findings import Finding, Severity
 logger = logging.getLogger(__name__)
 
 _EVIDENCE_CAP = 300
+_MIN_CLIPPED_CHARS = 3  # shorter leftovers are layout debris
 _TEXT_RENDER_INVISIBLE = 3  # PDF render mode 3 = invisible (used for OCR)
 
 # Legal / financial keywords that escalate hidden text to HIGH
@@ -127,26 +129,66 @@ def _is_inside_page(
     return bx0 >= px0 - 2 and by0 >= py0 - 2 and bx1 <= px1 + 2 and by1 <= py1 + 2
 
 
-def _page_has_image_coverage(page: pymupdf.Page) -> bool:
-    """Return True if page has significant image content (OCR-like pattern)."""
+def _image_rects(page: pymupdf.Page) -> list[tuple[float, float, float, float]]:
+    """Where images are actually placed on the page, in points."""
     try:
-        images = page.get_images()
-        if not images:
-            return False
-        # If there's at least one image that's reasonably large relative to page
-        page_area = page.rect.width * page.rect.height
-        if page_area <= 0:
-            return False
-        for img in images:
-            # img is (xref, smask, width, height, bpc, colorspace, alt_colorspace, name, filter, referencer)
-            if len(img) >= 4:
-                w, h = img[2], img[3]
-                img_area = w * h
-                if img_area > page_area * 0.1:
-                    return True
-    except Exception:
-        pass
-    return False
+        return [tuple(float(v) for v in info["bbox"]) for info in page.get_image_info()]
+    except Exception as exc:
+        logger.warning("get_image_info failed on page %s: %s", page.number + 1, exc)
+        return []
+
+
+def _is_on_image(
+    bbox: tuple[float, float, float, float],
+    images: list[tuple[float, float, float, float]],
+) -> bool:
+    """True if the centre of ``bbox`` lies on a placed image."""
+    cx, cy = (bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2
+    return any(x0 <= cx <= x1 and y0 <= cy <= y1 for x0, y0, x1, y1 in images)
+
+
+def _rendered_bg(
+    page: pymupdf.Page, bbox: tuple[float, float, float, float]
+) -> tuple[float, float, float] | None:
+    """Most common rendered colour under ``bbox``; the only way to know the colour of an image."""
+    try:
+        pix = page.get_pixmap(
+            clip=pymupdf.Rect(bbox) * page.rotation_matrix, colorspace=pymupdf.csRGB, alpha=False
+        )
+        if pix.width == 0 or pix.height == 0:
+            return None
+        _, rgb = pix.color_topusage()
+        return rgb[0] / 255, rgb[1] / 255, rgb[2] / 255
+    except Exception as exc:
+        logger.warning("Could not sample background on page %s: %s", page.number + 1, exc)
+        return None
+
+
+def _clipped_away_spans(page: pymupdf.Page) -> list[tuple[str, tuple[float, float, float, float]]]:
+    """Text spans of which no character survives the clipping path.
+
+    A span that is only partly cut off (a long line in a table cell) is not returned.
+    """
+    flags = pymupdf.TEXT_PRESERVE_WHITESPACE  # TEXT_MEDIABOX_CLIP is the same bit as TEXT_CLIP
+
+    def spans(extra: int) -> list[dict[str, Any]]:
+        blocks = page.get_text("rawdict", flags=flags | extra)["blocks"]
+        return [sp for b in blocks for line in b.get("lines", ()) for sp in line["spans"]]
+
+    def key(char: dict[str, Any]) -> tuple[str, float, float]:
+        return char["c"], round(char["origin"][0], 1), round(char["origin"][1], 1)
+
+    try:
+        visible = {key(c) for sp in spans(pymupdf.TEXT_CLIP) for c in sp["chars"]}
+        out = []
+        for sp in spans(0):
+            solid = [c for c in sp["chars"] if c["c"].strip()]
+            if len(solid) >= _MIN_CLIPPED_CHARS and not any(key(c) in visible for c in solid):
+                out.append(("".join(c["c"] for c in sp["chars"]).strip(), tuple(float(v) for v in sp["bbox"])))
+        return out
+    except Exception as exc:
+        logger.warning("Clip check failed on page %s: %s", page.number + 1, exc)
+        return []
 
 
 def _extract_spans(page: pymupdf.Page) -> list[_Span]:
@@ -369,15 +411,16 @@ def detect_text_hiding(
                 float(page.rect.y1),
             )
 
-            has_images = _page_has_image_coverage(page)
+            images = _image_rects(page)
             spans = _extract_spans(page)
             drawings = _extract_drawings(page)
 
             for span in spans:
                 # ---- 1. Invisible render mode (type == 3) ----
                 if span.render_type == _TEXT_RENDER_INVISIBLE:
-                    # If the page has images, this is very likely an OCR layer -> skip
-                    if has_images:
+                    # On top of an image this is very likely an OCR layer. An image
+                    # elsewhere on the page (a logo) excuses nothing.
+                    if _is_on_image(span.bbox, images):
                         continue
                     finding_type = "hidden_text"
                     tc = type_counts.get(finding_type, 0)
@@ -534,6 +577,8 @@ def detect_text_hiding(
 
                 # Compute effective background color
                 bg_rgb = _find_effective_bg(span, drawings)
+                if _is_on_image(span.bbox, images):
+                    bg_rgb = _rendered_bg(page, span.bbox) or bg_rgb
                 fg_rgb = _color_to_rgb(span.color)
                 contrast = _wcag_contrast(fg_rgb, bg_rgb)
 
@@ -576,6 +621,31 @@ def detect_text_hiding(
                             },
                         )
                     )
+
+            # ---- 6. Text removed from view by a clipping path ----
+            invisible = [s.bbox for s in spans if s.render_type == _TEXT_RENDER_INVISIBLE]
+            for text, bbox in _clipped_away_spans(page):
+                if not _is_inside_page(bbox, page_rect) or any(_rect_overlaps(bbox, b) for b in invisible):
+                    continue  # already handled as off-page or invisible text (or an OCR layer)
+                tc = type_counts.get("hidden_text", 0)
+                if tc >= MAX_FINDINGS_PER_TYPE:
+                    break
+                type_counts["hidden_text"] = tc + 1
+                snippet = text[:100]
+                findings.append(
+                    _make_finding(
+                        finding_type="hidden_text",
+                        text=text,
+                        page_no=page_no,
+                        bbox=bbox,
+                        evidence=f"Text fully removed by a clipping path on page {page_no}: '{snippet}'",
+                        explanation=(
+                            f"Text on page {page_no} is cut away by a clipping path, so none of it is "
+                            "visible, but it is still present in the document."
+                        ),
+                        details={"subtype": "clipped_text", "text_preview": snippet},
+                    )
+                )
 
         # Add cap exceeded summary for any type that hit the cap
         for finding_type, count in type_counts.items():

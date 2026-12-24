@@ -15,7 +15,7 @@ from clauseguard.schemas.findings import Finding
 
 # Module name used in all forensics findings
 FORENSICS_MODULE = "pdf_forensics"
-FORENSICS_VERSION = "1.0.0"
+FORENSICS_VERSION = "1.1.0"
 
 # Cap: max findings per type per document
 MAX_FINDINGS_PER_TYPE = 50
