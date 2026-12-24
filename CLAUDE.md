@@ -25,10 +25,10 @@ You may change any code, tests, Docker setup, migrations, docs, dependencies and
 - Changes to the Ask pipeline or system prompt change `system_prompt_hash`, which the eval results depend on. Make such changes deliberately, say so in the commit message, and re-run the evals afterwards.
 
 ## Roadmap
-Owner instruction (2026-12-24): do not change the website. No edits under `frontend/src` or `frontend/public`, including drawings and landing copy, unless the owner asks.
+Owner instruction (2026-12-24, clarified the same day): do not change the public website: landing page, its drawings and copy, `frontend/public`, and the login, privacy, terms and other public pages. The owner will do those after the real work. The signed-in workbench (`frontend/src/app/app` and the components it uses) may change when a feature needs it, following `docs/style-guide.md`. Do not edit shared files such as `globals.css` in a way that changes a public page.
 
 1. Phase 6A (backend part done): detector reliability, band threshold check, independent tamper set, CI.
-2. Phase 6B: Clause risk score, separate from the integrity score. Backend and API only for now.
+2. Phase 6B: Clause risk score, separate from the integrity score. Backend, API and a workbench panel.
 3. Phase 6C: first real development-split run on the free Groq key, with throttle and resume: `python eval\eval_real.py --split development --timeout-seconds 900`.
 4. Phase 6D: accuracy upgrades, shipped only on a measured gain.
 5. Phase 7: beta on the laptop tunnel. Phase 8: PDF export, key dates, DOCX, OCR, labelling tool. Phase 9: held-out evaluation, only when the owner asks.
