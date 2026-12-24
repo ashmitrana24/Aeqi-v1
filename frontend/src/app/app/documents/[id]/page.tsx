@@ -9,12 +9,9 @@ import {
   ArrowLeft,
   Trash2,
   AlertCircle,
-  Loader2,
-  FileSearch,
-  BookOpen,
-  Key,
+  Loader2,
   Sparkles,
-  GitCompare,
+  GitCompare,
 } from "lucide-react";
 import * as Tabs from "@radix-ui/react-tabs";
 
@@ -28,6 +25,7 @@ import { tactileButtonClasses } from "@/components/ui";
 import { ProcessingView } from "@/components/processing-view";
 import { SummaryCard } from "@/components/summary-card";
 import { FindingsTab } from "@/components/findings-tab";
+import { ClauseRiskTab } from "@/components/clause-risk-tab";
 import { ClausesTab } from "@/components/clauses-tab";
 import { KeyTermsTab } from "@/components/key-terms-tab";
 import { AskTab } from "@/components/ask-tab";
@@ -39,7 +37,7 @@ import { useToast } from "@/components/toast-context";
 export const dynamic = "force-dynamic";
 
 const TAB_TRIGGER =
-  "flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-3 py-3 font-mono text-[11px] uppercase tracking-[0.84px] transition-colors " +
+  "flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-2.5 py-3 font-mono text-[11px] uppercase tracking-[0.84px] transition-colors " +
   "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] " +
   "data-[state=active]:border-[var(--accent)] data-[state=active]:text-[var(--text-primary)] " +
   "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]";
@@ -81,7 +79,7 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
   const [targetPage, setTargetPage] = useState<number | null>(null);
 
   // Active right-panel tab
-  const [activeTab, setActiveTab] = useState<"findings" | "clauses" | "key-terms" | "ask">("findings");
+  const [activeTab, setActiveTab] = useState<"findings" | "clause-risk" | "clauses" | "key-terms" | "ask">("findings");
   const [externalPrompt, setExternalPrompt] = useState<{
     question: string;
     focus_clause_ids?: string[];
@@ -138,6 +136,12 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
   const { data: riskSummary } = useQuery({
     queryKey: ["document-risk", docId],
     queryFn: () => api.getDocumentRisk(docId),
+    enabled: isJobSucceeded,
+  });
+
+  const { data: clauseRisk, isError: isClauseRiskError } = useQuery({
+    queryKey: ["document-clause-risk", docId],
+    queryFn: () => api.getDocumentClauseRisk(docId),
     enabled: isJobSucceeded,
   });
 
@@ -505,21 +509,21 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
                   className="flex overflow-x-auto border-b border-[var(--border-subtle)] bg-[var(--bg-card)] px-2"
                 >
                   <Tabs.Trigger value="findings" className={TAB_TRIGGER}>
-                    <FileSearch className="size-3.5" aria-hidden="true" />
                     Findings
                     <span className={TAB_COUNT}>{findings.length}</span>
                   </Tabs.Trigger>
+                  <Tabs.Trigger value="clause-risk" className={TAB_TRIGGER}>
+                    Clause risk
+                    {clauseRisk && <span className={TAB_COUNT}>{clauseRisk.items?.length ?? 0}</span>}
+                  </Tabs.Trigger>
                   <Tabs.Trigger value="clauses" className={TAB_TRIGGER}>
-                    <BookOpen className="size-3.5" aria-hidden="true" />
                     Clauses
                     <span className={TAB_COUNT}>{clauses.length}</span>
                   </Tabs.Trigger>
                   <Tabs.Trigger value="key-terms" className={TAB_TRIGGER}>
-                    <Key className="size-3.5" aria-hidden="true" />
                     Key terms
                   </Tabs.Trigger>
                   <Tabs.Trigger value="ask" className={TAB_TRIGGER}>
-                    <Sparkles className="size-3.5 text-[var(--accent)]" aria-hidden="true" />
                     Ask Aeqi
                   </Tabs.Trigger>
                 </Tabs.List>
@@ -550,6 +554,11 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
                     isAskAvailable={isAskAvailable}
                     isUserVerified={isUserVerified}
                   />
+                </Tabs.Content>
+
+                {/* Clause risk: contract terms, kept apart from the integrity findings */}
+                <Tabs.Content value="clause-risk" className="flex-1 overflow-hidden focus:outline-none">
+                  <ClauseRiskTab summary={clauseRisk} isError={isClauseRiskError} onSelectPage={handleSelectPage} />
                 </Tabs.Content>
 
                 {/* Tab 2: Clauses Content */}

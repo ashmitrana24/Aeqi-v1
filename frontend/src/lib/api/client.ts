@@ -16,6 +16,8 @@ export type PaginatedDocumentsResponse = components["schemas"]["PaginatedDocumen
 export type DocumentResponse = components["schemas"]["DocumentResponse"];
 export type DocumentDetail = DocumentResponse;
 export type RiskSummary = components["schemas"]["RiskSummary"];
+export type ClauseRiskSummary = components["schemas"]["ClauseRiskSummary"];
+export type ClauseRiskItem = components["schemas"]["ClauseRiskItem"];
 export type TopReason = components["schemas"]["TopReason"];
 export type FindingResponse = components["schemas"]["FindingResponse"];
 export type FindingHighlightItem = components["schemas"]["FindingHighlightItem"];
@@ -345,6 +347,10 @@ export class AeqiClient {
 
   public async getDocumentRisk(id: string): Promise<RiskSummary> {
     return this.request(`/v1/documents/${id}/risk`);
+  }
+
+  public async getDocumentClauseRisk(id: string): Promise<ClauseRiskSummary> {
+    return this.request(`/v1/documents/${id}/clause-risk`);
   }
 
   public async getDocumentFindings(id: string): Promise<{ items: FindingResponse[]; total: number }> {

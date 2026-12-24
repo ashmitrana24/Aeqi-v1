@@ -742,6 +742,47 @@
         }
       }
     },
+    "/v1/documents/{document_id}/clause-risk": {
+      "get": {
+        "summary": "Get Document Clause Risk",
+        "description": "Terms worth a closer look. Never merged with the integrity score.",
+        "operationId": "get_document_clause_risk_v1_documents__document_id__clause_risk_get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClauseRiskSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/documents/{document_id}/file": {
       "get": {
         "summary": "Get Document File",
@@ -2372,6 +2413,217 @@
           "kind"
         ],
         "title": "ClauseResponse"
+      },
+      "ClauseRiskItem": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "title": "Rule"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "medium",
+              "high"
+            ],
+            "title": "Severity"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "flagged",
+              "possible"
+            ],
+            "title": "Status",
+            "description": "flagged: adds to the score. possible: check manually, does not add to the score"
+          },
+          "why_it_matters": {
+            "type": "string",
+            "title": "Why It Matters"
+          },
+          "what_to_check": {
+            "type": "string",
+            "title": "What To Check"
+          },
+          "party": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party",
+            "description": "The party named in the wording, when the rule depends on one"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/ClauseRiskSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "occurrences": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Occurrences",
+            "default": 1
+          },
+          "measured_precision": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured Precision",
+            "description": "Share of this rule's hits that were correct when measured; null if unmeasured"
+          },
+          "measured_on": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured On",
+            "description": "Number of hits the precision was measured on"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule",
+          "title",
+          "severity",
+          "status",
+          "why_it_matters",
+          "what_to_check"
+        ],
+        "title": "ClauseRiskItem",
+        "description": "One flagged term, with everything needed to check it by hand."
+      },
+      "ClauseRiskSource": {
+        "properties": {
+          "clause_id": {
+            "type": "string",
+            "title": "Clause Id"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "evidence": {
+            "type": "string",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "clause_id",
+          "evidence"
+        ],
+        "title": "ClauseRiskSource"
+      },
+      "ClauseRiskSummary": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "assessed",
+              "not_assessed"
+            ],
+            "title": "Status"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score",
+            "description": "Null when the contract could not be assessed"
+          },
+          "band": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Band"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ClauseRiskItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "checks_run": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Checks Run"
+          },
+          "checks_skipped": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Checks Skipped",
+            "description": "Rule name to the reason it did not run"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "Automated wording checks, not legal advice. A term that is not listed may still be risky. A lawyer should confirm anything you plan to rely on."
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "headline"
+        ],
+        "title": "ClauseRiskSummary",
+        "description": "Clause risk block. Separate from the integrity score."
       },
       "ClauseTypeSummaryItem": {
         "properties": {
@@ -4236,7 +4488,7 @@
             "maximum": 100.0,
             "minimum": 0.0,
             "title": "Score",
-            "description": "Risk score between 0 and 100"
+            "description": "Integrity score between 0 and 100: tampering and contradictions only, not contract terms"
           },
           "band": {
             "type": "string",
@@ -4246,7 +4498,7 @@
               "high"
             ],
             "title": "Band",
-            "description": "Risk band: low, medium, or high"
+            "description": "Integrity band: low, medium, or high"
           },
           "headline": {
             "type": "string",

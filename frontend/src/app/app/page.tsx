@@ -466,7 +466,7 @@ export default function HomePage() {
                     <th scope="col" className="px-4 py-2.5 font-semibold">Document</th>
                     <th scope="col" className="px-3 py-2.5 font-semibold">Uploaded</th>
                     <th scope="col" className="px-3 py-2.5 font-semibold">Status</th>
-                    <th scope="col" className="px-3 py-2.5 font-semibold">Risk</th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">Integrity</th>
                     <th scope="col" className="px-3 py-2.5 font-semibold">Findings</th>
                     <th scope="col" className="px-4 py-2.5 text-right font-semibold">
                       <span className="sr-only">Actions</span>

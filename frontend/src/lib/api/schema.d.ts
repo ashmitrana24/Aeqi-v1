@@ -353,6 +353,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/documents/{document_id}/clause-risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Document Clause Risk
+         * @description Terms worth a closer look. Never merged with the integrity score.
+         */
+        get: operations["get_document_clause_risk_v1_documents__document_id__clause_risk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/documents/{document_id}/file": {
         parameters: {
             query?: never;
@@ -959,6 +979,103 @@ export interface components {
             kind: string;
             /** Labels */
             labels?: components["schemas"]["ClauseLabelItem"][];
+        };
+        /**
+         * ClauseRiskItem
+         * @description One flagged term, with everything needed to check it by hand.
+         */
+        ClauseRiskItem: {
+            /** Rule */
+            rule: string;
+            /** Title */
+            title: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "medium" | "high";
+            /**
+             * Status
+             * @description flagged: adds to the score. possible: check manually, does not add to the score
+             * @enum {string}
+             */
+            status: "flagged" | "possible";
+            /** Why It Matters */
+            why_it_matters: string;
+            /** What To Check */
+            what_to_check: string;
+            /**
+             * Party
+             * @description The party named in the wording, when the rule depends on one
+             */
+            party?: string | null;
+            /** Sources */
+            sources?: components["schemas"]["ClauseRiskSource"][];
+            /**
+             * Occurrences
+             * @default 1
+             */
+            occurrences: number;
+            /**
+             * Measured Precision
+             * @description Share of this rule's hits that were correct when measured; null if unmeasured
+             */
+            measured_precision?: number | null;
+            /**
+             * Measured On
+             * @description Number of hits the precision was measured on
+             */
+            measured_on?: number | null;
+        };
+        /** ClauseRiskSource */
+        ClauseRiskSource: {
+            /** Clause Id */
+            clause_id: string;
+            /** Page */
+            page?: number | null;
+            /** Evidence */
+            evidence: string;
+        };
+        /**
+         * ClauseRiskSummary
+         * @description Clause risk block. Separate from the integrity score.
+         */
+        ClauseRiskSummary: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "assessed" | "not_assessed";
+            /**
+             * Score
+             * @description Null when the contract could not be assessed
+             */
+            score?: number | null;
+            /** Band */
+            band?: ("low" | "medium" | "high") | null;
+            /** Headline */
+            headline: string;
+            /** Items */
+            items?: components["schemas"]["ClauseRiskItem"][];
+            /** Checks Run */
+            checks_run?: string[];
+            /**
+             * Checks Skipped
+             * @description Rule name to the reason it did not run
+             */
+            checks_skipped?: {
+                [key: string]: string;
+            };
+            /**
+             * Disclaimer
+             * @default Automated wording checks, not legal advice. A term that is not listed may still be risky. A lawyer should confirm anything you plan to rely on.
+             */
+            disclaimer: string;
+            /**
+             * Version
+             * @default 1.0.0
+             */
+            version: string;
         };
         /** ClauseTypeSummaryItem */
         ClauseTypeSummaryItem: {
@@ -1793,12 +1910,12 @@ export interface components {
         RiskSummary: {
             /**
              * Score
-             * @description Risk score between 0 and 100
+             * @description Integrity score between 0 and 100: tampering and contradictions only, not contract terms
              */
             score: number;
             /**
              * Band
-             * @description Risk band: low, medium, or high
+             * @description Integrity band: low, medium, or high
              * @enum {string}
              */
             band: "low" | "medium" | "high";
@@ -2536,6 +2653,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiskSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_document_clause_risk_v1_documents__document_id__clause_risk_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClauseRiskSummary"];
                 };
             };
             /** @description Validation Error */

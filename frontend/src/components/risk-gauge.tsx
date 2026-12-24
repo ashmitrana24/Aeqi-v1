@@ -49,7 +49,7 @@ export function RiskGauge({ score, band, size = 120, className }: RiskGaugeProps
       style={{ width: size, height: size * 0.65 }}
       data-testid="risk-gauge"
       role="img"
-      aria-label={`Risk score ${Math.round(score)} out of 100`}
+      aria-label={`Integrity score ${Math.round(score)} out of 100`}
     >
       <svg
         width={size}

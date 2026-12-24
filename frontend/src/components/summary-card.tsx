@@ -28,7 +28,7 @@ export function SummaryCard({ summary, onSelectFinding, findings }: SummaryCardP
   const topReasons = summary.top_reasons || [];
 
   return (
-    <Frame as="section" aria-label="Risk summary" className="overflow-hidden" flush>
+    <Frame as="section" aria-label="Integrity summary" className="overflow-hidden" flush>
       {hasWarnings && (
         <div
           role="region"
@@ -67,7 +67,7 @@ export function SummaryCard({ summary, onSelectFinding, findings }: SummaryCardP
       <div className="grid grid-cols-1 lg:grid-cols-12">
         {/* Score */}
         <div className="flex flex-col items-center justify-center gap-3 border-b border-[var(--border-subtle)] p-6 lg:col-span-3 lg:border-b-0 lg:border-r">
-          <Kicker>Risk score</Kicker>
+          <Kicker>Integrity score</Kicker>
           <RiskGauge score={summary.score} band={summary.band} size={148} />
           <RiskBadge band={summary.band} score={summary.score} hasWarning={hasWarnings} size="md" showLabelText />
         </div>
@@ -78,6 +78,10 @@ export function SummaryCard({ summary, onSelectFinding, findings }: SummaryCardP
           <h2 className="mt-2 text-lg font-semibold leading-snug tracking-tight text-[var(--text-primary)] sm:text-xl">
             {summary.headline}
           </h2>
+          <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
+            Checks for tampering and contradictions only. It does not judge whether the terms are fair or legal, and it
+            can miss a deleted clause or an amount changed the same way everywhere. See the Clause risk tab for terms.
+          </p>
 
           {topReasons.length > 0 && (
             <div className="mt-5">

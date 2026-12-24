@@ -305,6 +305,6 @@ describe("RiskGauge colour follows the server band", () => {
     const { container } = render(<RiskGauge score={10} band="medium" />);
     const arcs = container.querySelectorAll("path");
     expect(arcs[1].getAttribute("stroke")).toBe("var(--sev-medium)");
-    expect(screen.getByRole("img", { name: "Risk score 10 out of 100" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Integrity score 10 out of 100" })).toBeInTheDocument();
   });
 });

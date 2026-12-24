@@ -324,7 +324,7 @@ export function FindingsTab({
               </Accordion.Header>
               <Accordion.Content className="space-y-2 border-t border-[var(--border-subtle)] p-4">
                 <p className="text-xs text-[var(--text-muted)]">
-                  Low severity or heuristic notes. They do not change the risk score.
+                  Low severity or heuristic notes. They do not change the integrity score.
                 </p>
                 <ul className="space-y-2">
                   {minorNotes.map((note) => (
