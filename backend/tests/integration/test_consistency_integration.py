@@ -16,7 +16,7 @@ from clauseguard.worker.processor import process_job_message
 
 pytestmark = pytest.mark.integration
 
-DATA_DIR = Path(__file__).resolve().parents[3] / "data" / "generated"
+DATA_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "synthetic"
 
 
 def test_amount_figure_only_pipeline_finds_mismatch(

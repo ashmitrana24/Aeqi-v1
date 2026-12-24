@@ -303,8 +303,15 @@ def test_unverified_user_cannot_compare() -> None:
 
 
 @pytest.mark.integration
-def test_compare_summary_endpoint() -> None:
-    """POST /api/comparisons/{id}/summary returns grounded summary or deterministic fallback."""
+def test_compare_summary_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
+    """POST /api/comparisons/{id}/summary returns the model's summary once it is verified."""
+    import clauseguard.compare.summary as summary_module
+    from clauseguard.llm.fake import FakeProvider
+
+    llm = FakeProvider()
+    llm.queue_response("The term was reduced from thirty (30) days to fifteen (15) days [c1].")
+    monkeypatch.setattr(summary_module, "get_provider", lambda cfg: llm)
+
     uid, client = _create_user_client(f"sum_user_{uuid.uuid4().hex[:6]}@example.com")
 
     with get_session() as session:

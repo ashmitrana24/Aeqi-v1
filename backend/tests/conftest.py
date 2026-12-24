@@ -23,3 +23,7 @@ if not TEST_DATABASE_URL.rsplit("/", 1)[-1].split("?")[0].endswith("_test"):
     raise RuntimeError(f"Refusing to run tests: database name must end with '_test' ({TEST_DATABASE_URL})")
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL", "redis://localhost:6379/15")
+
+# Tests must never call a real model or send real mail, whatever .env says.
+os.environ["LLM_PROVIDER"] = "fake"
+os.environ["MAIL_BACKEND"] = "console"

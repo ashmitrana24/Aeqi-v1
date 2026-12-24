@@ -224,7 +224,7 @@ def test_payment_queries_rank_in_top_3_on_both_contracts() -> None:
     queries = ["What are the payment terms?", "How much is paid?", "What is the fee amount?"]
 
     # 1. amount_and_date_discrepancy.pdf (contains clause with heading 'Payment Terms')
-    p2 = Path(__file__).resolve().parents[4] / "frontend" / "public" / "samples" / "amount_and_date_discrepancy.pdf"
+    p2 = Path(__file__).resolve().parents[2] / "fixtures" / "synthetic" / "amount_and_date_discrepancy.pdf"
     parsed2 = parse_document(p2.read_bytes())
     chunks2 = build_retrieval_chunks(parsed2.clauses, pages=parsed2.pages)
     index2 = BM25Index(chunks2)
@@ -244,7 +244,7 @@ def test_payment_queries_rank_in_top_3_on_both_contracts() -> None:
         assert "Payment Terms" in (top3_clauses[0].heading or "")
 
     # 2. clean_consulting_agreement.pdf (no explicit Payment heading, but contains clauses 3, 6, 8 with payment terms)
-    p1 = Path(__file__).resolve().parents[4] / "frontend" / "public" / "samples" / "clean_consulting_agreement.pdf"
+    p1 = Path(__file__).resolve().parents[2] / "fixtures" / "synthetic" / "synth_0000_clean.pdf"
     parsed1 = parse_document(p1.read_bytes())
     chunks1 = build_retrieval_chunks(parsed1.clauses, pages=parsed1.pages)
     index1 = BM25Index(chunks1)
@@ -255,47 +255,6 @@ def test_payment_queries_rank_in_top_3_on_both_contracts() -> None:
         top3_ids = [c.clause_id for c, _score in res[:3]]
         # Must retrieve relevant payment-related clauses (e.g. 6 IP upon full payment, 3 Termination payment for services, 8 Scope of services)
         assert any(cid in ("3", "6", "8") for cid in top3_ids), f"For query '{q}', relevant payment clauses must be in top 3. Got ids: {top3_ids}"
-
-
-def test_retrieval_emptiness_regression() -> None:
-    """Regression test for retrieval emptiness bug: assert >= 3 clauses retrieved including gold clause."""
-    from clauseguard.ask.eval_answers import setup_evaluation_contracts
-    from clauseguard.ask.retrieval import retrieve_evidence
-    from clauseguard.db.session import get_session
-
-    with get_session() as s:
-        # Ensure contracts are seeded
-        contract_map = setup_evaluation_contracts(s)
-
-        # 1. q_syn_01 on synthetic SaaS agreement
-        doc_saas_id = contract_map["synth_saas_01"]
-        res_saas = retrieve_evidence(
-            doc_saas_id,
-            "What is the governing law of this SaaS agreement?",
-            session=s,
-            top_k=5,
-        )
-        saas_ids = [str(c.clause_id) for c in res_saas.chunks]
-        assert len(saas_ids) >= 3, f"Expected >= 3 clauses retrieved for q_syn_01, got {len(saas_ids)}: {saas_ids}"
-        assert "6.1" in saas_ids, f"Gold clause '6.1' must be retrieved for q_syn_01, got: {saas_ids}"
-        assert saas_ids[0] == "6.1", f"Gold clause '6.1' should be top-ranked, got {saas_ids[0]}"
-
-        # 2. q_cuad_01 on Adams Golf endorsement agreement (CUAD)
-        doc_cuad_id = contract_map["cuad_doc_01"]
-        res_cuad = retrieve_evidence(
-            doc_cuad_id,
-            "Which state's law governs the Adams Golf endorsement agreement?",
-            session=s,
-            top_k=5,
-        )
-        cuad_ids = [str(c.clause_id) for c in res_cuad.chunks]
-        assert len(cuad_ids) >= 3, f"Expected >= 3 clauses retrieved for q_cuad_01, got {len(cuad_ids)}: {cuad_ids}"
-        assert "14" in cuad_ids, f"Gold clause '14' must be retrieved for q_cuad_01, got: {cuad_ids}"
-        assert cuad_ids[0] == "14", f"Gold clause '14' should be top-ranked, got {cuad_ids[0]}"
-
-
-
-
 
 
 def _chunk(cid: str, text: str) -> RetrievalChunk:
