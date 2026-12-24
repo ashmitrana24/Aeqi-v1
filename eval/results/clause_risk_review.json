@@ -1,0 +1,205 @@
+{
+  "reviewer": "Claude (AI model). Not a lawyer. One reviewer, no second opinion.",
+  "date": "2026-12-24",
+  "rules_commit": "26a873e",
+  "question": "Read in context, does the flagged wording do what the rule title says?",
+  "dropped_rule": {
+    "name": "auto_renewal_no_exit",
+    "hits": 5,
+    "correct": 0,
+    "reason": "Every flagged contract stated a way to stop the renewal, or made it conditional."
+  },
+  "verdicts": {
+    "one_sided_indemnity:99dea8d7575f": {
+      "contract": "CENTRACKINTERNATIONALINC_10_29_1999-EX-10.3-WEB SITE HOSTING",
+      "correct": true
+    },
+    "one_sided_indemnity:5cc7a791b205": {
+      "contract": "HealthcareIntegratedTechnologiesInc_20190812_8-K_EX-10.1_117",
+      "correct": true
+    },
+    "one_sided_indemnity:f4e08224f33f": {
+      "contract": "ENERGOUSCORP_03_16_2017-EX-10.24-STRATEGIC ALLIANCE AGREEMEN",
+      "correct": true
+    },
+    "one_sided_indemnity:f43a5d384568": {
+      "contract": "RareElementResourcesLtd_20171019_SC 13D_EX-99.4_10897534_EX-",
+      "correct": true
+    },
+    "one_sided_indemnity:77ab0faa3035": {
+      "contract": "ABILITYINC_06_15_2020-EX-4.25-SERVICES AGREEMENT",
+      "correct": true
+    },
+    "one_sided_indemnity:3e157306bccf": {
+      "contract": "ELECTRAMECCANICA VEHICLES CORP. - Manufacturing Agreement",
+      "correct": true
+    },
+    "one_sided_indemnity:a8a77a98c02c": {
+      "contract": "OAKTREECAPITALGROUP,LLC_03_02_2020-EX-10.8-Services Agreemen",
+      "correct": true
+    },
+    "one_sided_indemnity:ac330c6c3a9c": {
+      "contract": "BELLICUMPHARMACEUTICALS,INC_05_07_2019-EX-10.1-Supply Agreem",
+      "correct": false,
+      "reason": "The other party gives a matching indemnity (\"save, defend and hold harmless\")."
+    },
+    "one_sided_indemnity:56595f07907c": {
+      "contract": "ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NAN",
+      "correct": true
+    },
+    "one_sided_indemnity:a37346f8108e": {
+      "contract": "XLITECHNOLOGIES,INC_12_02_2015-EX-10.02-STRATEGIC ALLIANCE A",
+      "correct": true
+    },
+    "one_sided_indemnity:931f49c441fa": {
+      "contract": "WARNINGMANAGEMENTSERVICESINC_12_10_1999-EX-10-ENDORSEMENT AG",
+      "correct": true
+    },
+    "one_sided_indemnity:3d95ae934a1b": {
+      "contract": "FulucaiProductionsLtd_20131223_10-Q_EX-10.9_8368347_EX-10.9_",
+      "correct": true
+    },
+    "one_sided_indemnity:5622cb33f0b2": {
+      "contract": "GIGGLESN_HUGS,INC_06_23_2016-EX-10.2-STRATEGIC ALLIANCE AGRE",
+      "correct": true
+    },
+    "one_sided_indemnity:8183f9b1825b": {
+      "contract": "LifewayFoodsInc_20160316_10-K_EX-10.24_9489766_EX-10.24_Endo",
+      "correct": true
+    },
+    "one_sided_indemnity:1c861a61e6cf": {
+      "contract": "TELKOMSALTD_01_30_2003-EX-10-LICENCE AND MAINTENANCE AGREEME",
+      "correct": true
+    },
+    "one_sided_indemnity:0ff8b745f1e5": {
+      "contract": "EmeraldHealthBioceuticalsInc_20200218_1-A_EX1A-6 MAT CTRCT_1",
+      "correct": true
+    },
+    "one_sided_indemnity:f32c83d3c06a": {
+      "contract": "BEYONDCOMCORP_08_03_2000-EX-10.2-CO-HOSTING AGREEMENT",
+      "correct": true
+    },
+    "one_sided_indemnity:7dd35c8ca14e": {
+      "contract": "HALITRON,INC_03_01_2005-EX-10.15-SPONSORSHIP AND DEVELOPMENT",
+      "correct": true
+    },
+    "one_sided_indemnity:c4f5f17ab743": {
+      "contract": "CybergyHoldingsInc_20140520_10-Q_EX-10.27_8605784_EX-10.27_A",
+      "correct": true
+    },
+    "one_sided_indemnity:cd2be7e59974": {
+      "contract": "SimplicityEsportsGamingCompany_20181130_8-K_EX-10.1_11444071",
+      "correct": true
+    },
+    "one_sided_indemnity:18fe591be407": {
+      "contract": "HerImports_20161018_8-KA_EX-10.14_9765707_EX-10.14_Maintenan",
+      "correct": true
+    },
+    "one_sided_indemnity:bae3ea83bc0b": {
+      "contract": "ASIANDRAGONGROUPINC_08_11_2005-EX-10.5-Reseller Agreement",
+      "correct": true
+    },
+    "one_sided_indemnity:552bef1e0272": {
+      "contract": "LOOKSMARTLTD_07_20_2012-EX-99.(D)(I)-SPONSORSHIP AGREEMENT",
+      "correct": false,
+      "reason": "\"each Sponsor\" indemnifies every other Sponsor, so the duty is mutual."
+    },
+    "one_sided_indemnity:83708d8bd453": {
+      "contract": "MTITECHNOLOGYCORP_11_16_2004-EX-10.102-Reseller Agreement Pr",
+      "correct": true
+    },
+    "one_sided_indemnity:c1486d2710f5": {
+      "contract": "EcoScienceSolutionsInc_20180406_8-K_EX-10.1_11135398_EX-10.1",
+      "correct": true
+    },
+    "one_sided_termination:ab623d65a4f8": {
+      "contract": "CerenceInc_20191002_8-K_EX-10.4_11827494_EX-10.4_Intellectua",
+      "correct": true
+    },
+    "one_sided_termination:175f98c64a5f": {
+      "contract": "INTRICONCORP_03_10_2009-EX-10.22-Strategic Alliance Agreemen",
+      "correct": true
+    },
+    "one_sided_termination:4f8d5f5cdce5": {
+      "contract": "DRAGONSYSTEMSINC_01_08_1999-EX-10.17-OUTSOURCING AGREEMENT",
+      "correct": true
+    },
+    "one_sided_termination:e1ef7844f7d8": {
+      "contract": "SEPARATEACCOUNTIIOFAGL_05_02_2011-EX-99.(J)(4)-UNCONDITIONAL",
+      "correct": true
+    },
+    "one_sided_termination:705f3be83464": {
+      "contract": "SUMMAFOURINC_06_19_1998-EX-10.3-SOFTWARE LICENSE AND MAINTEN",
+      "correct": true
+    },
+    "one_sided_termination:a7d69f00423a": {
+      "contract": "QuantumGroupIncFl_20090120_8-K_EX-99.2_3672910_EX-99.2_Hosti",
+      "correct": true
+    },
+    "one_sided_termination:a0e14c300569": {
+      "contract": "Array BioPharma Inc. - LICENSE, DEVELOPMENT AND COMMERCIALIZ",
+      "correct": true
+    },
+    "one_sided_termination:e3d1778756b1": {
+      "contract": "VirtuosoSurgicalInc_20191227_1-A_EX1A-6 MAT CTRCT_11933379_E",
+      "correct": true
+    },
+    "one_sided_termination:56b5d0a5a2cb": {
+      "contract": "TICKETSCOMINC_06_22_1999-EX-10.22-SPONSORSHIP AGREEMENT",
+      "correct": true
+    },
+    "one_sided_termination:7380e4f05fde": {
+      "contract": "PAXMEDICA,INC_07_02_2020-EX-10.12-Master Service Agreement",
+      "correct": true
+    },
+    "one_sided_termination:03a1e0f461f5": {
+      "contract": "BERKELEYLIGHTS,INC_06_26_2020-EX-10.12-COLLABORATION AGREEME",
+      "correct": false,
+      "reason": "The right is to end a separate software license, not this agreement."
+    },
+    "unilateral_amendment:be4b3bf35bf4": {
+      "contract": "Principal Life Insurance Company - Broker Dealer Marketing a",
+      "correct": true
+    },
+    "unilateral_amendment:298ded523eb4": {
+      "contract": "VerizonAbsLlc_20200123_8-K_EX-10.4_11952335_EX-10.4_Service",
+      "correct": true
+    },
+    "unilateral_amendment:a91e388682f5": {
+      "contract": "WORLDWIDESTRATEGIESINC_11_02_2005-EX-10-RESELLER AGREEMENT",
+      "correct": true
+    },
+    "unilateral_amendment:7714bf6314a4": {
+      "contract": "MRSFIELDSORIGINALCOOKIESINC_01_29_1998-EX-10-FRANCHISE AGREE",
+      "correct": true
+    },
+    "unilateral_amendment:7d562ab77802": {
+      "contract": "EdietsComInc_20001030_10QSB_EX-10.4_2606646_EX-10.4_Co-Brand",
+      "correct": false,
+      "reason": "Only general content policies can change, not contract terms or prices."
+    },
+    "unilateral_amendment:45529f10eeed": {
+      "contract": "AIRTECHINTERNATIONALGROUPINC_05_08_2000-EX-10.4-FRANCHISE AG",
+      "correct": true
+    },
+    "unilateral_amendment:c4f5f17ab743": {
+      "contract": "CybergyHoldingsInc_20140520_10-Q_EX-10.27_8605784_EX-10.27_A",
+      "correct": true
+    },
+    "unilateral_amendment:83708d8bd453": {
+      "contract": "MTITECHNOLOGYCORP_11_16_2004-EX-10.102-Reseller Agreement Pr",
+      "correct": false,
+      "reason": "Only the product list can change, not contract terms or prices."
+    },
+    "unilateral_amendment:0038374672b5": {
+      "contract": "DRKOOPCOMINC_04_21_1999-EX-10.28-SPONSORSHIP AGREEMENT",
+      "correct": false,
+      "reason": "Only internal policies can change; the agreement needs both signatures."
+    },
+    "unilateral_amendment:c5536304a8b0": {
+      "contract": "KINGPHARMACEUTICALSINC_08_09_2006-EX-10.1-PROMOTION AGREEMEN",
+      "correct": false,
+      "reason": "The wording is about an agreement with a third party."
+    }
+  }
+}

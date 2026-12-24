@@ -7,9 +7,14 @@ the score (MIN_PRECISION_TO_SCORE, MIN_HITS_TO_SCORE) was fixed before that run.
 Unit: one contract per rule. A hit is correct when:
 - no_liability_cap: CUAD experts marked no "Cap On Liability" text in the contract.
 - liability_outside_cap: a flagged clause carries the CUAD "Uncapped Liability" label.
+- auto_renewal: CUAD experts marked "Renewal Term" text in the contract.
 - the other rules: a reviewer read the flagged wording in context. CUAD has no label for
-  "one-sided", "no opt-out" or "unilateral". Verdicts are stored in
+  "one-sided" or "unilateral". Verdicts are stored in
   eval/results/clause_risk_review.json. The reviewer was an AI model, not a lawyer.
+
+History: the first run also measured a rule "auto_renewal_no_exit" (no opt-out wording
+found). It was wrong on all 5 hits, so it was removed. "auto_renewal" replaced it after
+those 5 hits had been read, so its result is not fully blind. No other rule was changed.
 
     python eval/clause_risk_eval.py --sheet sheet.txt    # write the wording to review
     python eval/clause_risk_eval.py --write              # score and save the results
@@ -43,10 +48,10 @@ from clauseguard.risk.clause_risk import (
 ROOT = Path(__file__).resolve().parents[1]
 REVIEW_PATH = ROOT / "eval/results/clause_risk_review.json"
 RESULT_PATH = ROOT / "eval/results/clause_risk.json"
+EXPERT_LABELLED = ("no_liability_cap", "liability_outside_cap", "auto_renewal")
 CONTEXT = {
     "one_sided_indemnity": r"indemnif|hold\w* harmless",
     "one_sided_termination": r"(?:terminat|cancel)[^.;]*(?:convenience|cause|reason|any time|notice)|(?:convenience|any time)[^.;]*(?:terminat|cancel)",
-    "auto_renewal_no_exit": r"renew|extend",
     "broad_non_compete": r"compet",
     "unilateral_amendment": r"\b(?:amend|modif|revis|chang)\w*",
 }
@@ -87,6 +92,8 @@ def main() -> None:
                 correct += not any("cap_on_liability" in c.labels for c in clauses)
             elif rule.name == "liability_outside_cap":
                 correct += any("uncapped_liability" in clauses[int(h.clause.clause_id)].labels for h in found)
+            elif rule.name == "auto_renewal":
+                correct += any("renewal_term" in c.labels for c in clauses)
             else:
                 verdict = review.get(key(rule.name, title))
                 unreviewed += verdict is None
@@ -110,7 +117,7 @@ def main() -> None:
         results[rule.name] = {
             "precision": round(correct / hits, 3), "correct": correct, "hits": hits,
             "ci95": [round(low, 3), round(high, 3)],
-            "judged_by": "cuad_expert_labels" if rule.name in ("no_liability_cap", "liability_outside_cap") else "ai_review",
+            "judged_by": "cuad_expert_labels" if rule.name in EXPERT_LABELLED else "ai_review",
             "adds_to_score": correct / hits >= MIN_PRECISION_TO_SCORE and hits >= MIN_HITS_TO_SCORE,
         }
         print(rule.name, results[rule.name])

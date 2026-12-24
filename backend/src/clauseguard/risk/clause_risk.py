@@ -100,7 +100,8 @@ class ClauseRiskSummary(BaseModel):
 class _Hit:
     clause: ClauseText | None
     evidence: str
-    party: str | None = None
+    party: str | None = None  # normalised, for comparing sides
+    party_as_written: str | None = None
 
 
 # -----------------------------------------------------------------------------
@@ -130,9 +131,13 @@ def _sentences(text: str) -> list[str]:
     return [s for s in _SENTENCE_END.split(_flat(text)) if s]
 
 
-def _shorten(text: str) -> str:
-    text = _flat(text)
-    return text if len(text) <= MAX_EVIDENCE_CHARS else text[: MAX_EVIDENCE_CHARS - 1].rstrip() + "…"
+def _shorten(text: str, around: int = 0) -> str:
+    """Cut a long sentence to a readable quote that still contains the matched wording."""
+    if len(text) <= MAX_EVIDENCE_CHARS:
+        return text
+    start = max(0, min(around - 60, len(text) - MAX_EVIDENCE_CHARS))
+    end = start + MAX_EVIDENCE_CHARS - 2
+    return ("…" if start else "") + text[start:end].strip() + ("…" if end < len(text) else "")
 
 
 def _normalise_party(raw: str) -> str | None:
@@ -151,6 +156,16 @@ def _normalise_party(raw: str) -> str | None:
     if _ROLE_WORDS & set(words):
         return "*mutual*"  # "the Indemnifying Party" can be either side
     return name
+
+
+def _as_written(raw: str, party: str) -> str | None:
+    """The party name as the contract spells it, without a heading word picked up before it."""
+    if party == "*mutual*":
+        return None
+    words = _flat(raw).split()[-len(party.split()):]
+    if len(words) > 1 and words[-1] in words[:-1]:  # "EMV Liability EMV shall ..."
+        words = words[-1:]
+    return re.sub(r"['’]s?$", "", " ".join(words))
 
 
 def _only_party(hits: Iterable[_Hit]) -> list[_Hit]:
@@ -196,7 +211,7 @@ def _termination_hits(clauses: list[ClauseText]) -> list[_Hit]:
                     if pattern is _TERMINATE_PASSIVE and re.match(r"\s*,?\s*(?:or|and)\s+(?:by\s+)?(?:the\s+)?[A-Z]", m.group("tail")):
                         party = "*mutual*"
                     if party:
-                        hits.append(_Hit(clause, _shorten(sentence), party))
+                        hits.append(_Hit(clause, _shorten(sentence, m.start()), party, _as_written(m.group("actor"), party)))
     return hits
 
 
@@ -229,7 +244,7 @@ def _one_sided_indemnity(clauses: list[ClauseText]) -> list[_Hit]:
                 if re.search(r"\b(?:and|or)\s*$", sentence[:m.start()]):
                     party = "*mutual*"  # "Company and Supplier agree to indemnify each other"
                 if party:
-                    hits.append(_Hit(clause, _shorten(sentence), party))
+                    hits.append(_Hit(clause, _shorten(sentence, m.start()), party, _as_written(m.group("actor"), party)))
                     matched = True
             unattributed += not matched
     # If some promise to indemnify could not be tied to a party, the duty may be mutual.
@@ -237,30 +252,25 @@ def _one_sided_indemnity(clauses: list[ClauseText]) -> list[_Hit]:
 
 
 # -----------------------------------------------------------------------------
-# Automatic renewal with no way out stated
+# Automatic renewal
 # -----------------------------------------------------------------------------
+# An earlier rule claimed "no opt-out found". It was wrong on all 5 of its measured hits,
+# so this one states only the fact and asks the reader to find the deadline.
 _AUTO_RENEW = re.compile(
     r"\b(?:agreement|contract|term|lease|license)\b[^.;]{0,120}?\b(?:automatically\s+(?:be\s+)?(?:renew|extend)(?:s|ed)?|"
     r"(?:renew|extend)(?:s|ed)?\s+automatically)\b", re.IGNORECASE)
 _NOT_RENEW = re.compile(r"\bnot\s+(?:be\s+)?automatically|\bno\s+automatic", re.IGNORECASE)
 _OTHER_EXTENSION = re.compile(r"\b(?:force\s+majeure|delay|cure\s+period|tolled)\b", re.IGNORECASE)
-_NOTICE = re.compile(r"\b(?:notice|notif\w+|advise\w*|opt\s+out|elects?\s+not|decid\w+\s+not|objection|objects)\b", re.IGNORECASE)
-_NON_RENEWAL = re.compile(r"\b(?:non-?renew\w*|not\s+to\s+(?:renew|extend)|(?:intention|intent|desire|election)\s+(?:not\s+to|to\s+terminate))\b", re.IGNORECASE)
 
 
-def _auto_renewal_without_exit(clauses: list[ClauseText]) -> list[_Hit]:
-    renewals: list[_Hit] = []
+def _auto_renewal(clauses: list[ClauseText]) -> list[_Hit]:
+    hits: list[_Hit] = []
     for clause in clauses:
-        if not _AUTO_RENEW.search(_flat(clause.text)) or _NOT_RENEW.search(clause.text):
-            continue
-        if _NOTICE.search(clause.text):
-            return []
         for sentence in _sentences(clause.text):
-            if _AUTO_RENEW.search(sentence) and not _OTHER_EXTENSION.search(sentence):
-                renewals.append(_Hit(clause, _shorten(sentence)))
-    if not renewals or any(_NON_RENEWAL.search(c.text) for c in clauses) or _termination_hits(clauses):
-        return []
-    return renewals
+            m = _AUTO_RENEW.search(sentence)
+            if m and not _NOT_RENEW.search(sentence) and not _OTHER_EXTENSION.search(sentence):
+                hits.append(_Hit(clause, _shorten(sentence, m.start())))
+    return hits
 
 
 # -----------------------------------------------------------------------------
@@ -317,7 +327,7 @@ def _unilateral_amendment(clauses: list[ClauseText]) -> list[_Hit]:
                     continue
                 party = _normalise_party(m.group("actor"))
                 if party and party != "*mutual*":
-                    hits.append(_Hit(clause, _shorten(sentence), party))
+                    hits.append(_Hit(clause, _shorten(sentence, m.start()), party, _as_written(m.group("actor"), party)))
                     break
     return hits
 
@@ -401,10 +411,10 @@ RULES: tuple[ClauseRiskRule, ...] = (
         "Check whether the other party has a similar right, and what notice or payment applies.",
         _one_sided_termination, needs_whole_document=True),
     ClauseRiskRule(
-        "auto_renewal_no_exit", "Renews automatically with no opt-out wording found", "medium",
-        "The contract may keep renewing, with no stated way to stop it.",
-        "Look for a notice period or other way to prevent the next renewal.",
-        _auto_renewal_without_exit, needs_whole_document=True),
+        "auto_renewal", "Renews automatically", "medium",
+        "The contract continues for another term unless someone acts in time.",
+        "Find the deadline and method for stopping the next renewal, and put the date in a calendar.",
+        _auto_renewal),
     ClauseRiskRule(
         "broad_non_compete", "Broad non-compete", "high",
         "A restriction that is worldwide or lasts more than two years after the contract ends can block normal business.",
@@ -428,10 +438,6 @@ def load_reliability() -> dict[str, dict]:
 
 def _can_score(measured: dict | None) -> bool:
     return bool(measured) and measured["precision"] >= MIN_PRECISION_TO_SCORE and measured["hits"] >= MIN_HITS_TO_SCORE
-
-
-def _display_party(party: str | None) -> str | None:
-    return party.title() if party else None
 
 
 def _headline(items: list[ClauseRiskItem]) -> str:
@@ -487,7 +493,7 @@ def assess_clause_risk(
             status="flagged" if flagged else "possible",
             why_it_matters=rule.why_it_matters,
             what_to_check=rule.what_to_check,
-            party=_display_party(hits[0].party),
+            party=hits[0].party_as_written,
             sources=[
                 ClauseRiskSource(clause_id=h.clause.clause_id, page=h.clause.page, evidence=h.evidence)
                 for h in hits[:MAX_SOURCES_PER_ITEM] if h.clause is not None

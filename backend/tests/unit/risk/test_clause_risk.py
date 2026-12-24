@@ -19,7 +19,7 @@ def names(*texts: str, **kwargs) -> set[str]:
     ("one_sided_termination", "Customer may terminate this Agreement for convenience upon thirty (30) days written notice."),
     ("one_sided_termination", "This Agreement may be terminated by Acme at any time upon written notice to Supplier."),
     ("one_sided_indemnity", "Supplier shall defend, indemnify and hold harmless Customer from all claims."),
-    ("auto_renewal_no_exit", "This Agreement shall automatically renew for successive one-year periods."),
+    ("auto_renewal", "This Agreement shall automatically renew for successive one-year periods."),
     ("broad_non_compete", "Consultant shall not compete with the Company anywhere in the world."),
     ("broad_non_compete", "For a period of three (3) years after termination of this Agreement, Agent shall not engage in any competing business."),
     ("unilateral_amendment", "Provider may modify the terms of this Agreement at any time in its sole discretion."),
@@ -38,8 +38,8 @@ def test_flags_risky_wording(rule: str, text: str) -> None:
     ("one_sided_indemnity", ["Each party shall indemnify the other party from third party claims."]),
     ("one_sided_indemnity", ["Supplier shall indemnify Customer from claims.", "Customer shall indemnify Supplier from claims."]),
     ("one_sided_indemnity", ["The Indemnifying Party shall indemnify the other from claims."]),
-    ("auto_renewal_no_exit", ["This Agreement shall automatically renew for one year unless either party gives 60 days notice."]),
-    ("auto_renewal_no_exit", ["The term shall not be automatically extended."]),
+    ("auto_renewal", ["This Agreement may be renewed for one year by written agreement."]),
+    ("auto_renewal", ["The term shall not be automatically extended."]),
     ("broad_non_compete", ["Consultant shall not compete with the Company in Ohio for six months after termination."]),
     ("unilateral_amendment", ["This Agreement may be amended only by a written agreement signed by both parties."]),
     ("unilateral_amendment", ["Provider may not modify the terms of this Agreement at any time."]),
@@ -100,3 +100,11 @@ def test_long_clause_finishes_quickly() -> None:
     start = time.perf_counter()
     assess_clause_risk([ClauseText("1", text)])
     assert time.perf_counter() - start < 5
+
+
+def test_party_name_is_shown_as_written_and_quote_contains_the_match() -> None:
+    text = "EMV Liability EMV shall " + "protect " * 5 + "and indemnify Manufacturer " + "from any claim " * 60
+    item = next(i for i in assess_clause_risk([ClauseText("1", text)], reliability=GOOD).items if i.rule == "one_sided_indemnity")
+    assert item.party == "EMV"
+    assert "indemnify" in item.sources[0].evidence
+    assert len(item.sources[0].evidence) <= 400
