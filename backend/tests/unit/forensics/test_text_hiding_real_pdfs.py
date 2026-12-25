@@ -124,7 +124,13 @@ def test_covering_either_part_of_a_merged_span_is_still_found(y: int, top: int):
 def test_covering_one_amount_inside_a_line_is_found():
     line = "q 0 g BT /F9 9 Tf 72 500 Td (Fee: USD 90,000 per year) Tj ET Q\n"
     (finding,) = _covered(line + _white(113, 497, 30, 11))
-    assert "90,000" in finding.details["text"]
+    assert finding.details["text"] == "90,000", "only the covered words are quoted, not the whole line"
+
+
+def test_covering_only_a_full_stop_is_not_hidden_text():
+    line = "q 0 g BT /F9 9 Tf 72 500 Td (Payable in 30 days.) Tj ET Q\n"
+    width = pymupdf.get_text_length("Payable in 30 days", fontname="helv", fontsize=9)
+    assert _covered(line + _white(72 + width, 497, 10, 11)) == []
 
 
 def test_text_covered_by_two_strips_is_found():
