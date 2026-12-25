@@ -122,8 +122,11 @@ export function PdfViewer({
       {/* PDF Pages Container with Continuous Scroll */}
       <div
         ref={containerRef}
-        className="flex-1 overflow-y-auto p-4 flex flex-col items-center gap-6"
+        className="flex-1 overflow-y-auto p-4 flex flex-col items-center gap-6 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]"
         id="pdf-scroll-container"
+        tabIndex={0}
+        role="region"
+        aria-label="Contract pages"
       >
         {pdfLoadError && (
           <div
