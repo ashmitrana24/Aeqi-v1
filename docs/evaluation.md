@@ -127,6 +127,15 @@ The check missed "commences on" as a start date, and took periods of other dutie
 ### [Module 5: Clause Classification & Key-Term Extraction (`backend/src/clauseguard/clauses/`)](../backend/README.md)
 Multi-label clause classifier and deterministic key-term extraction engine that reads clauses produced by the Module 2 parser, labels each clause across 45 legal categories, extracts structured attributes, and stores results in PostgreSQL for downstream risk analysis (Module 6).
 
+**Payment time (commit `7e57901`).** The key term used to read only "Net 30" and "payment is due within 30 days". It now also reads a duty to pay that is tied to an invoice. CUAD has no labels for payment time, so each new value was checked by reading the quoted sentence.
+
+| CUAD contracts | Value found before | Value found after |
+| :--- | :--- | :--- |
+| 408 development (rule written on these) | 12 | 58 |
+| 102 unseen (run once) | 8 | 17 |
+
+All 9 new values on the unseen contracts are real invoice payment times, but 3 of them cover only one kind of payment (a purchase order share, playoff fees, milestones). How many payment times are still missed was not measured. Business days are not reported.
+
 #### Segmenter Regression Fix & Quality on Real CUAD Contracts
 Prior to commit `12f8107`, recitals handling was unconstrained; an unanchored match on `NOW, THEREFORE` or `IT IS HEREBY AGREED` wiped all previously parsed draft clauses into preamble clause `0`.
 - **Pre-12f8107 (`6ed39ea`)**: 49 / 510 contracts (9.61%) had preamble $> 30\%$ of text.
