@@ -269,7 +269,7 @@ export interface paths {
         put?: never;
         /**
          * Upload Document
-         * @description Upload a PDF. Verified users only.
+         * @description Upload a PDF or a Word (.docx) file. Verified users only.
          *
          *     Returns 202 (new) or 200 (duplicate for current user).
          */

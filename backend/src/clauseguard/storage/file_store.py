@@ -1,4 +1,4 @@
-"""Local-disk file store for uploaded PDFs.
+"""Local-disk file store for uploaded files. Every file is saved as .pdf, also a Word original.
 
 Design:
 - Storage key is derived ONLY from the sha256 hash (no filename component)
@@ -13,9 +13,14 @@ from __future__ import annotations
 import logging
 import os
 import tempfile
+from collections.abc import Iterable
 from pathlib import Path
 
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
 from clauseguard.config import get_settings
+from clauseguard.db.models import Document
 
 logger = logging.getLogger(__name__)
 
@@ -115,3 +120,18 @@ class FileStore:
     @property
     def root(self) -> Path:
         return self._root
+
+
+def stored_files(docs: Iterable[Document]) -> set[str]:
+    """Keys of every file kept for these documents: the PDF and, for Word uploads, the original."""
+    return {key for d in docs for key in (d.storage_key, d.source_key) if key}
+
+
+def delete_unused_files(db: Session, store: FileStore, keys: Iterable[str]) -> None:
+    """Delete files that no remaining document points at. Call after the documents are gone."""
+    for key in keys:
+        refs = db.scalar(
+            select(func.count(Document.id)).where(or_(Document.storage_key == key, Document.source_key == key))
+        )
+        if refs == 0:
+            store.delete(key)

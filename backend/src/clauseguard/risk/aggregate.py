@@ -29,6 +29,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from clauseguard.config import Settings, get_settings
+from clauseguard.forensics.models import WORD_SOURCE_DETECTOR
 from clauseguard.risk.catalog import get_finding_type_info
 
 RiskBand = Literal["low", "medium", "high"]
@@ -323,6 +324,19 @@ def summarize(
         detectors_list = det_status_dict.get("detectors", [])
         for det in detectors_list:
             d_name = det.get("detector", "unknown")
+            if d_name == WORD_SOURCE_DETECTOR:
+                has_warning = True
+                coverage_notes.append(
+                    CoverageNote(
+                        level="warning",
+                        code="word_source",
+                        message=(
+                            "This was uploaded as a Word file. A Word file keeps no reliable record of who changed "
+                            "it or when, so edit history and digital signatures could not be checked. Tracked "
+                            "changes, comments and hidden text were checked."
+                        ),
+                    )
+                )
             d_st = det.get("status")
             if d_st == "skipped":
                 has_warning = True

@@ -20,6 +20,7 @@ from clauseguard.forensics.incremental import detect_incremental
 from clauseguard.forensics.metadata import detect_metadata
 from clauseguard.forensics.models import (
     FORENSICS_VERSION,
+    WORD_SOURCE_DETECTOR,
     DetectorStatus,
     ForensicsReport,
     ForensicsSettings,
@@ -34,8 +35,13 @@ logger = logging.getLogger(__name__)
 def analyze(
     pdf_bytes: bytes,
     settings: ForensicsSettings | None = None,
+    word_findings: list[Finding] | None = None,
 ) -> ForensicsReport:
     """Run all forensics detectors on ``pdf_bytes`` and return a ForensicsReport.
+
+    Pass ``word_findings`` (an empty list counts) when the PDF was converted from an uploaded
+    Word file. Edit history, metadata and signatures of that PDF say nothing about the
+    original, so only the checks that still mean something are run.
 
     Each detector runs in isolation: if one raises an exception, it records
     a 'detector_error' entry and continues with the others.
@@ -55,6 +61,10 @@ def analyze(
 
     # Ordered list of (name, callable)
     detectors: list[tuple[str, Any]] = [
+        # The PDF is our own conversion: only what the reader sees can tell us something.
+        (WORD_SOURCE_DETECTOR, lambda _pdf, _settings: word_findings),
+        ("text_hiding", detect_text_hiding),
+    ] if word_findings is not None else [
         ("incremental", detect_incremental),
         ("text_hiding", detect_text_hiding),
         ("metadata", detect_metadata),

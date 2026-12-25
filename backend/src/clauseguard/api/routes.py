@@ -48,6 +48,7 @@ from clauseguard.db.models import (
     User,
 )
 from clauseguard.db.session import check_connection as pg_check
+from clauseguard.parsing.word import WordFileError, check_word_file, looks_like_word
 from clauseguard.queue import streams as qs
 from clauseguard.report.build import build_report, load_report_data
 from clauseguard.risk.aggregate import RiskSummary, summarize
@@ -81,13 +82,14 @@ from clauseguard.schemas.api import (
     PaginatedPages,
     UploadResponse,
 )
-from clauseguard.storage.file_store import FileStore
+from clauseguard.storage.file_store import FileStore, delete_unused_files, stored_files
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
 _NOT_A_PDF = "Only PDF files can be uploaded. This file is not a PDF."
+_NOT_SUPPORTED = "Only PDF and Word (.docx) files can be uploaded."
 
 
 def _human_size(n: int) -> str:
@@ -140,7 +142,7 @@ async def upload_document(
     cfg: Settings = Depends(get_cfg),
     current_user: User = Depends(get_verified_user),
 ) -> JSONResponse:
-    """Upload a PDF. Verified users only.
+    """Upload a PDF or a Word (.docx) file. Verified users only.
 
     Returns 202 (new) or 200 (duplicate for current user).
     """
@@ -149,7 +151,8 @@ async def upload_document(
     buf = io.BytesIO()
     total = 0
     first_chunk = True
-    pdf_header_ok = False
+    header_ok = False
+    is_word = False
 
     while True:
         chunk = await file.read(65536)
@@ -161,37 +164,29 @@ async def upload_document(
         if first_chunk:
             # Check PDF magic bytes in first 1024 bytes
             peek = chunk[:1024]
-            if b"%PDF-" not in peek:
-                return _err("not_a_pdf", _NOT_A_PDF, 400)
-            pdf_header_ok = True
+            is_word = bool(cfg.converter_url) and looks_like_word(peek)
+            if not is_word and b"%PDF-" not in peek:
+                return _err("not_a_pdf", _NOT_SUPPORTED if cfg.converter_url else _NOT_A_PDF, 400)
+            header_ok = True
             first_chunk = False
         buf.write(chunk)
 
     if total == 0:
         return _err("empty_file", "This file is empty.", 400)
-    if not pdf_header_ok:
+    if not header_ok:
         return _err("not_a_pdf", _NOT_A_PDF, 400)
 
-    pdf_bytes = buf.getvalue()
+    data = buf.getvalue()
 
     # PDF parsing, hashing, file write, DB and Redis are all blocking: run them off the event loop.
     return await run_in_threadpool(
-        _validate_store_enqueue, pdf_bytes, total, file.filename, db, store, cfg, current_user
+        _validate_store_enqueue, data, is_word, total, file.filename, db, store, cfg, current_user
     )
 
 
 
-def _validate_store_enqueue(
-    pdf_bytes: bytes,
-    total: int,
-    filename: str | None,
-    db: Session,
-    store: FileStore,
-    cfg: Settings,
-    current_user: User,
-) -> JSONResponse:
-    """Validate the PDF, deduplicate, store it and enqueue the job (blocking work)."""
-    # --- PyMuPDF validation ---
+def _check_pdf(pdf_bytes: bytes, cfg: Settings) -> JSONResponse | None:
+    """Error response if the PDF cannot be accepted, else None."""
     try:
         doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
     except Exception as exc:  # noqa: BLE001 - PyMuPDF raises many types on bad input; all mean 422
@@ -221,9 +216,30 @@ def _validate_store_enqueue(
     finally:
         if not doc.is_closed:
             doc.close()
+    return None
+
+
+def _validate_store_enqueue(
+    data: bytes,
+    is_word: bool,
+    total: int,
+    filename: str | None,
+    db: Session,
+    store: FileStore,
+    cfg: Settings,
+    current_user: User,
+) -> JSONResponse:
+    """Validate the file, deduplicate, store it and enqueue the job (blocking work)."""
+    if is_word:
+        try:
+            check_word_file(data)
+        except WordFileError as exc:
+            return _err(exc.code, str(exc), 422)
+    elif (error := _check_pdf(data, cfg)) is not None:
+        return error
 
     # --- SHA-256 deduplication (per-user scoped) ---
-    sha256 = hashlib.sha256(pdf_bytes).hexdigest()
+    sha256 = hashlib.sha256(data).hexdigest()
 
     existing_doc = db.execute(
         select(Document).where(
@@ -247,7 +263,7 @@ def _validate_store_enqueue(
         )
 
     # --- Store file in shared content-addressed store ---
-    storage_key = store.save(pdf_bytes, sha256)
+    storage_key = store.save(data, sha256)
 
     new_doc = Document(
         id=uuid.uuid4(),
@@ -256,6 +272,7 @@ def _validate_store_enqueue(
         original_filename=filename or "upload.pdf",
         size_bytes=total,
         storage_key=storage_key,
+        source_key=storage_key if is_word else None,
         page_count=None,
         needs_ocr=False,
         created_at=datetime.now(UTC),
@@ -560,19 +577,14 @@ def bulk_delete_documents(
         select(Document).where(Document.user_id == current_user.id)
     ).scalars().all()
 
-    storage_keys = [d.storage_key for d in user_docs]
+    storage_keys = stored_files(user_docs)
 
     # Delete all documents owned by user
     db.execute(delete(Document).where(Document.user_id == current_user.id))
     db.flush()
 
     # Clean up orphaned physical files
-    for key in storage_keys:
-        refs = db.execute(
-            select(func.count(Document.id)).where(Document.storage_key == key)
-        ).scalar_one()
-        if refs == 0:
-            store.delete(key)
+    delete_unused_files(db, store, storage_keys)
 
     db.commit()
     return Response(status_code=204)
@@ -766,17 +778,20 @@ def get_document_file(
 
     if doc is None:
         raise HTTPException(status_code=404, detail="Document not found")
+    if doc.source_key == doc.storage_key:
+        raise HTTPException(status_code=409, detail="This Word file has not been converted yet.")
 
     try:
         pdf_bytes = store.read(doc.storage_key)
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail="Stored PDF file not found") from None
 
+    filename = doc.original_filename + (".pdf" if doc.source_key else "")
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
         headers={
-            "Content-Disposition": f'inline; filename="{doc.original_filename}"',
+            "Content-Disposition": f'inline; filename="{filename}"',
             "Cache-Control": "private, max-age=3600",
         },
     )
@@ -804,16 +819,12 @@ def delete_document(
     if doc is None:
         raise HTTPException(status_code=404, detail="Document not found")
 
-    storage_key = doc.storage_key
+    storage_keys = stored_files([doc])
     db.delete(doc)
     db.flush()
 
     # Shared store reference counting
-    other_refs = db.execute(
-        select(func.count(Document.id)).where(Document.storage_key == storage_key)
-    ).scalar_one()
-    if other_refs == 0:
-        store.delete(storage_key)
+    delete_unused_files(db, store, storage_keys)
 
     db.commit()
     return Response(status_code=204)

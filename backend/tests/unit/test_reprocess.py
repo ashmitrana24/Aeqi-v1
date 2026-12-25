@@ -53,6 +53,7 @@ def test_reprocess_document_replace_clauses_stage() -> None:
     session = MagicMock()
     doc_mock = MagicMock()
     doc_mock.storage_key = "key123"
+    doc_mock.source_key = None
     session.get.return_value = doc_mock
 
     store = MagicMock()

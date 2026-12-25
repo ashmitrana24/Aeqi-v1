@@ -433,7 +433,7 @@
     "/v1/documents": {
       "post": {
         "summary": "Upload Document",
-        "description": "Upload a PDF. Verified users only.\n\nReturns 202 (new) or 200 (duplicate for current user).",
+        "description": "Upload a PDF or a Word (.docx) file. Verified users only.\n\nReturns 202 (new) or 200 (duplicate for current user).",
         "operationId": "upload_document_v1_documents_post",
         "requestBody": {
           "required": true,
