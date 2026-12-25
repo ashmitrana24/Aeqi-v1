@@ -267,6 +267,16 @@ def test_non_compete_duration_negative(text: str):
         ("Payable within sixty days of delivery.", 60),
         ("Payment is due within 45 days.", 45),
         ("Payment shall be due within 90 days from the invoice date.", 90),
+        ("The Client shall pay within 60 days of each invoice.", 60),
+        ("Buyer shall pay all undisputed invoices within thirty (30) days of receipt.", 30),
+        ("Invoices will be paid by the Customer within 45 calendar days of the invoice date.", 45),
+        ("Fees are due and payable no later than fifteen days after receipt of the invoice.", 15),
+        ("Client agrees to pay such invoice within thirty days (30) of receipt.", 30),
+        (
+            "Setup fees shall be paid within 10 days of the invoice. Rent shall be paid within 30 days "
+            "of the invoice. Services shall be paid within 30 days of the invoice.",
+            30,
+        ),
     ],
 )
 def test_payment_terms_days_positive(text: str, expected: int):
@@ -280,6 +290,13 @@ def test_payment_terms_days_positive(text: str, expected: int):
         "All payments are non-refundable.",
         "Customer shall pay applicable taxes.",
         "Interest accrues at 1.5% per month on past due amounts.",
+        "If Client fails to pay any invoice within 10 days of notice, Supplier may terminate.",
+        "If Client does not make payment due within 60 days of the invoice, Supplier may stop work.",
+        "Supplier shall send an invoice within 15 days after the end of each month.",
+        "Client shall pay the deposit within 5 days of signing this Agreement.",
+        "Client shall pay each invoice within 10 business days of receipt.",
+        "Client shall pay the invoice within thirty (45) days of receipt.",
+        "Payment shall be made within 7 days of receipt of funds, regardless of any invoice.",
     ],
 )
 def test_payment_terms_days_negative(text: str):
