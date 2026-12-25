@@ -41,6 +41,8 @@ Aeqi is the product name. The code, packages and services use the internal name 
   governing law, term, renewal, liability caps, payment and notice terms.
 - **Transparent risk summary.** A 0–100 score and low / medium / high band from fixed, documented weights.
   Every finding says what it means, what to check, and where it is on the page.
+- **PDF report.** One download with both scores, every finding and term explained in plain English, key terms,
+  a clause list, what was and was not checked, and the file's SHA-256 fingerprint. Carries the Aeqi watermark.
 - **Ask.** Grounded Q&A over one contract. Answers cite clause IDs and verbatim quotes, a verifier checks
   each citation against the source, and the model abstains when the contract does not say.
 - **Compare.** Aligns two versions of a contract through renumbering and moves, and reports only material
