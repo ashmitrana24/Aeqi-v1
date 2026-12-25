@@ -19,12 +19,12 @@ import {
 } from "lucide-react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { api, type DocumentListItem } from "@/lib/api";
+import { UPLOAD_ACCEPT, uploadFileProblem } from "@/lib/upload-file";
 import { cn, formatBytes, formatDate } from "@/lib/utils";
 import { RiskBadge } from "@/components/risk-badge";
 import { DeleteDialog } from "@/components/delete-dialog";
 import { EmptyState, Frame, Kicker, TactileButton } from "@/components/ui";
 
-const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB
 
 /** Job states that are still moving; the list polls while any document is in one. */
 const IN_PROGRESS = new Set(["queued", "running", "retry_wait"]);
@@ -160,13 +160,9 @@ export default function HomePage() {
     }
 
     // Client-side validation
-    if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
-      setUploadError("Only PDF documents are supported (.pdf).");
-      return;
-    }
-
-    if (file.size > MAX_FILE_SIZE) {
-      setUploadError(`File exceeds maximum size limit of 25 MB (${formatBytes(file.size)}).`);
+    const problem = uploadFileProblem(file);
+    if (problem) {
+      setUploadError(problem);
       return;
     }
 
@@ -297,7 +293,7 @@ export default function HomePage() {
           Review contracts for tampering, contradictions and key terms
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
-          Upload a PDF. Aeqi checks the file for tampering, the text for contradictions, and pulls out key
+          Upload a PDF or Word file. Aeqi checks the file for tampering, the text for contradictions, and pulls out key
           terms, each with the evidence on the page.
         </p>
       </div>
@@ -309,7 +305,7 @@ export default function HomePage() {
             role="button"
             tabIndex={uploadDisabled ? -1 : 0}
             aria-disabled={uploadDisabled}
-            aria-label={isUnverified ? "Upload a contract PDF (verify your email first)" : "Upload a contract PDF"}
+            aria-label={isUnverified ? "Upload a contract (verify your email first)" : "Upload a contract"}
             onClick={openFilePicker}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
@@ -339,14 +335,14 @@ export default function HomePage() {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,application/pdf"
+              accept={UPLOAD_ACCEPT}
               onChange={(e) => {
                 if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
                 e.target.value = "";
               }}
               disabled={uploadDisabled}
               className="hidden"
-              aria-label="Upload PDF Contract"
+              aria-label="Upload contract file"
             />
 
             <div
@@ -357,13 +353,13 @@ export default function HomePage() {
             </div>
 
             <p className="text-base font-medium text-[var(--text-primary)]" aria-live="polite">
-              {isUploading ? uploadProgress : "Drop a contract PDF here"}
+              {isUploading ? uploadProgress : "Drop a contract here"}
             </p>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
               {isUnverified ? "Verify your email to upload" : "or choose a file"}
             </p>
             <p className="mt-4 font-mono text-[10.5px] uppercase tracking-[1.4px] text-[var(--text-muted)]">
-              PDF · up to 25 MB
+              PDF or Word (.docx) · up to 25 MB
             </p>
           </div>
 
@@ -455,7 +451,7 @@ export default function HomePage() {
           <EmptyState
             icon={<FileText className="size-5" />}
             title="No contracts yet"
-            description="Upload a PDF above, or try one of the samples to see a full report."
+            description="Upload a contract above, or try one of the samples to see a full report."
           />
         ) : (
           <div className="overflow-hidden rounded-xs border border-[var(--border-subtle)] bg-[var(--bg-card)]">
