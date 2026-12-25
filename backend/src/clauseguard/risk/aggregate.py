@@ -29,6 +29,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from clauseguard.config import Settings, get_settings
+from clauseguard.forensics.models import WORD_SOURCE_DETECTOR
 from clauseguard.risk.catalog import get_finding_type_info
 
 RiskBand = Literal["low", "medium", "high"]
@@ -148,6 +149,26 @@ def _build_headline(
     return lead
 
 
+_SEV_RANK = {"critical": 3, "high": 2, "medium": 1, "low": 0}
+
+
+def is_scored(finding: Any) -> bool:
+    """Low and uncertain findings are listed as minor notes and never add points."""
+    return _get_severity_val(finding) in ("critical", "high", "medium") and not _is_uncertain(finding)
+
+
+def score_by_type(findings_by_type: dict[str, list[Any]], settings: Settings) -> dict[str, float]:
+    """Points per finding type, with diminishing returns inside each type."""
+    points: dict[str, float] = {}
+    for ftype, items in findings_by_type.items():
+        # The highest severity gets full weight
+        weights = sorted((_get_weight(_get_severity_val(i), settings) for i in items), reverse=True)
+        if weights:
+            total = weights[0] + sum(w * settings.risk_diminishing_rate for w in weights[1:])
+            points[ftype] = min(float(total), weights[0] * settings.risk_type_cap_factor)
+    return points
+
+
 def summarize(
     findings: list[Any],
     coverage_inputs: dict[str, Any] | None = None,
@@ -185,39 +206,13 @@ def summarize(
         info = get_finding_type_info(ftype, mod)
         counts_by_category[info.category] = counts_by_category.get(info.category, 0) + 1
 
-        uncertain = _is_uncertain(f)
-        if sev in ("critical", "high", "medium") and not uncertain:
+        if is_scored(f):
             scored_findings.append(f)
             findings_by_type.setdefault(ftype, []).append(f)
         else:
             minor_notes_count += 1
 
-    # Calculate score with diminishing returns within finding types
-    total_raw_score = 0.0
-    _sev_rank = {"critical": 3, "high": 2, "medium": 1, "low": 0}
-
-    for _ftype, type_items in findings_by_type.items():
-        # Sort by severity descending so the highest severity gets full weight
-        sorted_items = sorted(
-            type_items,
-            key=lambda x: _sev_rank.get(_get_severity_val(x), 0),
-            reverse=True,
-        )
-        if not sorted_items:
-            continue
-
-        base_weight = _get_weight(_get_severity_val(sorted_items[0]), settings)
-        type_cap = base_weight * settings.risk_type_cap_factor
-
-        type_total = float(base_weight)
-        for extra in sorted_items[1:]:
-            extra_w = _get_weight(_get_severity_val(extra), settings)
-            type_total += extra_w * settings.risk_diminishing_rate
-
-        type_total = min(type_total, type_cap)
-        total_raw_score += type_total
-
-    score = min(100, round(total_raw_score))
+    score = min(100, round(sum(score_by_type(findings_by_type, settings).values())))
 
     # Determine risk band
     has_critical = counts_by_severity.get("critical", 0) > 0 and any(
@@ -244,7 +239,7 @@ def summarize(
     scored_sorted = sorted(
         scored_findings,
         key=lambda x: (
-            _sev_rank.get(_get_severity_val(x), 0),
+            _SEV_RANK.get(_get_severity_val(x), 0),
             _get_weight(_get_severity_val(x), settings),
         ),
         reverse=True,
@@ -329,6 +324,19 @@ def summarize(
         detectors_list = det_status_dict.get("detectors", [])
         for det in detectors_list:
             d_name = det.get("detector", "unknown")
+            if d_name == WORD_SOURCE_DETECTOR:
+                has_warning = True
+                coverage_notes.append(
+                    CoverageNote(
+                        level="warning",
+                        code="word_source",
+                        message=(
+                            "This was uploaded as a Word file. A Word file keeps no reliable record of who changed "
+                            "it or when, so edit history and digital signatures could not be checked. Tracked "
+                            "changes, comments and hidden text were checked."
+                        ),
+                    )
+                )
             d_st = det.get("status")
             if d_st == "skipped":
                 has_warning = True

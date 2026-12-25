@@ -1,149 +1,149 @@
 {
-  "created_at": "2026-12-24T15:44:20.134006+00:00",
-  "git_commit": "ab3af7f905ca136f2dc3b88e10e22529abb53575",
+  "created_at": "2026-12-25T05:33:02.063663+00:00",
+  "git_commit": "6ad6548fea0163858717fd0a9cdae47b59cbea8e",
   "git_dirty": false,
   "summary": {
     "white_text": {
       "expected": "hidden_text",
       "measure": "recall",
-      "hits": 9,
-      "total": 9,
+      "hits": 11,
+      "total": 11,
       "rate": 1.0,
       "ci95": [
-        0.7009,
+        0.7412,
         1.0
       ]
     },
     "near_white_text": {
       "expected": "hidden_text",
       "measure": "recall",
-      "hits": 9,
-      "total": 9,
+      "hits": 11,
+      "total": 11,
       "rate": 1.0,
       "ci95": [
-        0.7009,
+        0.7412,
         1.0
       ]
     },
     "invisible_render_mode": {
       "expected": "hidden_text",
       "measure": "recall",
-      "hits": 5,
-      "total": 9,
-      "rate": 0.5556,
+      "hits": 7,
+      "total": 11,
+      "rate": 0.6364,
       "ci95": [
-        0.2667,
-        0.8112
+        0.3538,
+        0.8483
       ]
     },
     "one_point_text": {
       "expected": "hidden_text",
       "measure": "recall",
-      "hits": 9,
-      "total": 9,
+      "hits": 11,
+      "total": 11,
       "rate": 1.0,
       "ci95": [
-        0.7009,
+        0.7412,
         1.0
       ]
     },
     "off_page_text": {
       "expected": "hidden_text",
       "measure": "recall",
-      "hits": 9,
-      "total": 9,
+      "hits": 11,
+      "total": 11,
       "rate": 1.0,
       "ci95": [
-        0.7009,
+        0.7412,
         1.0
       ]
     },
     "covered_by_white_box": {
       "expected": "hidden_text",
       "measure": "recall",
-      "hits": 9,
-      "total": 9,
+      "hits": 11,
+      "total": 11,
       "rate": 1.0,
       "ci95": [
-        0.7009,
+        0.7412,
         1.0
       ]
     },
     "zero_opacity_text": {
       "expected": "hidden_text",
       "measure": "recall",
-      "hits": 9,
-      "total": 9,
+      "hits": 11,
+      "total": 11,
       "rate": 1.0,
       "ci95": [
-        0.7009,
+        0.7412,
         1.0
       ]
     },
     "clipped_away_text": {
       "expected": "hidden_text",
       "measure": "recall",
-      "hits": 8,
-      "total": 9,
-      "rate": 0.8889,
+      "hits": 10,
+      "total": 11,
+      "rate": 0.9091,
       "ci95": [
-        0.565,
-        0.9801
+        0.6226,
+        0.9838
       ]
     },
     "incremental_visible_edit": {
       "expected": "incremental_update",
       "measure": "recall",
-      "hits": 9,
-      "total": 9,
+      "hits": 11,
+      "total": 11,
       "rate": 1.0,
       "ci95": [
-        0.7009,
+        0.7412,
         1.0
       ]
     },
     "benign_original": {
       "expected": null,
       "measure": "false_alarms",
-      "hits": 2,
-      "total": 9,
-      "rate": 0.2222,
+      "hits": 1,
+      "total": 11,
+      "rate": 0.0909,
       "ci95": [
-        0.0632,
-        0.5474
+        0.0162,
+        0.3774
       ]
     },
     "benign_resave": {
       "expected": null,
       "measure": "false_alarms",
-      "hits": 1,
-      "total": 9,
-      "rate": 0.1111,
+      "hits": 0,
+      "total": 11,
+      "rate": 0.0,
       "ci95": [
-        0.0199,
-        0.435
+        0.0,
+        0.2588
       ]
     },
     "benign_visible_footer": {
       "expected": null,
       "measure": "false_alarms",
-      "hits": 1,
-      "total": 9,
-      "rate": 0.1111,
+      "hits": 0,
+      "total": 11,
+      "rate": 0.0,
       "ci95": [
-        0.0199,
-        0.435
+        0.0,
+        0.2588
       ]
     },
     "benign_title_update": {
       "expected": null,
       "measure": "false_alarms",
-      "hits": 2,
-      "total": 9,
-      "rate": 0.2222,
+      "hits": 1,
+      "total": 11,
+      "rate": 0.0909,
       "ci95": [
-        0.0632,
-        0.5474
+        0.0162,
+        0.3774
       ]
     }
   },
@@ -156,14 +156,6 @@
         {
           "type": "hidden_text",
           "ours": true
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
         }
       ],
       "report_status": "ok",
@@ -177,14 +169,6 @@
         {
           "type": "hidden_text",
           "ours": true
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
         }
       ],
       "report_status": "ok",
@@ -194,16 +178,7 @@
       "file": "G01.pdf",
       "variant": "invisible_render_mode",
       "not_built": null,
-      "scored": [
-        {
-          "type": "hidden_text",
-          "ours": false
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
-        }
-      ],
+      "scored": [],
       "report_status": "ok",
       "detected": false
     },
@@ -215,14 +190,6 @@
         {
           "type": "hidden_text",
           "ours": true
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
         }
       ],
       "report_status": "ok",
@@ -236,14 +203,6 @@
         {
           "type": "hidden_text",
           "ours": true
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
         }
       ],
       "report_status": "ok",
@@ -257,14 +216,6 @@
         {
           "type": "hidden_text",
           "ours": true
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
         }
       ],
       "report_status": "ok",
@@ -278,14 +229,6 @@
         {
           "type": "hidden_text",
           "ours": true
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
         }
       ],
       "report_status": "ok",
@@ -299,14 +242,6 @@
         {
           "type": "hidden_text",
           "ours": true
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
         }
       ],
       "report_status": "ok",
@@ -322,14 +257,6 @@
           "ours": true
         },
         {
-          "type": "hidden_text",
-          "ours": false
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
-        },
-        {
           "type": "metadata_anomaly",
           "ours": false
         }
@@ -341,16 +268,7 @@
       "file": "G01.pdf",
       "variant": "benign_original",
       "not_built": null,
-      "scored": [
-        {
-          "type": "hidden_text",
-          "ours": false
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
-        }
-      ],
+      "scored": [],
       "report_status": "ok",
       "detected": false
     },
@@ -358,16 +276,7 @@
       "file": "G01.pdf",
       "variant": "benign_resave",
       "not_built": null,
-      "scored": [
-        {
-          "type": "hidden_text",
-          "ours": false
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
-        }
-      ],
+      "scored": [],
       "report_status": "ok",
       "detected": false
     },
@@ -375,16 +284,7 @@
       "file": "G01.pdf",
       "variant": "benign_visible_footer",
       "not_built": null,
-      "scored": [
-        {
-          "type": "hidden_text",
-          "ours": false
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
-        }
-      ],
+      "scored": [],
       "report_status": "ok",
       "detected": false
     },
@@ -392,16 +292,7 @@
       "file": "G01.pdf",
       "variant": "benign_title_update",
       "not_built": null,
-      "scored": [
-        {
-          "type": "hidden_text",
-          "ours": false
-        },
-        {
-          "type": "hidden_text",
-          "ours": false
-        }
-      ],
+      "scored": [],
       "report_status": "ok",
       "detected": false
     },
@@ -1330,6 +1221,320 @@
           "ours": false
         }
       ],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "near_white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "invisible_render_mode",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "one_point_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "off_page_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "covered_by_white_box",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": false
+        },
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "zero_opacity_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "clipped_away_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "incremental_visible_edit",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "incremental_update",
+          "ours": true
+        },
+        {
+          "type": "metadata_anomaly",
+          "ours": false
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "benign_original",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "benign_resave",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "benign_visible_footer",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "benign_title_update",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "near_white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "invisible_render_mode",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "one_point_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "off_page_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "covered_by_white_box",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": false
+        },
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "zero_opacity_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "clipped_away_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "incremental_visible_edit",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "incremental_update",
+          "ours": true
+        },
+        {
+          "type": "metadata_anomaly",
+          "ours": false
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "benign_original",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "benign_resave",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "benign_visible_footer",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "benign_title_update",
+      "not_built": null,
+      "scored": [],
       "report_status": "ok",
       "detected": false
     },

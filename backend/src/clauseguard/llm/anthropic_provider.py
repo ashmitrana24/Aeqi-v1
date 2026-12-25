@@ -11,12 +11,14 @@ from typing import Any
 import httpx
 
 from clauseguard.llm.base import (
+    LENGTH_STOP_REASONS,
     LLMAuthError,
     LLMEmptyResponseError,
     LLMError,
     LLMProvider,
     LLMResponse,
     LLMTimeoutError,
+    LLMTruncatedError,
     ModelInfo,
 )
 
@@ -68,10 +70,11 @@ class AnthropicProvider(LLMProvider):
         *,
         system: str | None = None,
         stop: list[str] | None = None,
+        max_tokens: int | None = None,
     ) -> LLMResponse:
         payload: dict[str, Any] = {
             "model": self.model,
-            "max_tokens": self.max_tokens,
+            "max_tokens": max_tokens or self.max_tokens,
             "temperature": self.temperature,
             "messages": [{"role": "user", "content": prompt}],
         }
@@ -80,6 +83,7 @@ class AnthropicProvider(LLMProvider):
         if stop:
             payload["stop_sequences"] = stop
 
+        spent_tokens = 0
         for empty_attempt in range(2):
             t0 = time.perf_counter()
             try:
@@ -104,6 +108,14 @@ class AnthropicProvider(LLMProvider):
             tokens = usage.get("output_tokens", max(1, len(text.split())))
             stop_reason = data.get("stop_reason", "end_turn")
 
+            spent_tokens += tokens
+            if stop_reason in LENGTH_STOP_REASONS and empty_attempt == 0 and max_tokens is None:
+                # Reasoning models can spend most of the limit before the visible answer starts.
+                payload["max_tokens"] = self.max_tokens * 2
+                if text.strip():
+                    logger.warning("Reply from %s was cut off at %d tokens; retrying once with %d.", self.model, self.max_tokens, payload["max_tokens"])
+                    continue
+
             if not text.strip():
                 if empty_attempt == 0:
                     logger.warning("Empty response from Anthropic (stop_reason=%s); retrying once...", stop_reason)
@@ -113,7 +125,7 @@ class AnthropicProvider(LLMProvider):
 
             return LLMResponse(
                 content=text,
-                token_count=tokens,
+                token_count=spent_tokens,
                 latency_ms=elapsed_ms,
                 model=self.model,
                 stop_reason=stop_reason,
@@ -141,6 +153,7 @@ class AnthropicProvider(LLMProvider):
 
         for empty_attempt in range(2):
             yielded_any = False
+            cut_off = False
             try:
                 with httpx.Client(timeout=self.timeout_seconds) as client:
                     with client.stream("POST", self.endpoint, headers=self._headers(), json=payload) as resp:
@@ -162,7 +175,10 @@ class AnthropicProvider(LLMProvider):
                                 continue
 
                             evt_type = evt.get("type")
-                            if evt_type == "content_block_delta":
+                            if evt_type == "message_delta":
+                                if evt.get("delta", {}).get("stop_reason") in LENGTH_STOP_REASONS:
+                                    cut_off = True
+                            elif evt_type == "content_block_delta":
                                 delta = evt.get("delta", {})
                                 if delta.get("type") == "text_delta":
                                     text_piece = delta.get("text", "")
@@ -176,8 +192,12 @@ class AnthropicProvider(LLMProvider):
                 raise LLMError(f"Anthropic streaming network error: {exc}") from exc
 
             if yielded_any:
+                if cut_off:
+                    raise LLMTruncatedError(f"Stream from {self.model} was cut off at {payload['max_tokens']} tokens")
                 return
             if empty_attempt == 0:
+                if cut_off:
+                    payload["max_tokens"] = self.max_tokens * 2
                 logger.warning("Empty stream from Anthropic (model=%s); retrying once...", self.model)
                 time.sleep(1.0)
                 continue

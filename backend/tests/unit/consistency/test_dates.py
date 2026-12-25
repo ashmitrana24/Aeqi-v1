@@ -207,3 +207,62 @@ def test_retroactive_effective_date_earlier_than_signing_not_flagged():
     assert len(findings) == 0
     assert stats["date_order_conflicts"] == 0
 
+
+
+def _types(text: str) -> list[str]:
+    findings, _stats = detect_dates(build_text_index(_make_doc(text)), ConsistencySettings())
+    return [f.type for f in findings]
+
+
+@pytest.mark.parametrize("start", [
+    "This Agreement commences on 1 April 2026",
+    "This Agreement shall commence on 1 April 2026",
+    "The term of this Lease begins on 1 April 2026",
+    "This Contract takes effect from 1 April 2026",
+    "This Licence shall come into force on 1 April 2026",
+])
+def test_contract_that_ends_before_it_starts_is_found(start: str):
+    signed = "This Agreement is made on 1 March 2026 between Alpha Limited and Beta Limited. "
+    assert _types(f"{signed}{start} and expires on 31 March 2026.") == ["date_order_conflict"]
+    assert _types(f"{signed}{start} and expires on 31 March 2027.") == []
+
+
+def test_commencing_and_ending_pair_is_compared_only_with_itself():
+    assert _types("The services run commencing on 1 April 2026 and ending on 31 March 2026.") == ["date_order_conflict"]
+    # A contract year that ends early in a longer contract is normal.
+    assert _types(
+        "This Agreement is effective as of 1 January 2026. "
+        "The last year of the earlier plan is the period commencing on 1 January 2025 and ending on 31 December 2025."
+    ) == []
+
+
+@pytest.mark.parametrize("text", [
+    "WHEREAS, the previous agreement expired on 28 May 2025.",
+    "The earlier contracts are terminated on 30 April 2025.",
+    "The first renewal term shall commence on 1 April 2028.",
+    "The rent commences on 1 June 2028.",
+])
+def test_dates_of_other_events_are_not_the_contract_term(text: str):
+    assert _types(f"This Agreement is effective as of 1 April 2026 and expires on 31 March 2027. {text}") == []
+
+
+@pytest.mark.parametrize("duty", [
+    "The Supplier shall not compete with the Client for a period of two (2) years after this Agreement ends.",
+    "During the Term of this Agreement and for a period of one year thereafter, neither party shall solicit staff.",
+    "The Warrants shall be exercisable for a period of three (3) years from their date of issue.",
+    "Company warrants all Products to be free from defects for a period of ninety (90) days from delivery.",
+    "Each party shall keep the terms of this Agreement confidential for a period of five years.",
+    "This Agreement may be renewed for a further period of three years.",
+])
+def test_period_of_another_duty_is_not_the_contract_length(duty: str):
+    assert _types(f"This Agreement is effective as of 1 April 2026 and expires on 31 March 2027. {duty}") == []
+
+
+@pytest.mark.parametrize("length", [
+    "This Agreement shall remain in force for a period of three years.",
+    "The term of this Agreement is for a period of three (3) years.",
+    "This Lease shall be valid for a term of 36 months.",
+])
+def test_wrong_contract_length_is_still_found(length: str):
+    dates = "This Agreement is effective as of 1 April 2026 and expires on 31 March 2027. "
+    assert _types(dates + length) == ["term_length_conflict"]

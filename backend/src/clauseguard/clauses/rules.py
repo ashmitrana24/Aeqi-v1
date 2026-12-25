@@ -522,9 +522,12 @@ def classify_clause_rules(
     clause_normalized = re.sub(r"\s+", " ", clause_text).strip()
     full_normalized = re.sub(r"\s+", " ", full_text).strip()
 
+    # Every pattern accepts any whitespace, so whatever matches the raw text also matches the
+    # collapsed text, and the body is part of the full text. One search therefore rules a
+    # pattern out. tests/unit/clauses/test_label_speed.py checks that new patterns keep to this.
     for rule in _RULES:
         # Check negative patterns first (if any match, skip rule)
-        if any(neg.search(full_text) or neg.search(full_normalized) for neg in rule.negative_patterns):
+        if any(neg.search(full_normalized) for neg in rule.negative_patterns):
             continue
 
         matched_span_text = ""
@@ -532,6 +535,8 @@ def classify_clause_rules(
 
         # 1. Check body and full text patterns
         for pat in rule.patterns:
+            if not pat.search(full_normalized):
+                continue
             m = pat.search(clause_text) or pat.search(clause_normalized) or pat.search(full_text) or pat.search(full_normalized)
             if m:
                 matched = True

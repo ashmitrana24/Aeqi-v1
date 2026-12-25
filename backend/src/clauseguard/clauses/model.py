@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import logging
+import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +23,8 @@ from clauseguard.clauses.windows import (
 )
 
 logger = logging.getLogger(__name__)
+
+_BATCH_CLAUSES = 64  # model calls are batched; the time budget is checked between batches
 
 DEFAULT_MODEL_DIR = Path(__file__).resolve().parent.parent.parent.parent / "models" / "clauses" / "v1"
 
@@ -81,70 +85,78 @@ class ClauseClassifier:
             self.is_model_loaded = False
             self.shipped_methods = {}
 
-    def classify_window(self, text: str, heading: str = "") -> list[dict[str, Any]]:
-        """Classify a single text window using hybrid rules + model."""
-        combined_text = f"{heading}\n{text}" if heading else text
+    def _model_scores(self, texts: list[str]) -> dict[str, Any]:
+        """Model probability per label for every text, computed in one batch."""
+        if not self.is_model_loaded or self.vectorizer is None:
+            return {}
+        try:
+            X = self.vectorizer.transform(texts)
+            return {
+                label: clf.predict_proba(X)[:, 1]
+                for label, clf in self.classifiers.items()
+                # Labels shipped as rules-only never use the model
+                if hasattr(clf, "predict_proba")
+                and not (self.shipped_methods and self.shipped_methods.get(label, "rules") == "rules")
+            }
+        except Exception as e:
+            logger.warning("Error running ML prediction on clause windows: %s", e)
+            return {}
 
+    def _classify_window(self, text: str, heading: str, model_scores: dict[str, float]) -> list[dict[str, Any]]:
+        """Combine rule matches with the model scores of a single text window."""
         # 1. Deterministic rules
         rule_matches = classify_clause_rules(text, heading=heading)
         if self.shipped_methods:
             rule_matches = [m for m in rule_matches if self.shipped_methods.get(m["label"], "rules") != "model"]
         matches_by_label: dict[str, dict[str, Any]] = {m["label"]: m for m in rule_matches}
 
-        # 2. ML model predictions if loaded
-        if self.is_model_loaded and self.vectorizer is not None:
-            try:
-                X = self.vectorizer.transform([combined_text])
-                for label, clf in self.classifiers.items():
-                    # If label is shipped as rules-only, skip model prediction
-                    if self.shipped_methods and self.shipped_methods.get(label, "rules") == "rules":
-                        continue
-
-                    thresh = self.thresholds.get(label, 0.50)
-                    if hasattr(clf, "predict_proba"):
-                        prob = float(clf.predict_proba(X)[0, 1])
-                    else:
-                        continue
-
-                    if prob >= thresh:
-                        if label in matches_by_label:
-                            existing = matches_by_label[label]
-                            existing["method"] = "both"
-                            existing["score"] = max(existing["score"], round(prob, 4))
-                        else:
-                            # Model-only label: enforce minimum output score of 0.50
-                            if prob >= 0.50:
-                                matches_by_label[label] = {
-                                    "label": label,
-                                    "score": round(prob, 4),
-                                    "method": "model",
-                                    "evidence": truncate_evidence(text, 300),
-                                }
-            except Exception as e:
-                logger.warning("Error running ML prediction on clause window: %s", e)
+        # 2. ML model predictions
+        for label, prob in model_scores.items():
+            if prob < self.thresholds.get(label, 0.50):
+                continue
+            if label in matches_by_label:
+                existing = matches_by_label[label]
+                existing["method"] = "both"
+                existing["score"] = max(existing["score"], round(prob, 4))
+            elif prob >= 0.50:
+                # Model-only label: enforce minimum output score of 0.50
+                matches_by_label[label] = {
+                    "label": label,
+                    "score": round(prob, 4),
+                    "method": "model",
+                    "evidence": truncate_evidence(text, 300),
+                }
 
         results = list(matches_by_label.values())
         results.sort(key=lambda x: (-x["score"], x["label"]))
         return results
 
+    def classify_clauses(self, clauses: Sequence[tuple[str, str]]) -> list[list[dict[str, Any]]]:
+        """Classify (text, heading) pairs together. Long texts (>250 words) are split into windows."""
+        windows: list[tuple[int, str, str]] = []  # (clause index, window text, heading)
+        for i, (text, heading) in enumerate(clauses):
+            # Fall back to heading if body text is empty/whitespace
+            has_body = bool(text and text.strip())
+            for w in split_clause_into_windows(
+                text if has_body else heading, max_words_threshold=250, window_size=120, stride=100
+            ):
+                windows.append((i, w.text, heading if has_body else ""))
+
+        by_clause: list[list[list[dict[str, Any]]]] = [[] for _ in clauses]
+        if windows:
+            scores = self._model_scores([f"{h}\n{t}" if h else t for _, t, h in windows])
+            for n, (i, text, heading) in enumerate(windows):
+                window_scores = {label: float(probs[n]) for label, probs in scores.items()}
+                by_clause[i].append(self._classify_window(text, heading, window_scores))
+
+        return [
+            preds[0] if len(preds) == 1 else aggregate_window_predictions(preds, max_evidence_chars=300)
+            for preds in by_clause
+        ]
+
     def classify_clause(self, text: str, heading: str = "") -> list[dict[str, Any]]:
-        """Classify a clause with automatic windowing for long texts (>250 words)."""
-        # Fall back to heading if body text is empty/whitespace
-        effective_text = text if text and text.strip() else heading
-        effective_heading = heading if text and text.strip() else ""
-        windows = split_clause_into_windows(effective_text, max_words_threshold=250, window_size=120, stride=100)
-        if not windows:
-            return []
-
-        if len(windows) == 1:
-            return self.classify_window(windows[0].text, heading=effective_heading)
-
-        window_predictions: list[list[dict[str, Any]]] = []
-        for w in windows:
-            w_preds = self.classify_window(w.text, heading=effective_heading)
-            window_predictions.append(w_preds)
-
-        return aggregate_window_predictions(window_predictions, max_evidence_chars=300)
+        """Classify one clause."""
+        return self.classify_clauses([(text, heading)])[0]
 
 
 # Global singleton instance
@@ -162,3 +174,21 @@ def get_clause_classifier() -> ClauseClassifier:
 def classify_clause(text: str, heading: str = "") -> list[dict[str, Any]]:
     """Convenience helper to classify a clause with default global classifier."""
     return get_clause_classifier().classify_clause(text, heading=heading)
+
+
+def label_clauses(clauses: Sequence[Any], budget_seconds: float | None = None) -> list[list[dict[str, Any]]]:
+    """Label parsed clauses in document order.
+
+    The result is shorter than ``clauses`` when the time budget ran out. The caller must
+    report that: a clause that was never checked is not a clause without labels.
+    """
+    classifier = get_clause_classifier()
+    started = time.perf_counter()
+    labelled: list[list[dict[str, Any]]] = []
+    for start in range(0, len(clauses), _BATCH_CLAUSES):
+        if budget_seconds is not None and time.perf_counter() - started > budget_seconds:
+            logger.warning("Clause labelling stopped after %d of %d clauses (budget %ss)", start, len(clauses), budget_seconds)
+            break
+        batch = clauses[start : start + _BATCH_CLAUSES]
+        labelled.extend(classifier.classify_clauses([(c.text, c.heading) for c in batch]))
+    return labelled

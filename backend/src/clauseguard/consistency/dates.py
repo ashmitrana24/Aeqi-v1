@@ -117,8 +117,15 @@ _DATE_PATTERNS = [
     re.compile(r"\b(?P<num>\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})\b"),
 ]
 
+_CONTRACT_NOUN = r"(?:agreement|contract|term|lease|deed|licen[cs]e|engagement|appointment)"
+
+# "commences on" counts only with the contract as its subject: rent, services and phases
+# also commence, and their dates are not the start of the contract. Nor is a renewal term's.
 _START_ROLE_RE = re.compile(
-    r"\b(?:effective\s+(?:as\s+of|on|from)|commencing\s+(?:on|from)|Effective\s+Date\b)",
+    r"\b(?:effective\s+(?:as\s+of|on|from)|commencing\s+(?:on|from)|Effective\s+Date\b|"
+    r"(?<!additional\s)(?<!renewal\s)(?<!extended\s)(?<!extension\s)(?<!subsequent\s)(?<!second\s)"
+    rf"{_CONTRACT_NOUN}\s+(?:shall\s+|will\s+)?(?:commences?|begins?|starts?|takes?\s+effect|"
+    r"comes?\s+into\s+(?:force|effect))\s+(?:on|from|as\s+of))",
     re.IGNORECASE,
 )
 
@@ -127,10 +134,15 @@ _SIGNING_ROLE_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Not "expired on" or "terminated on": the past tense describes an earlier agreement.
 _END_ROLE_RE = re.compile(
-    r"\b(?:terminate[sd]?\s+on|expire[sd]?\s+on|ends?\s+on|valid\s+(?:till|until)|continue\s+until|in\s+effect\s+until|Expiration\s+Date\b|Termination\s+Date\b)",
+    r"\b(?:terminates?\s+on|expires?\s+on|ends?\s+on|valid\s+(?:till|until)|continue\s+until|in\s+effect\s+until|Expiration\s+Date\b|Termination\s+Date\b)",
     re.IGNORECASE,
 )
+
+# "commencing on X and ending on Y": Y belongs to X only. Such pairs often describe a
+# contract year or a reporting period, so Y is never compared with other dates.
+_PAIRED_END_RE = re.compile(r"[\s,]*and\s+(?:ending|expiring)\s+on\s*(?:the\s+)?", re.IGNORECASE)
 
 _EFFECTIVE_DEF_RE = re.compile(
     r"""(?ix)
@@ -153,6 +165,32 @@ _TERM_PERIOD_RE = re.compile(
 )
 
 
+# A period is the length of the contract only when the contract is what lasts that long.
+# Confidentiality, non-compete, payment and renewal periods must not be compared with its dates.
+_CONTRACT_LASTS_RE = re.compile(
+    rf"\b{_CONTRACT_NOUN}\b(?:\W+\w+){{0,6}}?\W+"
+    r"(?:commenc\w*|begin\w*|start\w*|continu\w*|remain\w*|valid|force|effect\w*|lasts?|runs?|is|be)\b"
+    r"(?:[^\w;]+\w+){0,20}[^\w;]*$",
+    re.IGNORECASE,
+)
+_OTHER_DUTY_RE = re.compile(
+    r"\b(?:compet\w*|solicit\w*|confiden\w*|disclos\w*|secret|warrant\w*|indemni\w*|insur\w*|records?|retain\w*|"
+    r"invoices?|pay|paid|payment\w*|renew\w*|exten[ds]\w*|extension\w*|additional|successive|further|termination|"
+    r"notice|cure|fail\w*|default\w*|breach\w*)\b",
+    re.IGNORECASE,
+)
+_AFTER_THE_CONTRACT_RE = re.compile(r"\s*(?:immediately\s+)?(?:after|following|before|prior\s+to|thereafter)\b", re.IGNORECASE)
+
+
+def _is_contract_length(sentence: str, match: re.Match[str]) -> bool:
+    before = sentence[: match.start()]
+    return (
+        _CONTRACT_LASTS_RE.search(before) is not None
+        and _OTHER_DUTY_RE.search(before) is None
+        and _AFTER_THE_CONTRACT_RE.match(sentence, match.end()) is None
+    )
+
+
 @dataclass(frozen=True)
 class ParsedDate:
     """Structured representation of a parsed contract date."""
@@ -167,11 +205,12 @@ class DateOccurrence:
     """A date occurring in a contract with its surrounding context and detected role."""
 
     parsed: ParsedDate
-    role: str  # "start" | "end" | "effective_def" | "other"
+    role: str  # "start" | "end" | "paired_end" | "signing" | "effective_def" | "other"
     clause_ref: str | None
     page: int
     context_snippet: str
     raw_match: str
+    paired_start: DateOccurrence | None = None  # set when role is "paired_end"
 
 
 def parse_date(date_str: str, date_format_order: str = "DMY") -> ParsedDate | None:
@@ -303,10 +342,12 @@ def extract_date_occurrences(
             found_spans.sort(key=lambda s: s[0])
 
             prev_end = 0
+            previous: DateOccurrence | None = None
             for start_idx, end_idx, raw_match in found_spans:
                 p_date = parse_date(raw_match, settings.date_format_order)
                 if p_date is None:
                     prev_end = end_idx
+                    previous = None
                     continue
 
                 # Context window scoped between previous date end and this date start (up to 120 chars)
@@ -314,7 +355,10 @@ def extract_date_occurrences(
                 full_window = format_word_boundary_snippet(sent, start_idx, end_idx, window=40)
 
                 role = "other"
-                if _EFFECTIVE_DEF_RE.search(scoped_preceding):
+                paired_start = None
+                if previous is not None and previous.role == "start" and _PAIRED_END_RE.fullmatch(scoped_preceding):
+                    role, paired_start = "paired_end", previous
+                elif _EFFECTIVE_DEF_RE.search(scoped_preceding):
                     role = "effective_def"
                 else:
                     m_start = list(_START_ROLE_RE.finditer(scoped_preceding))
@@ -334,16 +378,16 @@ def extract_date_occurrences(
                         elif max_pos == last_sign:
                             role = "signing"
 
-                occurrences.append(
-                    DateOccurrence(
-                        parsed=p_date,
-                        role=role,
-                        clause_ref=seg.clause_ref,
-                        page=seg.page,
-                        context_snippet=full_window.strip(),
-                        raw_match=raw_match,
-                    )
+                previous = DateOccurrence(
+                    parsed=p_date,
+                    role=role,
+                    clause_ref=seg.clause_ref,
+                    page=seg.page,
+                    context_snippet=full_window.strip(),
+                    raw_match=raw_match,
+                    paired_start=paired_start,
                 )
+                occurrences.append(previous)
                 prev_end = end_idx
 
     return occurrences
@@ -388,9 +432,10 @@ def detect_dates(
     signing_starts = [o for o in occurrences if o.role == "signing"]
     start_dates = effective_starts if effective_starts else signing_starts
     end_dates = [o for o in occurrences if o.role == "end"]
+    paired_ends = [o for o in occurrences if o.role == "paired_end"]
 
-    for ed in end_dates:
-        for sd in start_dates:
+    for ed in end_dates + paired_ends:
+        for sd in [ed.paired_start] if ed.paired_start else start_dates:
             if ed.parsed.date < sd.parsed.date:
                 stats["date_order_conflicts"] += 1
                 is_ambiguous = ed.parsed.is_ambiguous or sd.parsed.is_ambiguous
@@ -512,6 +557,8 @@ def detect_dates(
             if any(phrase in sent_lower for phrase in _NON_TERM_PHRASES):
                 continue
             for m_term in _TERM_PERIOD_RE.finditer(sent):
+                if not _is_contract_length(sent, m_term):
+                    continue
                 qty_str = m_term.group("qty")
                 unit_str = m_term.group("unit").lower()
 

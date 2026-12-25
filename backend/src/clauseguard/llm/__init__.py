@@ -12,6 +12,7 @@ from clauseguard.llm.base import (
     LLMProvider,
     LLMResponse,
     LLMTimeoutError,
+    LLMTruncatedError,
     ModelInfo,
 )
 from clauseguard.llm.fake import FakeProvider
@@ -28,6 +29,7 @@ __all__ = [
     "LLMProvider",
     "LLMResponse",
     "LLMTimeoutError",
+    "LLMTruncatedError",
     "ModelInfo",
     "NoneProvider",
     "OpenAICompatProvider",

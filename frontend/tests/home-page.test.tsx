@@ -45,8 +45,8 @@ function wrap(ui: ReactNode) {
 describe("Home page", () => {
   it("dropzone is a keyboard-operable button that opens the file picker", async () => {
     render(wrap(<HomePage />));
-    const dropzone = await screen.findByRole("button", { name: "Upload a contract PDF" });
-    const input = screen.getByLabelText("Upload PDF Contract") as HTMLInputElement;
+    const dropzone = await screen.findByRole("button", { name: "Upload a contract" });
+    const input = screen.getByLabelText("Upload contract file") as HTMLInputElement;
     const click = vi.spyOn(input, "click");
     dropzone.focus();
     await userEvent.keyboard("{Enter}");

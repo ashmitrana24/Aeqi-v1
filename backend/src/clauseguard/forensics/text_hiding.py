@@ -60,6 +60,8 @@ class _Span:
     bbox: tuple[float, float, float, float]
     seqno: int
     opacity: float
+    char_boxes: list[tuple[float, float, float, float]]  # visible characters only, no spaces
+    char_words: list[tuple[str, int]]  # for each box: the character and the number of its word
 
 
 @dataclass
@@ -207,6 +209,9 @@ def _extract_spans(page: pymupdf.Page) -> list[_Span]:
 
         # Assemble text from chars: each char is (unicode, glyph, origin, bbox)
         text_parts: list[str] = []
+        char_boxes: list[tuple[float, float, float, float]] = []
+        char_words: list[tuple[str, int]] = []
+        word = 0
         for char in chars:
             if len(char) >= 1:
                 ucode = char[0]
@@ -215,6 +220,12 @@ def _extract_spans(page: pymupdf.Page) -> list[_Span]:
                         text_parts.append(chr(ucode))
                     except (ValueError, OverflowError):
                         pass
+                    else:
+                        if text_parts[-1].isspace():
+                            word += 1
+                        else:
+                            char_boxes.append(tuple(float(v) for v in char[3]))
+                            char_words.append((text_parts[-1], word))
 
         text = "".join(text_parts).strip()
         if not text:
@@ -246,6 +257,8 @@ def _extract_spans(page: pymupdf.Page) -> list[_Span]:
                 bbox=bbox,
                 seqno=seqno,
                 opacity=opacity,
+                char_boxes=char_boxes,
+                char_words=char_words,
             )
         )
 
@@ -320,27 +333,48 @@ def _find_effective_bg(
     return best_color
 
 
-def _is_occluded(
+def _find_cover(
     span: _Span,
     drawings: list[_Drawing],
-) -> tuple[bool, tuple[float, float, float] | None]:
-    """Return (True, rect_color) if a white-out rectangle covers the span.
+) -> tuple[tuple[float, float, float], tuple[float, float, float, float], str] | None:
+    """Return (cover colour, box around the covered characters, covered text) if white-out hides part of the span.
 
-    A span is occluded if there is a filled drawing with seqno > span.seqno
-    that overlaps the span bbox (drawn AFTER the text).
+    A character is covered when its centre lies under an opaque white or near-white
+    rectangle drawn AFTER the text. The span bbox cannot decide this: one span can hold
+    the page header and the page number, and its bbox is then the whole page.
+    Covering nothing but punctuation hides no content, so it does not count.
     """
+    covered: set[int] = set()
+    cover_color: tuple[float, float, float] | None = None
     for drawing in drawings:
-        if drawing.seqno <= span.seqno:
-            continue
-        if not _rect_overlaps(span.bbox, drawing.rect):
-            continue
-        if drawing.fill is None:
+        if drawing.seqno <= span.seqno or drawing.fill is None or drawing.fill_opacity < 0.9:
             continue
         color_rgb = _color_to_rgb(drawing.fill)
-        # White-out pattern: an opaque white or near-white rectangle drawn over text
-        if drawing.fill_opacity >= 0.9 and all(c >= 0.9 for c in color_rgb):
-            return True, color_rgb
-    return False, None
+        if any(c < 0.9 for c in color_rgb) or not _rect_overlaps(span.bbox, drawing.rect):
+            continue
+        x0, y0, x1, y1 = drawing.rect
+        hits = [
+            i for i, b in enumerate(span.char_boxes)
+            if x0 <= (b[0] + b[2]) / 2 <= x1 and y0 <= (b[1] + b[3]) / 2 <= y1
+        ]
+        if hits:
+            covered.update(hits)
+            cover_color = cover_color or color_rgb
+    text = ""
+    last_word = None
+    for i in sorted(covered):
+        char, word = span.char_words[i]
+        text += char if last_word in (None, word) else f" {char}"
+        last_word = word
+    if cover_color is None or not any(c.isalnum() for c in text):
+        return None
+    boxes = [span.char_boxes[i] for i in covered]
+    return cover_color, (
+        min(b[0] for b in boxes),
+        min(b[1] for b in boxes),
+        max(b[2] for b in boxes),
+        max(b[3] for b in boxes),
+    ), text
 
 
 def _severity_for_text(text: str) -> Severity:
@@ -363,8 +397,9 @@ def _make_finding(
     evidence: str,
     explanation: str,
     details: dict[str, Any],
+    severity: Severity | None = None,
 ) -> Finding:
-    sev = _severity_for_text(text)
+    sev = severity or _severity_for_text(text)
     enriched_details = {**details, "text": text[:500]}
     return Finding(
         module=FORENSICS_MODULE,
@@ -517,21 +552,23 @@ def detect_text_hiding(
                     continue
 
                 # ---- 4. Occluded by a white-out rectangle drawn AFTER ----
-                is_occl, rect_color = _is_occluded(span, drawings)
-                if is_occl:
+                cover = _find_cover(span, drawings)
+                if cover:
+                    rect_color, covered_bbox, covered_text = cover
                     finding_type = "hidden_text"
                     tc = type_counts.get(finding_type, 0)
                     if tc >= MAX_FINDINGS_PER_TYPE:
                         continue
                     type_counts[finding_type] = tc + 1
-                    snippet = span.text[:100]
-                    color_str = f"rgb({rect_color[0]:.2f},{rect_color[1]:.2f},{rect_color[2]:.2f})" if rect_color else "unknown"
+                    snippet = covered_text[:100]
+                    color_str = f"rgb({rect_color[0]:.2f},{rect_color[1]:.2f},{rect_color[2]:.2f})"
                     findings.append(
                         _make_finding(
                             finding_type=finding_type,
-                            text=span.text,
+                            text=covered_text,
+                            severity=_severity_for_text(span.text),
                             page_no=page_no,
-                            bbox=span.bbox,
+                            bbox=covered_bbox,
                             evidence=(
                                 f"Text covered by opaque rectangle (color: {color_str}) "
                                 f"on page {page_no}: '{snippet}'"
@@ -543,7 +580,7 @@ def detect_text_hiding(
                             ),
                             details={
                                 "subtype": "occluded_text",
-                                "cover_color": list(rect_color) if rect_color else None,
+                                "cover_color": list(rect_color),
                                 "text_preview": snippet,
                             },
                         )

@@ -93,3 +93,46 @@ def test_white_title_on_a_dark_image_is_not_flagged() -> None:
 def test_white_text_on_a_white_image_is_still_flagged() -> None:
     banner = (pymupdf.Rect(0, 780, 595, 842), (255, 255, 255), 50)
     assert len(_found(_pdf(_text("1 g"), image=banner))) == 1
+
+
+# One text object draws the page header, then the page number near the bottom. PyMuPDF
+# reports both as a single span whose bbox is most of the page.
+_HEADER_AND_FOOTER = "q 0 g BT /F9 9 Tf 72 790 Td (Tender Document No. 12) Tj 0 -760 Td (Page 56) Tj ET Q\n"
+
+
+def _white(x: float, y: float, w: float, h: float) -> str:
+    return f"q 1 g {x} {y} {w} {h} re f Q\n"
+
+
+def _covered(ops: str) -> list:
+    findings = detect_text_hiding(_pdf(ops), ForensicsSettings())
+    return [f for f in findings if f.details.get("subtype") == "occluded_text"]
+
+
+def test_white_cell_between_header_and_page_number_is_not_a_cover():
+    """False alarm on a public model tender: white table cells sat between header and page number."""
+    assert _covered(_HEADER_AND_FOOTER + _white(76, 600, 440, 14)) == []
+
+
+@pytest.mark.parametrize(("y", "top"), [(787, 40), (27, 800)], ids=["header", "page_number"])
+def test_covering_either_part_of_a_merged_span_is_still_found(y: int, top: int):
+    (finding,) = _covered(_HEADER_AND_FOOTER + _white(70, y, 200, 12))
+    assert finding.bbox[3] - finding.bbox[1] < 20, "the highlight marks the covered line, not the page"
+    assert abs(finding.bbox[1] - top) < 20
+
+
+def test_covering_one_amount_inside_a_line_is_found():
+    line = "q 0 g BT /F9 9 Tf 72 500 Td (Fee: USD 90,000 per year) Tj ET Q\n"
+    (finding,) = _covered(line + _white(113, 497, 30, 11))
+    assert finding.details["text"] == "90,000", "only the covered words are quoted, not the whole line"
+
+
+def test_covering_only_a_full_stop_is_not_hidden_text():
+    line = "q 0 g BT /F9 9 Tf 72 500 Td (Payable in 30 days.) Tj ET Q\n"
+    width = pymupdf.get_text_length("Payable in 30 days", fontname="helv", fontsize=9)
+    assert _covered(line + _white(72 + width, 497, 10, 11)) == []
+
+
+def test_text_covered_by_two_strips_is_found():
+    line = f"q 0 g BT /F9 9 Tf 72 500 Td ({SECRET}) Tj ET Q\n"
+    assert _covered(line + _white(70, 497, 90, 11) + _white(160, 497, 120, 11))

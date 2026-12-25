@@ -560,11 +560,56 @@ _PAYMENT_DUE_REGEX = re.compile(
 )
 
 
+# "shall pay each invoice within thirty (30) days", "paid no later than 45 days after receipt of
+# the invoice". Many other duties also run "within N days" (curing a breach, audits, one-off sums),
+# so the sentence must both impose a payment and mention the invoice. Business days are left out
+# because the value is shown as calendar days.
+_INVOICE_WORD = r"(?:invoices?|bills?|billing\s+statements?)\b"
+_PAY_DUTY = (
+    r"\b(?:(?:shall|will|must|agrees?\s+to|undertakes?\s+to)\s+(?:promptly\s+)?(?:pay|remit|make\s+(?:all\s+)?payments?)"
+    r"|pays|(?:shall|will|must|to|is|are)\s+be\s+(?:due|paid|payable|made)|(?:is|are)\s+(?:due|payable)|due\s+and\s+payable|payable)\b"
+)
+_PAY_WINDOW = (
+    r"\b(?:within|in|(?:no|not)\s+later\s+than)\s+(?:a\s+period\s+of\s+)?"
+    r"(?P<word>[a-z]+(?:-[a-z]+)?)?\s*\(?(?P<num>\d{1,3})?\)?\s*(?:calendar\s+)?days?\b"
+)
+_INVOICE_PAYMENT_REGEX = re.compile(
+    rf"{_PAY_DUTY}(?P<object>[^.;]{{0,160}}?){_PAY_WINDOW}(?P<after>[^.;,]{{0,90}})", re.IGNORECASE
+)
+_INVOICE_REGEX = re.compile(rf"\b{_INVOICE_WORD}", re.IGNORECASE)
+_NOT_PAYMENT_TIME_REGEX = re.compile(
+    r"\b(?:fail(?:s|ed|ure)?|(?:does|do|did)\s+not|not\s+(?:be\s+)?(?:paid|made|received)|disput\w*|overdue|past\s+due|late|audit\w*|"
+    r"terminat\w*|expir\w*|interest|penalt\w*|shall\s+(?:issue|submit|send)|will\s+(?:issue|submit|send|invoice))\b",
+    re.IGNORECASE,
+)
+
+
+def _invoice_payment_days(text: str) -> int | None:
+    """The usual number of days to pay an invoice; the first one when two are equally common."""
+    found: list[int] = []
+    for m in _INVOICE_PAYMENT_REGEX.finditer(text):
+        in_words = _parse_int_str(m["word"] or "")
+        days = int(m["num"]) if m["num"] else in_words
+        if in_words and days != in_words:  # "thirty (45) days": the contract contradicts itself
+            continue
+        sentence_start = max(text.rfind(".", 0, m.start()), text.rfind(";", 0, m.start())) + 1
+        before = text[max(sentence_start, m.start() - 120) : m.start()] + m["object"]
+        if not days or _NOT_PAYMENT_TIME_REGEX.search(before):
+            continue
+        if _INVOICE_REGEX.search(m["object"]) or _INVOICE_REGEX.search(m["after"]):
+            found.append(days)
+    return max(found, key=found.count) if found else None
+
+
 def extract_payment_terms_days(text: str) -> int | None:
     """Extract payment terms timeframe in days (e.g. Net 30 -> 30)."""
     m_net = _NET_DAYS_REGEX.search(text)
     if m_net:
         return int(m_net.group(1))
+
+    invoice_days = _invoice_payment_days(text)
+    if invoice_days is not None:
+        return invoice_days
 
     m_due = _PAYMENT_DUE_REGEX.search(text)
     if m_due:

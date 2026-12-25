@@ -446,6 +446,11 @@ The table below lists all standard error codes across authentication, security, 
 | `file_too_large` | 413 | — | Uploaded document file exceeds configured `MAX_UPLOAD_BYTES` (25MB). |
 | `invalid_pdf` | 422 | — | Uploaded PDF cannot be opened or parsed by PyMuPDF. |
 | `encrypted_pdf` | 422 | — | Uploaded PDF is password-protected or encrypted. |
+| `unsupported_word_file` | 422 | — | Uploaded Word file is password-protected or in the old `.doc` format. |
+| `invalid_docx` | 422 | — | Uploaded Word file is damaged and cannot be opened. |
+| `docx_too_large` | 422 | — | Uploaded Word file unpacks to an unusually large size. |
+| `docx_has_macros` | 422 | — | Uploaded Word file contains macros. |
+| `not_a_contract_file` | 422 | — | Uploaded file is a ZIP-based file but not a Word document. |
 | `too_many_pages` | 422 | — | Uploaded PDF exceeds configured maximum page count limit (`MAX_PAGES`). |
 | `rate_limited` | 429 | — | Rate limit exceeded (signup IP limit, resend-verification, reset request, or Ask per-user/doc). |
 | `account_locked` | 429 | — | Account locked due to repeated failed logins (includes `Retry-After` header). |

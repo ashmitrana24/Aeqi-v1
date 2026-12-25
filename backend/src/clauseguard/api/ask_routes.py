@@ -28,11 +28,13 @@ from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
 from clauseguard.api.deps import get_cfg, get_db
 from clauseguard.ask.answer import (
     CLAUSE_CITE_RE,
+    CUT_OFF_NOTE,
     build_citations,
     build_integrity_note,
     construct_prompt,
     execute_ask,
     get_open_integrity_findings,
+    mark_cut_off,
     normalize_for_verification,
     strip_citations_from_calculations,
     verify_grounding,
@@ -63,7 +65,7 @@ from clauseguard.db.models import (
     User,
 )
 from clauseguard.db.session import get_session
-from clauseguard.llm import LLMEmptyResponseError, get_provider
+from clauseguard.llm import LLMEmptyResponseError, LLMTruncatedError, get_provider
 from clauseguard.schemas.api import (
     AskAnswerResponse,
     AskRequest,
@@ -468,6 +470,7 @@ async def _stream_ask_generator(
 
         full_content: list[str] = []
         status = "answered"
+        cut_off = False
         line_buffer = ""
 
         try:
@@ -490,6 +493,27 @@ async def _stream_ask_generator(
             if line_buffer:
                 cl_to_send = strip_citations_from_calculations(restore_sensitive_pii(line_buffer, pii_mapping))
                 yield f"event: delta\ndata: {json.dumps({'text': cl_to_send})}\n\n"
+        except LLMTruncatedError as exc:
+            # The client replaces the streamed text with the final answer in the done event,
+            # so a complete second answer can stand in for the cut-off one.
+            logger.warning("Ask stream cut off, asking again with a larger limit: %s", exc)
+            cut_off = True
+            try:
+                longer = await run_in_threadpool(
+                    provider.generate,
+                    redacted_prompt,
+                    system=AEQI_SYSTEM_PROMPT,
+                    max_tokens=cfg.llm_max_tokens * 2,
+                )
+                if not longer.truncated:
+                    full_content = [longer.content]
+                    cut_off = False
+            except Exception as retry_exc:
+                logger.error("Second attempt after a cut-off stream failed: %s", retry_exc, exc_info=True)
+            if cut_off:
+                note = f"\n\n{CUT_OFF_NOTE}"
+                yield f"event: delta\ndata: {json.dumps({'text': line_buffer + note})}\n\n"
+                full_content.append(note)
         except LLMEmptyResponseError as exc:
             logger.error("LLM empty response during streaming: %s", exc)
             status = "empty_response"
@@ -535,7 +559,10 @@ async def _stream_ask_generator(
         token_count = max(1, len(complete_text.split()))
 
         # Grounding verification
-        verification = verify_grounding(complete_text, retrieval.chunks, overview_block=retrieval.overview_block)
+        text_to_verify = complete_text.replace(CUT_OFF_NOTE, "")
+        verification = verify_grounding(text_to_verify, retrieval.chunks, overview_block=retrieval.overview_block)
+        if cut_off:
+            verification = mark_cut_off(verification)
 
         if hidden_excluded and status not in ("retrieve_only", "empty_response") and "hidden content was found and excluded" not in complete_text.lower():
             hidden_note_delta = "\n\nNote: hidden content was found and excluded from the context used to answer this question."

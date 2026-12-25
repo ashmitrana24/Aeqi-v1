@@ -41,8 +41,21 @@ The 100% figures above come from files our own generator altered, so they partly
 
 - The detector was fixed using these same files, so the "after" column is a development result, not an unseen one.
 - **Known limit:** invisible text placed on top of a scanned page looks the same as an OCR layer and is not reported. That is all 4 invisible-text misses and the 1 clipped-text miss.
-- The 2 flagged originals contain real edits: one has page numbers covered by white boxes, the other had draft stamps removed in later revisions.
+- **Corrected on 2026-12-25:** this page used to say that both flagged originals contain real edits. Only R03 does (draft stamps removed in later revisions). G01 was a false alarm: nothing on it is covered.
 - Nine files is a small sample; read the intervals, not the rates.
+
+**Update, 2026-12-25 (`6ad6548`), 11 contracts.** The white-box check now asks whether characters are covered, not whether a box overlaps the whole text span. The JSON file holds this run. R05 and R07 are new, so the totals are 11, not 9.
+
+| Alteration | On the same 9 files | All 11 files | 95% CI (11 files) |
+|---|---|---|---|
+| Covered by a white box | 9/9, unchanged | 11/11 | 74.1% to 100% |
+| Text removed by a clipping path | 8/9, unchanged | 10/11 | 62.3% to 98.4% |
+| Invisible render mode | 5/9, unchanged | 7/11 | 35.4% to 84.8% |
+| Untouched originals with a scored finding | 2/9 to **1/9** | 1/11 (R03, a real edit) | 1.6% to 37.7% |
+
+- G01 moved from the high band (score 25) to the low band (score 0).
+- On 777 generated files, 13 tampered ones lost a wrong "covered text" finding: their text had been removed, not covered. All 13 stay in the high band because the incremental edit itself is detected.
+- The fix was made after looking at G01, so this is a development result.
 
 - **Benign Baseline Suite**: 17 dedicated benchmark test cases yielding zero false alarms on standard enterprise contracts.
 
@@ -71,6 +84,19 @@ Deterministic semantic and structural consistency verification engine analyzing 
 | `numbering_gap` | Non-sequential clause numbering gap | **LOW** | Potential omitted clause or formatting irregularity. |
 
 > [!NOTE]
+#### Date check on real contracts, before and after (2026-12-25, `94965d1`)
+The check missed "commences on" as a start date, and took periods of other duties, such as a non-compete or a product warranty, as the length of the contract. Both were found on a made-up sample contract. CUAD text, dates read month first, same contracts before and after:
+
+| Set | Findings before | Findings after | Note |
+| :--- | :--- | :--- | :--- |
+| 408 CUAD development contracts (train and validation) | 6 | 1 | Each of the 5 removed findings was read by hand and was false. The one kept is a real conflict. |
+| 102 CUAD test contracts, run once | 2 | 2 | No change. Both are amendments that quote dates of the earlier agreement, so probably false. Not used for tuning. |
+| 32 synthetic files with a shifted date (seed 4242, train and validation) | 32 found | 32 found | No loss of detection. |
+| 368 other files in the same set | 3 flagged | 0 flagged | |
+
+- The new "commences on" rule found no new true conflict in CUAD. Its benefit is shown only by unit tests and the sample contract.
+- The rules were adjusted while looking at the development contracts, so the development row is not an unbiased estimate.
+
 > **Consistency Unit Test Suite Growth (86 Tests Passing)**:
 > In earlier commits (`84d3ef6`), the consistency suite contained 58 tests, later expanding to 77 (`6ed39ea`) and 81 (`12f8107`). Today with regression tests added for retroactive dates and corporate affiliate modifiers, the suite comprises **86 passing unit tests**. An earlier perceived drop from "58 to 41" occurred when running pytest selectively against only 3 individual test files (`test_clauses.py` [14] + `test_numbering.py` [8] + `test_references.py` [19] = 41 tests). Zero tests were removed or merged; 28 tests were added.
 
@@ -100,6 +126,15 @@ Deterministic semantic and structural consistency verification engine analyzing 
 
 ### [Module 5: Clause Classification & Key-Term Extraction (`backend/src/clauseguard/clauses/`)](../backend/README.md)
 Multi-label clause classifier and deterministic key-term extraction engine that reads clauses produced by the Module 2 parser, labels each clause across 45 legal categories, extracts structured attributes, and stores results in PostgreSQL for downstream risk analysis (Module 6).
+
+**Payment time (commit `7e57901`).** The key term used to read only "Net 30" and "payment is due within 30 days". It now also reads a duty to pay that is tied to an invoice. CUAD has no labels for payment time, so each new value was checked by reading the quoted sentence.
+
+| CUAD contracts | Value found before | Value found after |
+| :--- | :--- | :--- |
+| 408 development (rule written on these) | 12 | 58 |
+| 102 unseen (run once) | 8 | 17 |
+
+All 9 new values on the unseen contracts are real invoice payment times, but 3 of them cover only one kind of payment (a purchase order share, playoff fees, milestones). How many payment times are still missed was not measured. Business days are not reported.
 
 #### Segmenter Regression Fix & Quality on Real CUAD Contracts
 Prior to commit `12f8107`, recitals handling was unconstrained; an unanchored match on `NOW, THEREFORE` or `IT IS HEREBY AGREED` wiped all previously parsed draft clauses into preamble clause `0`.
@@ -285,7 +320,7 @@ Run on 2026-12-24 at commit `5db664c`, prompt hash `46f58e27c28e`, model `openai
 - An AI graded the answers, not a lawyer. The same AI wrote the 12 questions for R05 and R07, before seeing any answer.
 - 46 questions over 8 contracts is a small sample. G01, G03 and G07 were processed but have no questions.
 - The harness's automatic abstention rate (50%) is not used: it misses correct answers worded as "the contract does not say how many".
-- Integrity check on the 11 files: G01 scores "high" on two white boxes over page headers, probably a false alarm. R03 scores "high" on real edits that removed draft notes. Clause labelling passed its 10-second limit on two long contracts.
+- Integrity check on the 11 files: G01 scored "high" on two white boxes over page headers; this was a false alarm, fixed in `6ad6548`. R03 scores "high" on real edits that removed draft notes. Clause labelling passed its 10-second limit on two long contracts. Fixed in `5e29cb7`: labelling the 11 files took 7.7 s in total instead of 33.1 s, and the slowest (G01, 248 pages) 2.2 s instead of 9.3 s, with identical labels. Timed on a laptop with other work running. If time ever runs out, the report now says how many clauses were labelled.
 
 ## Module 6: Ask ClauseGuard Evaluation Scorecard
 

@@ -12,12 +12,14 @@ from typing import Any
 import httpx
 
 from clauseguard.llm.base import (
+    LENGTH_STOP_REASONS,
     LLMAuthError,
     LLMEmptyResponseError,
     LLMError,
     LLMProvider,
     LLMResponse,
     LLMTimeoutError,
+    LLMTruncatedError,
     ModelInfo,
 )
 
@@ -77,6 +79,7 @@ class OpenAICompatProvider(LLMProvider):
         *,
         system: str | None = None,
         stop: list[str] | None = None,
+        max_tokens: int | None = None,
     ) -> LLMResponse:
         messages = []
         if system:
@@ -87,11 +90,12 @@ class OpenAICompatProvider(LLMProvider):
             "model": self.model,
             "messages": messages,
             "temperature": self.temperature,
-            "max_tokens": self.max_tokens,
+            "max_tokens": max_tokens or self.max_tokens,
         }
         if stop:
             payload["stop"] = stop
 
+        spent_tokens = 0
         for empty_attempt in range(2):
             resp = None
             t0 = time.perf_counter()
@@ -151,6 +155,14 @@ class OpenAICompatProvider(LLMProvider):
             tokens = usage.get("completion_tokens", max(1, len(text.split())))
             stop_reason = choices[0].get("finish_reason", "stop")
 
+            spent_tokens += tokens
+            if stop_reason in LENGTH_STOP_REASONS and empty_attempt == 0 and max_tokens is None:
+                # Reasoning models can spend most of the limit before the visible answer starts.
+                payload["max_tokens"] = self.max_tokens * 2
+                if text.strip():
+                    logger.warning("Reply from %s was cut off at %d tokens; retrying once with %d.", self.model, self.max_tokens, payload["max_tokens"])
+                    continue
+
             if not text.strip():
                 if empty_attempt == 0:
                     logger.warning(
@@ -167,7 +179,7 @@ class OpenAICompatProvider(LLMProvider):
 
             return LLMResponse(
                 content=text,
-                token_count=tokens,
+                token_count=spent_tokens,
                 latency_ms=elapsed_ms,
                 model=self.model,
                 stop_reason=stop_reason,
@@ -198,6 +210,7 @@ class OpenAICompatProvider(LLMProvider):
 
         for empty_attempt in range(2):
             yielded_any = False
+            cut_off = False
             try:
                 with httpx.Client(timeout=self.timeout_seconds) as client:
                     with client.stream("POST", self.endpoint, headers=self._headers(), json=payload) as resp:
@@ -220,6 +233,8 @@ class OpenAICompatProvider(LLMProvider):
 
                             choices = evt.get("choices", [])
                             if choices:
+                                if choices[0].get("finish_reason") in LENGTH_STOP_REASONS:
+                                    cut_off = True
                                 delta = choices[0].get("delta", {})
                                 text_piece = delta.get("content", "")
                                 if text_piece:
@@ -232,8 +247,12 @@ class OpenAICompatProvider(LLMProvider):
                 raise LLMError(f"Streaming error: {exc}") from exc
 
             if yielded_any:
+                if cut_off:
+                    raise LLMTruncatedError(f"Stream from {self.model} was cut off at {payload['max_tokens']} tokens")
                 return
             if empty_attempt == 0:
+                if cut_off:
+                    payload["max_tokens"] = self.max_tokens * 2
                 logger.warning("Empty stream from %s (model=%s); retrying once...", self.endpoint, self.model)
                 time.sleep(1.0)
                 continue

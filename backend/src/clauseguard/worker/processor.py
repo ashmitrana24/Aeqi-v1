@@ -15,6 +15,7 @@ Processes one job message from the Redis stream:
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -23,7 +24,7 @@ from typing import Any
 from sqlalchemy import delete, select
 
 from clauseguard.clauses.attributes import extract_all_document_attributes
-from clauseguard.clauses.model import classify_clause
+from clauseguard.clauses.model import label_clauses
 from clauseguard.config import Settings, get_settings
 from clauseguard.consistency import ConsistencySettings
 from clauseguard.consistency import analyze as analyze_consistency
@@ -42,7 +43,9 @@ from clauseguard.db.models import (
 from clauseguard.db.session import get_session
 from clauseguard.forensics.models import FORENSICS_VERSION, ForensicsSettings
 from clauseguard.forensics.run import analyze
+from clauseguard.parsing.convert import docx_to_pdf
 from clauseguard.parsing.parse_document import ParseError, parse_document
+from clauseguard.parsing.word import WordFileError, prepare_word_file
 from clauseguard.queue import backoff as qb
 from clauseguard.queue import streams as qs
 from clauseguard.risk.aggregate import summarize
@@ -165,6 +168,23 @@ def process_job_message(
     return True
 
 
+def _convert_and_store(
+    document_id: uuid.UUID, job_id: uuid.UUID, docx: bytes, store: FileStore, cfg: Settings
+) -> str:
+    """Convert to PDF and point the document at it, so a retry does not convert again."""
+    pdf = docx_to_pdf(docx, cfg)
+    key = store.save(pdf, hashlib.sha256(pdf).hexdigest())
+    with get_session() as session:
+        doc = session.get(Document, document_id)
+        if doc is None:
+            store.delete(key)
+            raise PermanentError(f"Document {document_id} was deleted during conversion")
+        doc.storage_key = key
+        if job := session.get(Job, job_id):  # conversion used up part of the lease
+            job.lease_expires_at = datetime.now(UTC) + timedelta(seconds=cfg.lease_seconds)
+    return key
+
+
 def _execute_parsing(
     document_id: uuid.UUID,
     job_id: uuid.UUID,
@@ -177,12 +197,21 @@ def _execute_parsing(
         if doc is None:
             raise PermanentError(f"Document {document_id} not found in DB")
         storage_key = doc.storage_key
+        source_key = doc.source_key
         owner_id = doc.user_id
 
     logger.info("Executing parsing for document %s (owner: %s, job: %s)", document_id, owner_id, job_id)
 
+    word_findings = None
     try:
+        if source_key is not None:
+            word = prepare_word_file(store.read(source_key))
+            word_findings = word.findings
+            if storage_key == source_key:
+                storage_key = _convert_and_store(document_id, job_id, word.docx, store, cfg)
         pdf_bytes = store.read(storage_key)
+    except WordFileError as exc:
+        raise ParseError(str(exc)) from exc
     except FileNotFoundError as exc:
         raise PermanentError(f"File not found in storage: {storage_key}") from exc
 
@@ -198,7 +227,7 @@ def _execute_parsing(
     if cfg.forensics_enabled:
         try:
             f_settings = ForensicsSettings(budget_seconds=cfg.forensics_budget_seconds)
-            forensics_report = analyze(pdf_bytes, f_settings)
+            forensics_report = analyze(pdf_bytes, f_settings, word_findings=word_findings)
         except Exception as exc:
             logger.warning("Forensics analysis failed on document %s: %s", document_id, exc, exc_info=True)
             forensics_error = str(exc) or type(exc).__name__
@@ -218,23 +247,19 @@ def _execute_parsing(
     clause_label_records: list[dict[str, Any]] = []
     doc_attributes = None
     clauses_error = None
+    clauses_status = "ok"
     clauses_duration_ms = 0
     if cfg.clauses_enabled:
         start_clauses_t = datetime.now(UTC)
         try:
-            clause_labels_list = []
-            for c in parsed.clauses:
-                # check time budget
-                elapsed = (datetime.now(UTC) - start_clauses_t).total_seconds()
-                if elapsed > cfg.clauses_budget_seconds:
-                    logger.warning(
-                        "Clauses classification exceeded budget (%ss) on doc %s",
-                        cfg.clauses_budget_seconds,
-                        document_id,
-                    )
-                    break
-                preds = classify_clause(c.text, heading=c.heading)
-                clause_labels_list.append([p["label"] for p in preds])
+            clause_predictions = label_clauses(parsed.clauses, cfg.clauses_budget_seconds)
+            if len(clause_predictions) < len(parsed.clauses):
+                clauses_status = "partial"
+                clauses_error = (
+                    f"Only the first {len(clause_predictions)} of {len(parsed.clauses)} clauses "
+                    "were labelled before the time limit."
+                )
+            for c, preds in zip(parsed.clauses, clause_predictions, strict=False):
                 for p in preds:
                     clause_label_records.append({
                         "clause_id": c.clause_id,
@@ -250,12 +275,16 @@ def _execute_parsing(
             ]
             doc_attributes = extract_all_document_attributes(
                 clause_combined_texts,
-                clause_labels=clause_labels_list,
+                clause_labels=[
+                    [p["label"] for p in preds]
+                    for preds in clause_predictions + [[]] * (len(parsed.clauses) - len(clause_predictions))
+                ],
             )
             clauses_duration_ms = round((datetime.now(UTC) - start_clauses_t).total_seconds() * 1000)
         except Exception as exc:
             logger.warning("Clause classification failed on document %s: %s", document_id, exc)
             clauses_error = str(exc)
+            clauses_status = "error"
 
     # Idempotent write: atomic replace in single transaction
     with get_session() as session:
@@ -424,7 +453,7 @@ def _execute_parsing(
                 document_id=document_id,
                 module="clauses",
                 version="1.0.0",
-                status="ok" if clauses_error is None else "error",
+                status=clauses_status,
                 duration_ms=clauses_duration_ms,
                 error=clauses_error[:2048] if clauses_error else None,
                 detector_status={
@@ -469,7 +498,7 @@ def _execute_parsing(
         if cfg.clauses_enabled:
             cov_runs.append({
                 "module": "clauses",
-                "status": "ok" if clauses_error is None else "error",
+                "status": clauses_status,
                 "error": clauses_error,
             })
 

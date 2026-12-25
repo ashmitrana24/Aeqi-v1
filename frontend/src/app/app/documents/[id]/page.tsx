@@ -11,6 +11,7 @@ import {
   AlertCircle,
   Loader2,
   Sparkles,
+  FileDown,
   GitCompare,
 } from "lucide-react";
 import * as Tabs from "@radix-ui/react-tabs";
@@ -383,6 +384,15 @@ export default function DocumentReportPage({ params }: DocumentPageProps) {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            <a
+              href={api.getReportUrl(docId)}
+              download
+              aria-label="Download report as PDF"
+              className={tactileButtonClasses("secondary", "sm")}
+            >
+              <FileDown className="size-3.5" aria-hidden="true" />
+              <span className="hidden md:inline">Download report</span>
+            </a>
             <button
               type="button"
               onClick={() => setShowCompareDialog(true)}

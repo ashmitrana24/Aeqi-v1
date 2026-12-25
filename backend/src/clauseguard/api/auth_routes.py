@@ -10,7 +10,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from fastapi.responses import JSONResponse
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session as DBSession
 
 from clauseguard.api.deps import get_cfg, get_db, get_store
@@ -54,7 +54,7 @@ from clauseguard.auth.sessions import (
 from clauseguard.config import Settings
 from clauseguard.db.models import Document, EmailToken, Session, User
 from clauseguard.schemas.api import ErrorResponse
-from clauseguard.storage.file_store import FileStore
+from clauseguard.storage.file_store import FileStore, delete_unused_files, stored_files
 
 logger = logging.getLogger("clauseguard.api.auth_routes")
 
@@ -680,19 +680,14 @@ def delete_account(
         select(Document).where(Document.user_id == current_user.id)
     ).scalars().all()
 
-    storage_keys = [d.storage_key for d in user_docs]
+    storage_keys = stored_files(user_docs)
 
     # 2. Delete user row (cascades to documents, findings, feedback, jobs, clauses, sessions, tokens)
     db.delete(current_user)
     db.flush()
 
     # 3. Check orphaned files in storage
-    for key in storage_keys:
-        other_refs = db.execute(
-            select(func.count(Document.id)).where(Document.storage_key == key)
-        ).scalar_one()
-        if other_refs == 0:
-            store.delete(key)
+    delete_unused_files(db, store, storage_keys)
 
     db.commit()
     res = Response(status_code=204)

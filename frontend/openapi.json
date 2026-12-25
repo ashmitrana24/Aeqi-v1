@@ -433,7 +433,7 @@
     "/v1/documents": {
       "post": {
         "summary": "Upload Document",
-        "description": "Upload a PDF. Verified users only.\n\nReturns 202 (new) or 200 (duplicate for current user).",
+        "description": "Upload a PDF or a Word (.docx) file. Verified users only.\n\nReturns 202 (new) or 200 (duplicate for current user).",
         "operationId": "upload_document_v1_documents_post",
         "requestBody": {
           "required": true,
@@ -769,6 +769,46 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/documents/{document_id}/report": {
+      "get": {
+        "summary": "Download Report",
+        "description": "The full review as a PDF. Always built from the current stored results.",
+        "operationId": "download_report_v1_documents__document_id__report_get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "409": {
+            "description": "The analysis has not finished"
           },
           "422": {
             "description": "Validation Error",

@@ -162,6 +162,9 @@ class Document(Base):
     original_filename: Mapped[str] = mapped_column(String(1024), nullable=False)
     size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
     storage_key: Mapped[str] = mapped_column(String(256), nullable=False)
+    # The uploaded Word file. Equal to storage_key until the worker has converted it to PDF;
+    # None when the upload was a PDF.
+    source_key: Mapped[str | None] = mapped_column(String(256), nullable=True)
     page_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     pdf_metadata: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     needs_ocr: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
