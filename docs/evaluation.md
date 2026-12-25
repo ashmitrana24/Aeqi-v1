@@ -298,7 +298,7 @@ Run on 2026-12-24 at commit `5db664c`, prompt hash `46f58e27c28e`, model `openai
 - An AI graded the answers, not a lawyer. The same AI wrote the 12 questions for R05 and R07, before seeing any answer.
 - 46 questions over 8 contracts is a small sample. G01, G03 and G07 were processed but have no questions.
 - The harness's automatic abstention rate (50%) is not used: it misses correct answers worded as "the contract does not say how many".
-- Integrity check on the 11 files: G01 scored "high" on two white boxes over page headers; this was a false alarm, fixed in `6ad6548`. R03 scores "high" on real edits that removed draft notes. Clause labelling passed its 10-second limit on two long contracts.
+- Integrity check on the 11 files: G01 scored "high" on two white boxes over page headers; this was a false alarm, fixed in `6ad6548`. R03 scores "high" on real edits that removed draft notes. Clause labelling passed its 10-second limit on two long contracts. Fixed in `5e29cb7`: labelling the 11 files took 7.7 s in total instead of 33.1 s, and the slowest (G01, 248 pages) 2.2 s instead of 9.3 s, with identical labels. Timed on a laptop with other work running. If time ever runs out, the report now says how many clauses were labelled.
 
 ## Module 6: Ask ClauseGuard Evaluation Scorecard
 
