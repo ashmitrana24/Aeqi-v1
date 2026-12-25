@@ -4,6 +4,7 @@ TEST_CONVERTER_URL points at a real one."""
 from __future__ import annotations
 
 import os
+import unicodedata
 import uuid
 from pathlib import Path
 
@@ -37,6 +38,7 @@ def _fake_pdf(_docx: bytes, _cfg: Settings) -> bytes:
              "5. Notice. Notice by email is valid."]
     for i, line in enumerate(lines):
         page.insert_text((72, 90 + 40 * i), line)
+    pdf.set_metadata({"producer": "Converter"})
     return pdf.tobytes()
 
 
@@ -124,3 +126,18 @@ def test_refused_uploads(word_client: TestClient) -> None:
 def test_word_is_refused_without_a_converter(client: TestClient) -> None:
     resp = _upload(client)
     assert (resp.status_code, resp.json()["error"]) == (400, "not_a_pdf")
+
+
+def test_report_for_a_word_contract(word_client: TestClient, cfg: Settings) -> None:
+    doc_id = _upload(word_client).json()["document_id"]
+    Worker(cfg=cfg).run_once()
+    resp = word_client.get(f"/v1/documents/{doc_id}/report")
+    assert resp.status_code == 200, resp.text
+    assert "deal.pdf" in resp.headers["content-disposition"]
+    # NFKC splits the "fi" the font joins into one character
+    raw = "".join(p.get_text() for p in pymupdf.open(stream=resp.content))
+    text = " ".join(unicodedata.normalize("NFKC", raw).split())
+    assert "Word file contents" in text
+    assert "Not possible for a Word file" in text
+    assert "PDF written by" not in text, "the converter is not the maker of the user's file"
+    assert 'hashfile "contract.docx"' in text

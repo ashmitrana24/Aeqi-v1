@@ -26,6 +26,20 @@ FINDINGS: dict[str, Guidance] = {
          "Ask the sender why they are there.",
          "Ask for a clean copy without them, and sign only that copy."),
     ),
+    "tracked_changes": Guidance(
+        "The Word file still holds suggested additions or deletions that nobody has accepted or rejected.",
+        "The wording is not final. This is normal while a contract is being negotiated, but not in a copy that is ready to sign. This "
+        "report reads the contract as if every change had been accepted.",
+        ("Open the file in Word and use the Review tab to see each change and who made it.",
+         "Agree on each change with the other side, then accept or reject it.",
+         "Upload the final version and check it again before signing."),
+    ),
+    "word_comments": Guidance(
+        "The Word file has comments in the margin. They are not part of the contract, and this report did not analyse them.",
+        "A comment may show a point that is still open, or a private note that was not meant for you.",
+        ("Read the comments in Word and check that each open point is settled.",
+         "Have the comments removed before the contract is signed."),
+    ),
     "signature_invalid": Guidance(
         "The file has a digital signature that no longer matches the file's contents, or that could not be confirmed.",
         "A digital signature is meant to show that nothing changed after signing. If it does not match, it cannot be used to show that.",

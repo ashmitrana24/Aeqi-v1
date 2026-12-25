@@ -746,7 +746,7 @@ def download_report(
     document = db.get_one(Document, document_id)
     risk = _get_or_compute_risk_summary(db, document_id, cfg)
     pdf = build_report(load_report_data(db, document, risk, get_clause_risk(db, document), cfg))
-    stem = re.sub(r"[^A-Za-z0-9._ -]+", "_", document.original_filename.removesuffix(".pdf"))[:100].strip() or "contract"
+    stem = re.sub(r"[^A-Za-z0-9._ -]+", "_", re.sub(r"\.(pdf|docx)$", "", document.original_filename, flags=re.IGNORECASE))[:100].strip() or "contract"
     return Response(
         content=pdf,
         media_type="application/pdf",

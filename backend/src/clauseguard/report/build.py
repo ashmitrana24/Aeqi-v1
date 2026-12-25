@@ -29,6 +29,7 @@ from clauseguard.db.models import (
     FindingFeedbackRow,
     FindingRow,
 )
+from clauseguard.forensics.models import WORD_SOURCE_DETECTOR
 from clauseguard.report.guidance import FINDINGS, TERMS, Guidance
 from clauseguard.report.render import BODY, CELL_PADDING, render_pdf
 from clauseguard.risk.aggregate import CoverageNote, RiskSummary, is_scored, score_by_type
@@ -58,6 +59,7 @@ CHECKS: dict[tuple[str, str], tuple[str, str]] = {
     ("pdf_forensics", "metadata"): ("File dates and tools", "Checks the file's own dates and software names for contradictions."),
     ("pdf_forensics", "signatures"): ("Digital signatures", "Checks whether any digital signature still matches the file, and whether the file changed after signing."),
     ("pdf_forensics", "active_content"): ("Active content", "Looks for scripts, launch actions and annotations placed over the text."),
+    ("pdf_forensics", WORD_SOURCE_DETECTOR): ("Word file contents", "Looks for tracked changes, comments and hidden text in the Word file."),
     ("consistency", "pairs"): ("Figures and words", "Compares amounts written in figures with the same amounts in words, and recalculates percentages."),
     ("consistency", "dates"): ("Dates", "Checks that start, end and term dates fit together."),
     ("consistency", "parties"): ("Party names", "Checks that each party is named the same way throughout."),
@@ -605,9 +607,12 @@ def _checks(data: ReportData) -> str:
             }.get(str(d.get("status")), '<span class="critical">Failed</span>')
             count = d.get("finding_count")
             rows.append([f"<b>{_t(name)}</b>", about, status, str(count) if d.get("status") == "ok" and count is not None else "-"])
+    from_word = data.document.source_key is not None
     for key, (name, about) in CHECKS.items():
-        if key not in seen:
-            rows.append([f"<b>{name}</b>", about, '<span class="medium">No record</span>', "-"])
+        if key in seen or (key[1] == WORD_SOURCE_DETECTOR and not from_word):
+            continue
+        reason = "Not possible for a Word file" if from_word and key[0] == "pdf_forensics" else "No record"
+        rows.append([f"<b>{name}</b>", about, f'<span class="medium">{reason}</span>', "-"])
     out += _table([("Check", 22), ("What it does", 48), ("Result", 16), ("Findings", 14)], rows)
 
     notes = [n for n in data.risk.coverage_notes if n.level == "warning"]
@@ -626,7 +631,13 @@ def _checks(data: ReportData) -> str:
 
 def _file_record(data: ReportData) -> str:
     doc = data.document
-    meta = doc.pdf_metadata or {}
+    meta = dict(doc.pdf_metadata or {})
+    from_word = doc.source_key is not None
+    if from_word:
+        # These describe our own conversion to PDF, not the file the user was sent.
+        for key in ("creator", "producer", "creationDate", "modDate"):
+            meta.pop(key, None)
+    sample = "contract.docx" if from_word else "contract.pdf"
     rows = [
         ["File name", _t(doc.original_filename)],
         ["SHA-256 fingerprint", f'<span class="mono">{_t(doc.sha256[:32])}<br/>{_t(doc.sha256[32:])}</span>'],
@@ -651,5 +662,5 @@ def _file_record(data: ReportData) -> str:
         "<p>Calculate the SHA-256 fingerprint of your copy and compare it with the one above. If a single character of the file "
         "changed, the fingerprint is different. The dates and names stored inside a file can be edited by anyone, so treat them "
         "as claims, not proof.</p>"
-        '<p class="mono">Windows: certutil -hashfile "contract.pdf" SHA256<br/>Mac: shasum -a 256 "contract.pdf"</p>'
+        f'<p class="mono">Windows: certutil -hashfile "{sample}" SHA256<br/>Mac: shasum -a 256 "{sample}"</p>'
     )
