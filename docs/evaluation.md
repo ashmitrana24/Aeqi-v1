@@ -84,6 +84,19 @@ Deterministic semantic and structural consistency verification engine analyzing 
 | `numbering_gap` | Non-sequential clause numbering gap | **LOW** | Potential omitted clause or formatting irregularity. |
 
 > [!NOTE]
+#### Date check on real contracts, before and after (2026-12-25, `94965d1`)
+The check missed "commences on" as a start date, and took periods of other duties, such as a non-compete or a product warranty, as the length of the contract. Both were found on a made-up sample contract. CUAD text, dates read month first, same contracts before and after:
+
+| Set | Findings before | Findings after | Note |
+| :--- | :--- | :--- | :--- |
+| 408 CUAD development contracts (train and validation) | 6 | 1 | Each of the 5 removed findings was read by hand and was false. The one kept is a real conflict. |
+| 102 CUAD test contracts, run once | 2 | 2 | No change. Both are amendments that quote dates of the earlier agreement, so probably false. Not used for tuning. |
+| 32 synthetic files with a shifted date (seed 4242, train and validation) | 32 found | 32 found | No loss of detection. |
+| 368 other files in the same set | 3 flagged | 0 flagged | |
+
+- The new "commences on" rule found no new true conflict in CUAD. Its benefit is shown only by unit tests and the sample contract.
+- The rules were adjusted while looking at the development contracts, so the development row is not an unbiased estimate.
+
 > **Consistency Unit Test Suite Growth (86 Tests Passing)**:
 > In earlier commits (`84d3ef6`), the consistency suite contained 58 tests, later expanding to 77 (`6ed39ea`) and 81 (`12f8107`). Today with regression tests added for retroactive dates and corporate affiliate modifiers, the suite comprises **86 passing unit tests**. An earlier perceived drop from "58 to 41" occurred when running pytest selectively against only 3 individual test files (`test_clauses.py` [14] + `test_numbering.py` [8] + `test_references.py` [19] = 41 tests). Zero tests were removed or merged; 28 tests were added.
 
