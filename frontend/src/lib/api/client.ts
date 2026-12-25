@@ -453,6 +453,11 @@ export class AeqiClient {
     return `${this.baseUrl}/v1/documents/${id}/file`;
   }
 
+  /** Plain link target: the browser sends the session cookie and downloads the PDF. */
+  public getReportUrl(id: string): string {
+    return `${this.baseUrl}/v1/documents/${id}/report`;
+  }
+
   // --- Document Comparison (Module 7) ---
   public async createComparison(
     docAId: string,

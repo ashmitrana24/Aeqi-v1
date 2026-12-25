@@ -783,6 +783,46 @@
         }
       }
     },
+    "/v1/documents/{document_id}/report": {
+      "get": {
+        "summary": "Download Report",
+        "description": "The full review as a PDF. Always built from the current stored results.",
+        "operationId": "download_report_v1_documents__document_id__report_get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "409": {
+            "description": "The analysis has not finished"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/documents/{document_id}/file": {
       "get": {
         "summary": "Get Document File",
