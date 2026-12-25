@@ -35,6 +35,8 @@ Aeqi is the product name. The code, packages and services use the internal name 
 
 - **PDF forensics.** Finds incremental saves that changed amounts or dates, hidden and invisible text,
   white-out overlays, broken digital signatures, suspicious metadata and active content (JavaScript, `/Launch`).
+- **Word upload.** Accepts `.docx`, converts it to PDF for review, and reports tracked changes, comments and
+  hidden text. Tracked changes are read as if accepted. Edit history and signatures cannot be checked in a Word file.
 - **Consistency checks.** Deterministic rules for figure/word mismatches (`thirty (45) days`), impossible
   date orders, dangling cross-references, undefined parties, duplicate and missing clause numbers.
 - **Clause classification and key terms.** Labels clauses across 45 legal categories and extracts
@@ -74,6 +76,7 @@ or `ollama`). If the model cannot generate an answer, Ask shows the closest matc
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Radix UI, TanStack Query, react-pdf |
 | API and workers | Python 3.11+, FastAPI, SQLAlchemy 2, Alembic, Pydantic v2 |
 | PDF analysis | PyMuPDF, pyHanko |
+| Word conversion | LibreOffice, in a container with no internet access |
 | Data | PostgreSQL 16, Redis 7 (Streams) |
 | Testing | pytest, Vitest, Testing Library, Playwright, axe-core |
 
@@ -84,6 +87,7 @@ backend/     FastAPI app, worker, analysis engines, Alembic migrations, tests
   src/clauseguard/
     api/  auth/  db/  queue/  worker/  storage/  parsing/  mail/
     forensics/  consistency/  clauses/  risk/  ask/  compare/  llm/
+converter/   Word-to-PDF service (LibreOffice)
 frontend/    Next.js app: landing, auth, workbench; Vitest unit and Playwright e2e tests
 datagen/     Synthetic contract generator with labelled tampering, used to build eval data
 eval/        Evaluation scripts for real and synthetic contracts
@@ -128,6 +132,7 @@ and its default). The ones you are most likely to change:
 | `LLM_MODEL`, `LLM_API_KEY`, `LLM_BASE_URL` | | Provider model, key and endpoint for Ask. |
 | `REQUIRE_EMAIL_VERIFICATION` | `true` | Users must verify their email before uploading or asking. |
 | `MAX_UPLOAD_BYTES`, `MAX_PAGES` | 25 MB, 500 | Upload limits. |
+| `CONVERTER_URL` | empty | Address of the Word converter. Docker Compose sets it. Empty means only PDF uploads are accepted. |
 | `ADMIN_EMAILS` | empty | Comma-separated emails allowed to use admin-only features. Accounts must be verified. Check with `GET /v1/admin/whoami`. |
 
 > [!WARNING]
