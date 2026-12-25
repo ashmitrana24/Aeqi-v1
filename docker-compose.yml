@@ -53,6 +53,7 @@ services:
       - DATABASE_URL=postgresql+psycopg://clauseguard:clauseguard@postgres:5432/clauseguard
       - REDIS_URL=redis://redis:6379/0
       - STORAGE_DIR=/app/storage
+      - CONVERTER_URL=http://converter:8100
     ports:
       - "8000:8000"
     volumes:
@@ -74,8 +75,10 @@ services:
       - DATABASE_URL=postgresql+psycopg://clauseguard:clauseguard@postgres:5432/clauseguard
       - REDIS_URL=redis://redis:6379/0
       - STORAGE_DIR=/app/storage
+      - CONVERTER_URL=http://converter:8100
     volumes:
       - storage_data:/app/storage
+    networks: [default, converter]
     depends_on:
       postgres:
         condition: service_healthy
@@ -83,6 +86,25 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+
+  # Opens Word files written by strangers, so it gets no internet, no secrets, no database
+  # and no writable disk. Only the worker can reach it.
+  converter:
+    build:
+      context: ./converter
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    pids_limit: 200
+    networks: [converter]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8100/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
   web:
     build:
@@ -99,6 +121,10 @@ services:
       - NEXT_PUBLIC_API_URL=/api
     depends_on:
       - api
+
+networks:
+  converter:
+    internal: true
 
 volumes:
   postgres_data:
