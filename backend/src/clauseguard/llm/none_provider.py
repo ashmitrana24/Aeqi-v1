@@ -27,6 +27,7 @@ class NoneProvider(LLMProvider):
         *,
         system: str | None = None,
         stop: list[str] | None = None,
+        max_tokens: int | None = None,
     ) -> LLMResponse:
         raise LLMDisabledError(
             "LLM provider is not configured. Set LLM_PROVIDER to fake, anthropic, openai, or ollama."

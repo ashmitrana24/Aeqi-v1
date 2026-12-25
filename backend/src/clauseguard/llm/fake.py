@@ -112,6 +112,7 @@ class FakeProvider(LLMProvider):
         *,
         system: str | None = None,
         stop: list[str] | None = None,
+        max_tokens: int | None = None,
     ) -> LLMResponse:
         for empty_attempt in range(2):
             t0 = time.perf_counter()

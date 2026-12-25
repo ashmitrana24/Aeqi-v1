@@ -110,10 +110,9 @@ def test_hidden_text_matching_is_case_and_whitespace_insensitive_and_ignores_evi
 
 def test_execute_ask_notes_hidden_content_excluded(monkeypatch):
     """When hidden_excluded is True, execute_ask notes it in the final answer."""
-    from types import SimpleNamespace
-
     from clauseguard.ask import answer as answer_mod
     from clauseguard.config import Settings
+    from clauseguard.llm import LLMResponse
 
     chunks = [
         RetrievalChunk(
@@ -150,8 +149,8 @@ def test_execute_ask_notes_hidden_content_excluded(monkeypatch):
     monkeypatch.setattr(answer_mod, "get_open_integrity_findings", lambda *a, **kw: [])
 
     class FakeProvider:
-        def generate(self, prompt: str, system: str = "") -> SimpleNamespace:
-            return SimpleNamespace(content="The fee is Rs. 18,50,000 [1].", token_count=10)
+        def generate(self, prompt: str, system: str = "") -> LLMResponse:
+            return LLMResponse(content="The fee is Rs. 18,50,000 [1].", token_count=10, latency_ms=1, model="fake")
 
     finding = MagicMock(
         module="pdf_forensics",

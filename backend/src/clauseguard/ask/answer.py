@@ -8,7 +8,7 @@ import re
 import time
 import unicodedata
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -40,6 +40,9 @@ MONEY_RE = re.compile(
     r"(?:Rs\.?|INR|\$|USD|EUR|\u20ac|GBP|\u00a3)\s*[0-9]+(?:,[0-9]+)*(?:\.[0-9]{2})?",
     re.IGNORECASE,
 )
+
+CUT_OFF_NOTE = "[This answer was cut off before it was finished. Read the cited clauses, or ask a narrower question.]"
+CUT_OFF_REASON = "The answer was cut off at the length limit, so it is incomplete."
 
 ABSTENTION_PHRASES = (
     "i couldn't find anything about that in this contract",
@@ -779,6 +782,16 @@ def construct_prompt(
     return "\n".join(parts), hidden_excluded
 
 
+def mark_cut_off(verification: GroundingVerificationResult) -> GroundingVerificationResult:
+    """An incomplete answer is never shown as verified, even if every citation in it checks out."""
+    return replace(
+        verification,
+        is_grounded=False,
+        kind="answered",
+        warnings=[*verification.warnings, CUT_OFF_REASON],
+    )
+
+
 @dataclass(frozen=True)
 class AnswerExecutionResult:
     """Full result of answering pipeline."""
@@ -928,6 +941,7 @@ def execute_ask(
         model_ms = (time.perf_counter() - t_mod0) * 1000.0
         raw_answer = resp.content
         token_count = resp.token_count
+        cut_off = resp.truncated
     except LLMEmptyResponseError as exc:
         logger.error("LLM empty response error: %s", exc)
         elapsed_ms = int((time.perf_counter() - t0) * 1000)
@@ -1009,7 +1023,8 @@ def execute_ask(
     # Safe retry (at most once) for repairable verification failures:
     # unverified quotes, unlabelled/unverified monetary amounts, or uncited factual sentences.
     has_repairable_failure = (
-        not verification.is_grounded
+        not cut_off
+        and not verification.is_grounded
         and verification.kind not in ("abstention", "declined_advice", "declined_instruction")
         and not is_abstention_answer(raw_answer, retrieval.chunks)
         and (
@@ -1066,7 +1081,8 @@ def execute_ask(
                 + len(retry_verification.unverified_monetary_amounts)
                 + len(retry_verification.unsupported_sentences)
             )
-            if retry_verification.is_grounded or new_issues < prev_issues:
+            # A cut-off fragment has few citation issues, so it must never replace a complete draft.
+            if not retry_resp.truncated and (retry_verification.is_grounded or new_issues < prev_issues):
                 raw_answer = retry_raw
                 verification = retry_verification
             if retry_resp.token_count:
@@ -1076,6 +1092,10 @@ def execute_ask(
 
     final_answer = restore_sensitive_pii(raw_answer, pii_mapping)
     final_answer = strip_citations_from_calculations(final_answer)
+
+    if cut_off:
+        final_answer += f"\n\n{CUT_OFF_NOTE}"
+        verification = mark_cut_off(verification)
 
     # If the document has open integrity findings on retrieved clauses, ensure the answer includes a short note
     if open_integrity_findings and verification.kind not in ("abstention", "declined_advice", "declined_instruction"):
