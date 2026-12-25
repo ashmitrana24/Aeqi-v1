@@ -70,7 +70,7 @@ def test_reprocess_document_replace_clauses_stage() -> None:
     dummy_parsed.pages = []
 
     with patch("clauseguard.worker.reprocess.parse_document", return_value=dummy_parsed):
-        with patch("clauseguard.worker.reprocess.classify_clause", return_value=[{"label": "general", "score": 0.9, "method": "test", "evidence": "text"}]):
+        with patch("clauseguard.worker.reprocess.label_clauses", return_value=[[{"label": "general", "score": 0.9, "method": "test", "evidence": "text"}]]):
             with patch("clauseguard.worker.reprocess.extract_all_document_attributes") as mock_attr:
                 mock_attr.return_value = MagicMock(
                     governing_law_jurisdiction="Delaware",

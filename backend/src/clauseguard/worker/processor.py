@@ -23,7 +23,7 @@ from typing import Any
 from sqlalchemy import delete, select
 
 from clauseguard.clauses.attributes import extract_all_document_attributes
-from clauseguard.clauses.model import classify_clause
+from clauseguard.clauses.model import label_clauses
 from clauseguard.config import Settings, get_settings
 from clauseguard.consistency import ConsistencySettings
 from clauseguard.consistency import analyze as analyze_consistency
@@ -218,23 +218,19 @@ def _execute_parsing(
     clause_label_records: list[dict[str, Any]] = []
     doc_attributes = None
     clauses_error = None
+    clauses_status = "ok"
     clauses_duration_ms = 0
     if cfg.clauses_enabled:
         start_clauses_t = datetime.now(UTC)
         try:
-            clause_labels_list = []
-            for c in parsed.clauses:
-                # check time budget
-                elapsed = (datetime.now(UTC) - start_clauses_t).total_seconds()
-                if elapsed > cfg.clauses_budget_seconds:
-                    logger.warning(
-                        "Clauses classification exceeded budget (%ss) on doc %s",
-                        cfg.clauses_budget_seconds,
-                        document_id,
-                    )
-                    break
-                preds = classify_clause(c.text, heading=c.heading)
-                clause_labels_list.append([p["label"] for p in preds])
+            clause_predictions = label_clauses(parsed.clauses, cfg.clauses_budget_seconds)
+            if len(clause_predictions) < len(parsed.clauses):
+                clauses_status = "partial"
+                clauses_error = (
+                    f"Only the first {len(clause_predictions)} of {len(parsed.clauses)} clauses "
+                    "were labelled before the time limit."
+                )
+            for c, preds in zip(parsed.clauses, clause_predictions, strict=False):
                 for p in preds:
                     clause_label_records.append({
                         "clause_id": c.clause_id,
@@ -250,12 +246,16 @@ def _execute_parsing(
             ]
             doc_attributes = extract_all_document_attributes(
                 clause_combined_texts,
-                clause_labels=clause_labels_list,
+                clause_labels=[
+                    [p["label"] for p in preds]
+                    for preds in clause_predictions + [[]] * (len(parsed.clauses) - len(clause_predictions))
+                ],
             )
             clauses_duration_ms = round((datetime.now(UTC) - start_clauses_t).total_seconds() * 1000)
         except Exception as exc:
             logger.warning("Clause classification failed on document %s: %s", document_id, exc)
             clauses_error = str(exc)
+            clauses_status = "error"
 
     # Idempotent write: atomic replace in single transaction
     with get_session() as session:
@@ -424,7 +424,7 @@ def _execute_parsing(
                 document_id=document_id,
                 module="clauses",
                 version="1.0.0",
-                status="ok" if clauses_error is None else "error",
+                status=clauses_status,
                 duration_ms=clauses_duration_ms,
                 error=clauses_error[:2048] if clauses_error else None,
                 detector_status={
@@ -469,7 +469,7 @@ def _execute_parsing(
         if cfg.clauses_enabled:
             cov_runs.append({
                 "module": "clauses",
-                "status": "ok" if clauses_error is None else "error",
+                "status": clauses_status,
                 "error": clauses_error,
             })
 

@@ -22,7 +22,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from clauseguard.clauses.attributes import extract_all_document_attributes
-from clauseguard.clauses.model import classify_clause
+from clauseguard.clauses.model import label_clauses
 from clauseguard.config import Settings, get_settings
 from clauseguard.consistency import ConsistencySettings
 from clauseguard.consistency import analyze as analyze_consistency
@@ -253,10 +253,8 @@ def reprocess_document(
         start_clauses_t = datetime.now(UTC)
         clauses_error = None
         try:
-            clause_labels_list = []
-            for c in parsed.clauses:
-                preds = classify_clause(c.text, heading=c.heading)
-                clause_labels_list.append([p["label"] for p in preds])
+            clause_predictions = label_clauses(parsed.clauses)
+            for c, preds in zip(parsed.clauses, clause_predictions, strict=False):
                 for p in preds:
                     clause_label_records.append({
                         "clause_id": c.clause_id,
@@ -272,7 +270,7 @@ def reprocess_document(
             ]
             doc_attributes = extract_all_document_attributes(
                 clause_combined_texts,
-                clause_labels=clause_labels_list,
+                clause_labels=[[p["label"] for p in preds] for preds in clause_predictions],
             )
             clauses_duration_ms = round((datetime.now(UTC) - start_clauses_t).total_seconds() * 1000)
         except Exception as exc:
