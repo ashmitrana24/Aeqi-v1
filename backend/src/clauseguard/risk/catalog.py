@@ -38,6 +38,23 @@ CATALOG: dict[str, FindingTypeInfo] = {
         ),
         what_to_check="Inspect the hidden text snippet and compare against standard contract provisions.",
     ),
+    "tracked_changes": FindingTypeInfo(
+        type="tracked_changes",
+        category="tampering",
+        title="Unaccepted tracked changes",
+        what_it_means=(
+            "The Word file still contains tracked additions or deletions, so the wording is not final. "
+            "This is normal during negotiation, but not in a contract that is ready to sign."
+        ),
+        what_to_check="Open the file in Word, review each change, then accept or reject it before signing.",
+    ),
+    "word_comments": FindingTypeInfo(
+        type="word_comments",
+        category="tampering",
+        title="Review comments in the Word file",
+        what_it_means="The Word file has margin comments. They are not contract terms and were not analysed.",
+        what_to_check="Read the comments in Word and make sure each open point has been settled.",
+    ),
     "signature_invalid": FindingTypeInfo(
         type="signature_invalid",
         category="tampering",

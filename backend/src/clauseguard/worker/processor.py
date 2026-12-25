@@ -15,6 +15,7 @@ Processes one job message from the Redis stream:
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -42,7 +43,9 @@ from clauseguard.db.models import (
 from clauseguard.db.session import get_session
 from clauseguard.forensics.models import FORENSICS_VERSION, ForensicsSettings
 from clauseguard.forensics.run import analyze
+from clauseguard.parsing.convert import docx_to_pdf
 from clauseguard.parsing.parse_document import ParseError, parse_document
+from clauseguard.parsing.word import WordFileError, prepare_word_file
 from clauseguard.queue import backoff as qb
 from clauseguard.queue import streams as qs
 from clauseguard.risk.aggregate import summarize
@@ -165,6 +168,23 @@ def process_job_message(
     return True
 
 
+def _convert_and_store(
+    document_id: uuid.UUID, job_id: uuid.UUID, docx: bytes, store: FileStore, cfg: Settings
+) -> str:
+    """Convert to PDF and point the document at it, so a retry does not convert again."""
+    pdf = docx_to_pdf(docx, cfg)
+    key = store.save(pdf, hashlib.sha256(pdf).hexdigest())
+    with get_session() as session:
+        doc = session.get(Document, document_id)
+        if doc is None:
+            store.delete(key)
+            raise PermanentError(f"Document {document_id} was deleted during conversion")
+        doc.storage_key = key
+        if job := session.get(Job, job_id):  # conversion used up part of the lease
+            job.lease_expires_at = datetime.now(UTC) + timedelta(seconds=cfg.lease_seconds)
+    return key
+
+
 def _execute_parsing(
     document_id: uuid.UUID,
     job_id: uuid.UUID,
@@ -177,12 +197,21 @@ def _execute_parsing(
         if doc is None:
             raise PermanentError(f"Document {document_id} not found in DB")
         storage_key = doc.storage_key
+        source_key = doc.source_key
         owner_id = doc.user_id
 
     logger.info("Executing parsing for document %s (owner: %s, job: %s)", document_id, owner_id, job_id)
 
+    word_findings = None
     try:
+        if source_key is not None:
+            word = prepare_word_file(store.read(source_key))
+            word_findings = word.findings
+            if storage_key == source_key:
+                storage_key = _convert_and_store(document_id, job_id, word.docx, store, cfg)
         pdf_bytes = store.read(storage_key)
+    except WordFileError as exc:
+        raise ParseError(str(exc)) from exc
     except FileNotFoundError as exc:
         raise PermanentError(f"File not found in storage: {storage_key}") from exc
 
@@ -198,7 +227,7 @@ def _execute_parsing(
     if cfg.forensics_enabled:
         try:
             f_settings = ForensicsSettings(budget_seconds=cfg.forensics_budget_seconds)
-            forensics_report = analyze(pdf_bytes, f_settings)
+            forensics_report = analyze(pdf_bytes, f_settings, word_findings=word_findings)
         except Exception as exc:
             logger.warning("Forensics analysis failed on document %s: %s", document_id, exc, exc_info=True)
             forensics_error = str(exc) or type(exc).__name__

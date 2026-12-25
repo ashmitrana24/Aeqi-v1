@@ -46,6 +46,14 @@ class Settings(BaseSettings):
         default=25 * 1024 * 1024,
         description="Maximum accepted PDF size in bytes (25 MB default)",
     )
+    converter_url: str = Field(
+        default="",
+        description="Base URL of the Word-to-PDF converter. Empty means Word files are not accepted.",
+    )
+    converter_timeout_seconds: float = Field(
+        default=90.0,
+        description="How long to wait for one conversion. Keep it below lease_seconds.",
+    )
     max_pages: int = Field(
         default=500,
         description="Maximum accepted page count per document",

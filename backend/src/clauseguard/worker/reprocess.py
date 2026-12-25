@@ -42,6 +42,7 @@ from clauseguard.db.session import get_session
 from clauseguard.forensics.models import ForensicsSettings
 from clauseguard.forensics.run import analyze as analyze_forensics
 from clauseguard.parsing.parse_document import parse_document
+from clauseguard.parsing.word import prepare_word_file
 from clauseguard.risk.aggregate import summarize
 from clauseguard.storage.file_store import FileStore
 
@@ -93,6 +94,7 @@ def reprocess_document(
 
     try:
         pdf_bytes = store.read(doc.storage_key)
+        word_findings = prepare_word_file(store.read(doc.source_key)).findings if doc.source_key else None
     except FileNotFoundError as exc:
         raise RuntimeError(f"File not found in storage for key {doc.storage_key}") from exc
 
@@ -143,7 +145,7 @@ def reprocess_document(
     forensics_report = None
     if "forensics" in stages and cfg.forensics_enabled:
         f_settings = ForensicsSettings(budget_seconds=cfg.forensics_budget_seconds)
-        forensics_report = analyze_forensics(pdf_bytes, f_settings)
+        forensics_report = analyze_forensics(pdf_bytes, f_settings, word_findings=word_findings)
 
         session.execute(delete(FindingRow).where(
             (FindingRow.document_id == document_id) & (FindingRow.module == "pdf_forensics")

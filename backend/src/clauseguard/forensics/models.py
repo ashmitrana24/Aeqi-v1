@@ -15,6 +15,8 @@ from clauseguard.schemas.findings import Finding
 
 # Module name used in all forensics findings
 FORENSICS_MODULE = "pdf_forensics"
+# Detector name that marks a document as converted from Word; the risk report looks for it
+WORD_SOURCE_DETECTOR = "word_source"
 FORENSICS_VERSION = "1.1.0"
 
 # Cap: max findings per type per document
