@@ -41,8 +41,21 @@ The 100% figures above come from files our own generator altered, so they partly
 
 - The detector was fixed using these same files, so the "after" column is a development result, not an unseen one.
 - **Known limit:** invisible text placed on top of a scanned page looks the same as an OCR layer and is not reported. That is all 4 invisible-text misses and the 1 clipped-text miss.
-- The 2 flagged originals contain real edits: one has page numbers covered by white boxes, the other had draft stamps removed in later revisions.
+- **Corrected on 2026-12-25:** this page used to say that both flagged originals contain real edits. Only R03 does (draft stamps removed in later revisions). G01 was a false alarm: nothing on it is covered.
 - Nine files is a small sample; read the intervals, not the rates.
+
+**Update, 2026-12-25 (`6ad6548`), 11 contracts.** The white-box check now asks whether characters are covered, not whether a box overlaps the whole text span. The JSON file holds this run. R05 and R07 are new, so the totals are 11, not 9.
+
+| Alteration | On the same 9 files | All 11 files | 95% CI (11 files) |
+|---|---|---|---|
+| Covered by a white box | 9/9, unchanged | 11/11 | 74.1% to 100% |
+| Text removed by a clipping path | 8/9, unchanged | 10/11 | 62.3% to 98.4% |
+| Invisible render mode | 5/9, unchanged | 7/11 | 35.4% to 84.8% |
+| Untouched originals with a scored finding | 2/9 to **1/9** | 1/11 (R03, a real edit) | 1.6% to 37.7% |
+
+- G01 moved from the high band (score 25) to the low band (score 0).
+- On 777 generated files, 13 tampered ones lost a wrong "covered text" finding: their text had been removed, not covered. All 13 stay in the high band because the incremental edit itself is detected.
+- The fix was made after looking at G01, so this is a development result.
 
 - **Benign Baseline Suite**: 17 dedicated benchmark test cases yielding zero false alarms on standard enterprise contracts.
 
@@ -285,7 +298,7 @@ Run on 2026-12-24 at commit `5db664c`, prompt hash `46f58e27c28e`, model `openai
 - An AI graded the answers, not a lawyer. The same AI wrote the 12 questions for R05 and R07, before seeing any answer.
 - 46 questions over 8 contracts is a small sample. G01, G03 and G07 were processed but have no questions.
 - The harness's automatic abstention rate (50%) is not used: it misses correct answers worded as "the contract does not say how many".
-- Integrity check on the 11 files: G01 scores "high" on two white boxes over page headers, probably a false alarm. R03 scores "high" on real edits that removed draft notes. Clause labelling passed its 10-second limit on two long contracts.
+- Integrity check on the 11 files: G01 scored "high" on two white boxes over page headers; this was a false alarm, fixed in `6ad6548`. R03 scores "high" on real edits that removed draft notes. Clause labelling passed its 10-second limit on two long contracts.
 
 ## Module 6: Ask ClauseGuard Evaluation Scorecard
 
