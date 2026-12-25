@@ -5,6 +5,7 @@ GET  /v1/documents        – list current user's documents
 DELETE /v1/documents      – bulk delete all current user's documents
 GET  /v1/jobs/{job_id}    – job status (owner only)
 GET  /v1/documents/{id}   – document metadata + job status (owner only)
+GET  /v1/documents/{id}/report  – full review as a PDF (owner only)
 GET  /v1/documents/{id}/pages   – paginated pages (owner only)
 GET  /v1/documents/{id}/clauses – paginated clauses (owner only)
 GET  /healthz             – postgres + redis health (public)
@@ -16,6 +17,7 @@ from __future__ import annotations
 import hashlib
 import io
 import logging
+import re
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any
@@ -47,6 +49,7 @@ from clauseguard.db.models import (
 )
 from clauseguard.db.session import check_connection as pg_check
 from clauseguard.queue import streams as qs
+from clauseguard.report.build import build_report, load_report_data
 from clauseguard.risk.aggregate import RiskSummary, summarize
 from clauseguard.risk.catalog import get_catalog, get_finding_type_info
 from clauseguard.risk.clause_risk import ClauseRiskSummary
@@ -702,6 +705,44 @@ def get_document_clause_risk(
     """Terms worth a closer look. Never merged with the integrity score."""
     _assert_doc_exists(db, document_id, user_id=current_user.id)
     return get_clause_risk(db, db.get_one(Document, document_id))
+
+
+# ---------------------------------------------------------------------------
+# GET /v1/documents/{document_id}/report (Owner only)
+# ---------------------------------------------------------------------------
+
+
+@router.get(
+    "/v1/documents/{document_id}/report",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}}}, 409: {"description": "The analysis has not finished"}},
+)
+def download_report(
+    document_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    cfg: Settings = Depends(get_cfg),
+    current_user: User = Depends(get_current_user),
+) -> Response:
+    """The full review as a PDF. Always built from the current stored results."""
+    _assert_doc_exists(db, document_id, user_id=current_user.id)
+    latest_status = db.execute(
+        select(Job.status).where(Job.document_id == document_id).order_by(Job.created_at.desc()).limit(1)
+    ).scalar_one_or_none()
+    if latest_status != "succeeded":
+        raise HTTPException(status_code=409, detail="The analysis has not finished, so there is no report yet.")
+
+    document = db.get_one(Document, document_id)
+    risk = _get_or_compute_risk_summary(db, document_id, cfg)
+    pdf = build_report(load_report_data(db, document, risk, get_clause_risk(db, document), cfg))
+    stem = re.sub(r"[^A-Za-z0-9._ -]+", "_", document.original_filename.removesuffix(".pdf"))[:100].strip() or "contract"
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="Aeqi report - {stem}.pdf"',
+            "Cache-Control": "private, no-store",
+        },
+    )
 
 
 # ---------------------------------------------------------------------------
