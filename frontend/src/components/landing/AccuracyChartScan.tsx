@@ -5,15 +5,15 @@ import React, { useEffect, useRef, useId } from "react";
 export interface AccuracyChartScanProps {
   title?: string;
   value?: number;
-  change?: number;
+  badge?: string;
   loop?: number;
   className?: string;
 }
 
 export function AccuracyChartScan({
-  title = "Accuracy",
-  value = 95.0,
-  change = 5.51,
+  title = "Planted changes found, per contract",
+  value = 94.9,
+  badge = "94 / 99",
   loop = 9,
   className = "",
 }: AccuracyChartScanProps) {
@@ -26,8 +26,7 @@ export function AccuracyChartScan({
 
     const id = uniqueReactId;
     const TITLE = title;
-    const VAL = value == null ? 95.0 : value;
-    const CHG = change == null ? 5.51 : change;
+    const VAL = value == null ? 94.9 : value;
     const T = loop || 9;
 
     const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -36,18 +35,13 @@ export function AccuracyChartScan({
       return 0.5 - 0.5 * Math.cos(Math.PI * cv);
     };
 
-    const pts = [
-      [103, 201],
-      [150, 191],
-      [197, 166],
-      [257, 202],
-      [317, 216],
-      [366, 238],
-      [398, 216],
-      [441, 149],
-      [487, 156],
-      [518, 165],
-    ];
+    /* Changes found out of 9 in each of the 11 contracts (G01 to T03), as recorded in
+       eval/results/independent_tamper.json. The y scale matches the labels below. */
+    const FOUND = [8, 9, 9, 8, 9, 7, 8, 9, 9, 9, 9];
+    const pts = FOUND.map((n, i) => [
+      Math.round(105 + (413 * i) / (FOUND.length - 1)),
+      Math.round(142.5 + (100 - (100 * n) / 9) * 4.93),
+    ]);
     const d = "M" + pts.map((p) => p[0] + " " + p[1]).join("L");
     const rc = (c: string, x: number, y: number, w: number, h: number, r?: number) =>
       `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}"${
@@ -103,10 +97,10 @@ export function AccuracyChartScan({
     s += `<g id="nm${id}">
       <text x="42" y="90">
         <tspan class="bg" id="bv${id}">0.0</tspan>
-        <tspan class="pc" id="pc${id}" x="100" y="90">% (avg)</tspan>
+        <tspan class="pc" id="pc${id}" x="100" y="90">% found</tspan>
       </text>
       <rect class="bd" id="bb${id}" x="187" y="63" width="67" height="29" rx="3"/>
-      <text class="bt" id="bc${id}" x="220.5" y="83">+0.00%</text>
+      <text class="bt" id="bc${id}" x="220.5" y="83">${badge}</text>
     </g>`;
     const yLevels: [string, number, number][] = [
       ["100%", 148, 142.5],
@@ -130,7 +124,6 @@ export function AccuracyChartScan({
     const bc = q("bc");
     const nm = q("nm");
     let lastV = "";
-    let lastC = "";
 
     function render(time: number) {
       if (!ln || !bv || !pc || !bb || !bc || !nm) return;
@@ -145,13 +138,11 @@ export function AccuracyChartScan({
       nm.setAttribute("opacity", fi.toFixed(3));
 
       const v = (VAL * u).toFixed(1);
-      const sign = CHG >= 0 ? "+" : "";
-      const c = sign + (CHG * b).toFixed(2) + "%";
 
       if (v !== lastV) {
         lastV = v;
         bv.textContent = v;
-        /* keep "% (avg)" and the badge flowing right after the number */
+        /* keep "% found" and the badge flowing right after the number */
         let w = 0;
         try {
           w = (bv as unknown as SVGTextContentElement).getComputedTextLength();
@@ -163,10 +154,9 @@ export function AccuracyChartScan({
         bb.setAttribute("x", (42 + w + 6 + 74 + 14).toFixed(1));
         bc.setAttribute("x", (42 + w + 6 + 74 + 14 + 33.5).toFixed(1));
       }
-      if (c !== lastC) {
-        lastC = c;
-        bc.textContent = c;
-      }
+      const o = (b * out).toFixed(3);
+      bb.setAttribute("opacity", o);
+      bc.setAttribute("opacity", o);
     }
 
     let raf = 0;
@@ -218,7 +208,7 @@ export function AccuracyChartScan({
       if (io) io.disconnect();
       root.innerHTML = "";
     };
-  }, [title, value, change, loop, uniqueReactId, className]);
+  }, [title, value, badge, loop, uniqueReactId, className]);
 
   return <div ref={containerRef} className={`relative ${className}`} />;
 }

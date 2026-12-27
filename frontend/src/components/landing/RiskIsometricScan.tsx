@@ -128,27 +128,27 @@ export function RiskIsometricScan({ onComplete }: RiskIsometricScanProps) {
     const CON = [
       {
         id: "a",
-        verdict: "LOW RISK",
+        verdict: "LOW",
         hi: false,
         vAt: 4.5,
         drops: [1.9, 3.3],
         sig: [
-          { n: "FONT DRIFT", p: 4, m: [6, 17, 96, 8] },
-          { n: "DATE FORMAT", p: 3, m: [66, 3.5, 40, 10] },
+          { n: "NUMBERING GAP", p: 4, m: [6, 17, 96, 8] },
+          { n: "METADATA", p: 3, m: [66, 3.5, 40, 10] },
         ],
       },
       {
         id: "b",
-        verdict: "HIGH RISK",
+        verdict: "HIGH",
         hi: true,
         vAt: 5.5,
         drops: [1.3, 2.1, 2.9, 3.7, 4.5],
         sig: [
-          { n: "DATE ALTERED", p: 14, m: [66, 3.5, 40, 10] },
-          { n: "SIGNATURE FORGED", p: 28, m: [5, 72, 50, 22] },
+          { n: "DATE CONFLICT", p: 14, m: [66, 3.5, 40, 10] },
+          { n: "SIGNATURE BROKEN", p: 28, m: [5, 72, 50, 22] },
           { n: "AMOUNT MISMATCH", p: 22, m: [5, 34, 88, 10] },
-          { n: "STAMP INVALID", p: 10, m: [70, 70, 34, 26] },
-          { n: "TEXT EDITED", p: 4, m: [5, 60, 80, 8] },
+          { n: "OVERLAY", p: 10, m: [70, 70, 34, 26] },
+          { n: "LATER EDIT", p: 4, m: [5, 60, 80, 8] },
         ],
       },
     ];
@@ -255,16 +255,16 @@ export function RiskIsometricScan({ onComplete }: RiskIsometricScanProps) {
     }" font-size="4.4" text-anchor="middle" style="fill:#8fa6cf">0</text>
       <text x="${DCX + DR}" y="${
       DCY + 8
-    }" font-size="4.4" text-anchor="middle" style="fill:#8fa6cf">1.0</text>
+    }" font-size="4.4" text-anchor="middle" style="fill:#8fa6cf">100</text>
       <g data-needle><path d="M-1.6 0L0 ${-(
         DR - 4
       )}L1.6 0Z" fill="var(--navy)"/><circle r="3.6" fill="#fff" stroke="var(--navy)" stroke-width="1.2"/></g>
       <text data-num x="${DCX}" y="${
       DCY + 21
-    }" font-size="14" font-weight="700" text-anchor="middle">0.00</text>
+    }" font-size="14" font-weight="700" text-anchor="middle">0</text>
       <text x="${DCX}" y="${
       GY + 10.5
-    }" font-size="4.6" font-weight="700" text-anchor="middle" style="fill:#8fa6cf" letter-spacing=".4">FRAUD PROBABILITY</text>`;
+    }" font-size="4.6" font-weight="700" text-anchor="middle" style="fill:#8fa6cf" letter-spacing=".4">INTEGRITY SCORE</text>`;
 
     const lists = CON.map((c, k) => {
       const rows = c.sig
@@ -311,8 +311,8 @@ export function RiskIsometricScan({ onComplete }: RiskIsometricScanProps) {
         <g transform="translate(${GX} ${GY})"><g transform="translate(${ -GX} ${ -GY})">${dial}
         <text x="128" y="${
           GY + 10.5
-        }" font-size="4.6" font-weight="700" style="fill:#8fa6cf" letter-spacing=".4">SIGNALS FOUND</text>${lists}</g></g>
-        <text x="16" y="117" font-size="4.4" style="fill:#8fa6cf" letter-spacing=".6">RISK ENGINE</text>${vents}${lampsMarkup}</g>`;
+        }" font-size="4.6" font-weight="700" style="fill:#8fa6cf" letter-spacing=".4">FINDINGS</text>${lists}</g></g>
+        <text x="16" y="117" font-size="4.4" style="fill:#8fa6cf" letter-spacing=".6">FIXED RULES</text>${vents}${lampsMarkup}</g>`;
 
     /* the scale: base with ruler ticks and lights, three springs, a pan that rides on them */
     let tickMarks = "";
@@ -446,7 +446,7 @@ export function RiskIsometricScan({ onComplete }: RiskIsometricScanProps) {
         .rk-${uid} .wb.r { fill: #6f97d6; }
         .rk-${uid} .wb.l { fill: #8fb2e8; }
       </style>
-      <svg class="rk-${uid}" viewBox="0 0 ${VW} ${VH}" role="img" aria-label="A contract sits on a scale. Each fraud signal found drops a weight onto it and the gauge needle climbs to the fraud probability: a clean contract scores low, a tampered one scores high.">
+      <svg class="rk-${uid}" viewBox="0 0 ${VW} ${VH}" role="img" aria-label="A contract sits on a scale. Each finding drops a weight onto it and the needle climbs to the integrity score: a clean contract scores low, an altered one scores high.">
         ${defs}
         <g transform="translate(${OX} ${OY})">
           ${shadow}${slab}${base}${springs}
@@ -543,7 +543,7 @@ export function RiskIsometricScan({ onComplete }: RiskIsometricScanProps) {
           -90 + 180 * clamp(disp, -0.02, 1.04)
         )})`
       );
-      const s = score.toFixed(2);
+      const s = String(Math.round(score * 100));
       if (s !== lastNum) {
         if (num) num.textContent = s;
         lastNum = s;

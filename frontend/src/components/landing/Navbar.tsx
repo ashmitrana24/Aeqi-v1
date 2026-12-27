@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { AeqiLogo, ChevronDownIcon, ExternalLinkIcon } from "./Icons";
 import { api } from "@/lib/api";
+import { isAppOpen } from "@/lib/app-open";
 
 export function Navbar() {
   const [resourcesOpen, setResourcesOpen] = useState(false);
@@ -14,6 +15,7 @@ export function Navbar() {
     queryKey: ["auth", "me"],
     queryFn: () => api.getMe(),
     retry: false,
+    enabled: isAppOpen(),
   });
 
   return (
@@ -43,12 +45,15 @@ export function Navbar() {
           >
             About
           </Link>
-          <Link
-            href="#customers"
-            className="font-mono text-[14.5px] xl:text-[15px] font-medium uppercase tracking-[1px] text-stone-500 hover:text-stone-900 transition-colors"
-          >
-            Customers
-          </Link>
+          {
+          // HIDDEN with the customer stories section: bring both back together.
+          // <Link
+          //   href="#customers"
+          //   className="font-mono text-[14.5px] xl:text-[15px] font-medium uppercase tracking-[1px] text-stone-500 hover:text-stone-900 transition-colors"
+          // >
+          //   Customers
+          // </Link>
+          }
 
           {/* Resources Dropdown */}
           <div
@@ -152,13 +157,16 @@ export function Navbar() {
           >
             About
           </Link>
-          <Link
-            href="#customers"
-            onClick={() => setMobileMenuOpen(false)}
-            className="text-stone-600 hover:text-stone-900 py-1"
-          >
-            Customers
-          </Link>
+          {
+          // HIDDEN with the customer stories section: bring both back together.
+          // <Link
+          //   href="#customers"
+          //   onClick={() => setMobileMenuOpen(false)}
+          //   className="text-stone-600 hover:text-stone-900 py-1"
+          // >
+          //   Customers
+          // </Link>
+          }
           <Link
             href="#pricing"
             onClick={() => setMobileMenuOpen(false)}

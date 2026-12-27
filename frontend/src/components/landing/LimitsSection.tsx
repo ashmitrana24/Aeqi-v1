@@ -13,9 +13,9 @@ export function LimitsSection() {
       tag: "SCOPE",
     },
     {
-      title: "Scanned PDF Extractions",
+      title: "No Scanned Files Yet",
       description: DISCLAIMERS.LIMITS.SCANNED_PDFS,
-      tag: "OCR",
+      tag: "SCANS",
     },
     {
       title: "Human Review Required",

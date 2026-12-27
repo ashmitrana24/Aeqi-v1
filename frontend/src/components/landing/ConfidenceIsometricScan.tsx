@@ -13,8 +13,8 @@ interface ConfidenceIsometricScanProps {
 }
 
 export function ConfidenceIsometricScan({
-  score = 3,
-  outOf = 5,
+  score = 48,
+  outOf = 100,
   loop = 14,
   speed = CONFIDENCE_ANIMATION_SPEED,
   onComplete,
@@ -34,15 +34,15 @@ export function ConfidenceIsometricScan({
     const F = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
     const TX = {
-      blurry: "Blurry Text Detected",
-      review: "Reviewing...",
-      title: "Confidence score",
+      blurry: "Hidden text found",
+      review: "Checking...",
+      title: "Integrity score",
       label: "Score",
-      missing: "Missing row",
+      missing: "Clause 7 missing",
     };
 
-    const SCORE = score ?? 3;
-    const OUT = outOf ?? 5;
+    const SCORE = score ?? 48;
+    const OUT = outOf ?? 100;
     const T = loop ?? 14;
     const MAG = 1.5;
 

@@ -27,6 +27,10 @@ You may change any code, tests, Docker setup, migrations, docs, dependencies and
 ## Roadmap
 Owner instruction (2026-12-24, clarified the same day): do not change the public website: landing page, its drawings and copy, `frontend/public`, and the login, privacy, terms and other public pages. The owner will do those after the real work. The signed-in workbench (`frontend/src/app/app` and the components it uses) may change when a feature needs it, following `docs/style-guide.md`. Do not edit shared files such as `globals.css` in a way that changes a public page.
 
+Owner update (2026-12-27): false claims on the public pages may be corrected, nothing else there. Sections waiting for real customers or certifications are commented out, never deleted. Order now: website live on Vercel without the app (`docs/DEPLOY.md`), then the remaining features, then the app opens on a server.
+
+Paid access (to build with the server stage): anyone can see the website, but using the workbench needs an account and a payment. Accounts in `ADMIN_EMAILS` get everything without paying. Enforce it in the API, not only in the UI. Ask is off at launch.
+
 1. Phase 6A (backend part done): detector reliability, band threshold check, independent tamper set, CI.
 2. Phase 6B (done): Clause risk score, separate from the integrity score. Rules in `risk/clause_risk.py`; re-run `eval/clause_risk_eval.py --write` after changing any rule.
 3. Phase 6C (development baseline saved in `eval/results/real_baseline_development.json`; answer and hard sets recorded 2026-12-25, before the cut-off answer fix, so Ask needs a re-run): first real development-split run on the free Groq key, with throttle and resume: `python eval\eval_real.py --split development --timeout-seconds 900`.

@@ -2,11 +2,11 @@ import React from "react";
 import Link from "next/link";
 import { Navbar } from "@/components/landing/Navbar";
 import { HeroSection } from "@/components/landing/HeroSection";
-import { TrustedBySection } from "@/components/landing/TrustedBySection";
+// Hidden until there are real customers: import { TrustedBySection } from "@/components/landing/TrustedBySection";
 import { ApiShowcaseSection } from "@/components/landing/ApiShowcaseSection";
 import { BenchmarkSection } from "@/components/landing/BenchmarkSection";
 import { PlatformToolkitSection } from "@/components/landing/PlatformToolkitSection";
-import { CustomerStoriesSection } from "@/components/landing/CustomerStoriesSection";
+// Hidden until there is real customer feedback: import { CustomerStoriesSection } from "@/components/landing/CustomerStoriesSection";
 import { SecuritySection } from "@/components/landing/SecuritySection";
 import { CtaSection } from "@/components/landing/CtaSection";
 import { Footer } from "@/components/landing/Footer";
@@ -63,15 +63,18 @@ export default function Home() {
           <div className="hidden h-full bg-stone-50 md:block" />
         </div>
 
-        {/* TRUSTED BY LEADING AI TEAMS LOGO GRID */}
-        <TrustedBySection />
-
-        {/* 1px Architectural Grid Spacer */}
-        <div className="flex w-full gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr] h-4 md:h-6">
-          <div className="hidden h-full bg-stone-50 md:block" />
-          <div className="w-full h-full bg-stone-50" />
-          <div className="hidden h-full bg-stone-50 md:block" />
-        </div>
+        {
+        // HIDDEN: bring back when Aeqi has real customers whose logos it may show.
+        // {/* TRUSTED BY LEADING AI TEAMS LOGO GRID */}
+        // <TrustedBySection />
+        //
+        // {/* 1px Architectural Grid Spacer */}
+        // <div className="flex w-full gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr] h-4 md:h-6">
+        //   <div className="hidden h-full bg-stone-50 md:block" />
+        //   <div className="w-full h-full bg-stone-50" />
+        //   <div className="hidden h-full bg-stone-50 md:block" />
+        // </div>
+        }
 
         {/* SECTION 2: APIS WORKBENCH SECTION */}
         <ApiShowcaseSection />
@@ -103,15 +106,18 @@ export default function Home() {
           <div className="hidden h-full bg-stone-50 md:block" />
         </div>
 
-        {/* SECTION 5: CUSTOMER STORIES SECTION (DARK MODE) */}
-        <CustomerStoriesSection />
-
-        {/* 1px Architectural Grid Spacer */}
-        <div className="flex w-full gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr] h-6 md:h-10">
-          <div className="hidden h-full bg-stone-50 md:block" />
-          <div className="w-full h-full bg-stone-50" />
-          <div className="hidden h-full bg-stone-50 md:block" />
-        </div>
+        {
+        // HIDDEN: bring back with real customer feedback. The quotes in the component are placeholders.
+        // {/* SECTION 5: CUSTOMER STORIES SECTION (DARK MODE) */}
+        // <CustomerStoriesSection />
+        //
+        // {/* 1px Architectural Grid Spacer */}
+        // <div className="flex w-full gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr] h-6 md:h-10">
+        //   <div className="hidden h-full bg-stone-50 md:block" />
+        //   <div className="w-full h-full bg-stone-50" />
+        //   <div className="hidden h-full bg-stone-50 md:block" />
+        // </div>
+        }
 
         {/* SECTION 6: ENTERPRISE SECURITY SECTION */}
         <SecuritySection />

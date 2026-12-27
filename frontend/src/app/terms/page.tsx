@@ -59,8 +59,8 @@ export default function TermsPage() {
             <section>
               <h2 className="text-base font-semibold text-stone-900 mb-2">2. Processing Limitations</h2>
               <p>
-                The automated pipeline is optimized for English language contracts and text-extractable or OCR-scannable
-                PDFs. Non-English documents, heavily degraded scans, and password-protected PDFs are subject to extraction
+                The automated pipeline is optimized for English language contracts and PDF or Word files that
+                contain text. Non-English documents, scans, and password-protected PDFs are subject to extraction
                 limits or rejection.
               </p>
             </section>

@@ -29,8 +29,8 @@ export function Footer() {
 
               {/* Description / Mission Tagline */}
               <p className="mt-4 font-sans text-[14px] leading-relaxed text-stone-600 max-w-[320px]">
-                Know exactly what&apos;s inside every contract. Accurate, verified
-                legal intelligence, tailored to your enterprise.
+                Check a contract before you sign it. Aeqi flags items for human
+                review. It is not legal advice.
               </p>
 
               {/* Social Icons (Twitter / X, LinkedIn) */}
@@ -66,7 +66,7 @@ export function Footer() {
                 <ul className="flex flex-col gap-2.5 font-sans text-[13.5px] text-stone-600">
                   <li>
                     <Link
-                      href="#how-it-works"
+                      href="/#how-it-works"
                       className="transition-colors hover:text-stone-950"
                     >
                       How it works
@@ -132,7 +132,7 @@ export function Footer() {
                 <ul className="flex flex-col gap-2.5 font-sans text-[13.5px] text-stone-600">
                   <li>
                     <Link
-                      href="#privacy"
+                      href="/privacy"
                       className="transition-colors hover:text-stone-950"
                     >
                       Privacy Policy
@@ -140,7 +140,7 @@ export function Footer() {
                   </li>
                   <li>
                     <Link
-                      href="#terms"
+                      href="/terms"
                       className="transition-colors hover:text-stone-950"
                     >
                       Terms of Service
@@ -151,7 +151,7 @@ export function Footer() {
             </div>
           </div>
 
-          {/* Bottom Bar: Copyright on left, Log In & Start Free Trial on right */}
+          {/* Bottom Bar: Copyright on left, Log In & Get Started on right */}
           <div className="mt-14 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:mt-18">
             <p className="font-sans text-[13.5px] text-stone-500">
               &copy; 2026 Aeqi.
@@ -168,7 +168,7 @@ export function Footer() {
                 href="/signup"
                 className="inline-flex items-center gap-1.5 font-sans text-[13.5px] font-semibold text-stone-900 transition-colors hover:text-stone-700 group"
               >
-                <span>Start free trial</span>
+                <span>Get started</span>
                 <span className="transition-transform group-hover:translate-x-0.5">
                   &rarr;
                 </span>

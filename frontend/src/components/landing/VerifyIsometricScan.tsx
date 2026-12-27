@@ -84,14 +84,14 @@ export function VerifyIsometricScan({ onComplete }: VerifyIsometricScanProps) {
 
     const FLAGS: FlagItem[][] = [
       [
-        { u: 50, v: 42, w: 62, h: 10, tag: "DATE ALTERED" },
+        { u: 50, v: 42, w: 62, h: 10, tag: "DATE CONFLICT" },
         { u: 159, v: 102, w: 49, h: 11, tag: "AMOUNT MISMATCH", below: true },
-        { u: 11, v: 123, w: 99, h: 30, tag: "SIGNATURE FORGED" },
+        { u: 11, v: 123, w: 99, h: 30, tag: "SIGNATURE BROKEN" },
       ],
       [
-        { u: 11, v: 63, w: 168, h: 11, tag: "FONT MISMATCH" },
-        { u: 55, v: 79, w: 37, h: 10, tag: "TEXT EDITED", below: true },
-        { u: 161, v: 108, w: 38, h: 40, tag: "STAMP INVALID" },
+        { u: 11, v: 63, w: 168, h: 11, tag: "HIDDEN TEXT" },
+        { u: 55, v: 79, w: 37, h: 10, tag: "LATER EDIT", below: true },
+        { u: 161, v: 108, w: 38, h: 40, tag: "OVERLAY" },
       ],
     ];
 
@@ -271,7 +271,7 @@ export function VerifyIsometricScan({ onComplete }: VerifyIsometricScanProps) {
         .av .gl.l { fill: #cadcf8; fill-opacity: .42; }
         .av .glin { fill: none; stroke: #9ebbe6; stroke-width: .8; stroke-linejoin: round; }
       </style>
-      <svg class="av" viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Contracts ride a conveyor through a scanner. Errors such as altered dates, mismatched amounts, forged signatures and invalid stamps are marked in red as each page comes out.">
+      <svg class="av" viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Contracts ride a conveyor through a scanner. Conflicting dates, mismatched amounts, broken digital signatures and hidden text are marked in red as each page comes out.">
         ${defs}
         <g transform="translate(${OX} ${OY})">
           ${shadow}${foot(gy0)}${belt}${PAGES}${rail}${screws}${foot(BW + 2)}${scan}${glass}

@@ -74,14 +74,14 @@ export function CtaSection() {
             {/* Main Headline & Floating Action Dock */}
             <div className="relative z-10 flex flex-col items-center gap-7 sm:gap-9 max-w-3xl px-4 py-4">
               <h2 className="font-sans text-[34px] sm:text-[46px] md:text-[56px] font-normal leading-[1.12] tracking-[-0.03em] text-stone-900">
-                Turn your documents into
+                Check a contract
                 <br />
                 <ScrollHighlight
                   bgClassName="bg-white/60 backdrop-blur-xs"
                   borderClassName="border border-white/80 shadow-2xs"
                   className="mt-1"
                 >
-                  high quality data
+                  before you sign it
                 </ScrollHighlight>
               </h2>
 
@@ -93,20 +93,20 @@ export function CtaSection() {
                 <div aria-hidden="true" className="size-1 rounded-full bg-stone-300 border border-stone-400/50 absolute bottom-1.5 left-1.5" />
                 <div aria-hidden="true" className="size-1 rounded-full bg-stone-300 border border-stone-400/50 absolute bottom-1.5 right-1.5" />
 
-                {/* Primary Button: TRY FOR FREE */}
+                {/* Primary Button: GET STARTED */}
                 <a
-                  href="#get-started"
+                  href="/login"
                   className="flex h-11 w-full sm:w-44 items-center justify-center rounded-xs bg-[#1c1917] px-6 font-mono text-[11.5px] uppercase tracking-[0.14em] font-medium text-stone-50 border-x border-t border-stone-950 border-b-2 border-b-black shadow-xs transition-all hover:bg-stone-800 active:translate-y-[1px] active:border-b"
                 >
-                  Try for free
+                  Get started
                 </a>
 
-                {/* Secondary Button: BOOK DEMO */}
+                {/* Secondary Button: HOW IT WORKS */}
                 <a
-                  href="#book-demo"
+                  href="#how-it-works"
                   className="flex h-11 w-full sm:w-44 items-center justify-center rounded-xs bg-[#fafaf9] px-6 font-mono text-[11.5px] uppercase tracking-[0.14em] font-medium text-stone-800 border border-stone-300 border-b-2 border-b-stone-400 shadow-xs transition-all hover:bg-stone-100 hover:border-stone-400 active:translate-y-[1px] active:border-b"
                 >
-                  Book demo
+                  How it works
                 </a>
               </div>
             </div>

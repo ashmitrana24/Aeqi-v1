@@ -58,7 +58,7 @@ export default function PrivacyPage() {
             <section>
               <h2 className="text-base font-semibold text-stone-900 mb-2">3. Third-Party AI & Consent</h2>
               <p>
-                Aeqi performs core parsing, OCR analysis, and rule checking locally on the application stack.
+                Aeqi performs text extraction and rule checking locally on the application stack.
                 The conversational assistant is completely optional. No contract text or extracted clauses
                 are transmitted to external cloud LLM providers unless you explicitly configure or opt in to cloud-assisted Q&amp;A.
                 When cloud analysis is enabled, identifying information is masked and hidden text is never transmitted.

@@ -1,5 +1,7 @@
 # Proposed Landing Page Copy & Metric Captions
 
+> Superseded by [landing-claims.md](landing-claims.md) (2026-12-27). Kept for history: the 87.0% figure and the scanned-file text below are no longer used.
+
 This document delivers the honest captions and contextual descriptions proposed for the Aeqi landing page, focusing on the evaluation metrics (specifically the **87.0% Unseen CUAD** benchmark) and ensuring complete transparency, rigor, and alignment with `docs/style-guide.md`.
 
 ---

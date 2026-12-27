@@ -13,7 +13,7 @@ export interface FastGaugeProps {
 }
 
 export function FastGaugeScan({
-  label = "Fast Mode",
+  label = "Rule checks",
   from = 0,
   to = 1,
   loop = 7,
@@ -35,7 +35,7 @@ export function FastGaugeScan({
     if (!root) return;
 
     const F = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-    const LABEL = label || "Fast Mode";
+    const LABEL = label || "Rule checks";
     const FROM = from ?? 0;
     const TO = to ?? 1;
     const T = loop || 7;

@@ -17,11 +17,11 @@ export const DISCLAIMERS = {
   LIMITS: {
     LANGUAGE: "Optimized for English language commercial contracts only.",
     SCANNED_PDFS:
-      "Scanned or degraded PDFs rely on OCR and have lower extraction fidelity than digital PDFs.",
+      "Scanned pages cannot be read yet. Aeqi tells you when a file is a scan instead of guessing.",
     NOT_LEGAL_ADVICE:
       "All findings and scores are diagnostic heuristics for human review; they do not constitute legal advice or guarantee validity.",
     FILE_SIZE: "Maximum upload size is 25 MB; encrypted or password-protected PDFs are rejected.",
   },
   FOOTER_COPYRIGHT:
-    "© 2026 Aeqi. Built as an open-source student research project.",
+    "© 2026 Aeqi. Built as a student research project.",
 };

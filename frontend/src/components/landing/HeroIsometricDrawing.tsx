@@ -88,8 +88,8 @@ export function HeroIsometricDrawing({
       { line: 1, name: "Disputes", t1: "DISPUTE", t2: "&sect;4 vs &sect;9 clash", n: 2, sev: 0.62 },
       { line: 3, name: "Errors", t1: "ERROR", t2: "Total &ne; items", n: 3, sev: 0.8 },
       { line: 5, name: "Edits", t1: "EDIT", t2: "Late change &sect;6", n: 1, sev: 0.4 },
-      { line: 7, name: "Tampering", t1: "TAMPER", t2: "Font mismatch", n: 1, sev: 0.55 },
-      { line: "sig", name: "Fraud", t1: "FRAUD", t2: "Signature &ne; ref", n: 1, sev: 0.92 },
+      { line: 7, name: "Tampering", t1: "TAMPER", t2: "Hidden text", n: 1, sev: 0.55 },
+      { line: "sig", name: "Signature", t1: "SIGNATURE", t2: "Edited after", n: 1, sev: 0.92 },
     ];
     const SCORE = 78;
     const LINES = 10,
@@ -206,7 +206,7 @@ export function HeroIsometricDrawing({
 
       let rep = `<rect x="16" y="15" width="15" height="15" rx="3.5" fill="var(--accent)"/>
         <path d="M19.6 22.6l3 3 5-6" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-        <text x="38" y="26" font-size="9" font-weight="700">RISK REPORT</text>
+        <text x="38" y="26" font-size="9" font-weight="700">CONTRACT REPORT</text>
         <text data-status x="186" y="26" font-size="5.6" font-weight="700" text-anchor="end" fill="var(--deep)" style="fill:var(--deep)">WAITING</text>
         <rect x="14" y="36" width="172" height=".7" fill="var(--ink)" fill-opacity=".25"/>`;
       FIND.forEach((f) => {
@@ -216,7 +216,7 @@ export function HeroIsometricDrawing({
           <text data-cnt x="184" y="${(f.row || 0) + 7.4}" font-size="8" font-weight="700" text-anchor="end" opacity="0">${f.n}</text></g>`;
       });
       rep += `<rect x="14" y="198" width="172" height=".7" fill="var(--ink)" fill-opacity=".25"/>
-        <text x="16" y="214" font-size="6.5">RISK SCORE</text>
+        <text x="16" y="214" font-size="6.5">INTEGRITY SCORE</text>
         <text data-score x="184" y="215" font-size="10" font-weight="700" text-anchor="end">0</text>
         <rect x="16" y="222" width="168" height="8" rx="3.6" fill="#d7e3f6"/>
         <rect data-scorefill x="16" y="222" width="0" height="8" rx="3.6" fill="var(--deep)"/>`;
@@ -255,7 +255,7 @@ export function HeroIsometricDrawing({
     }
 
     const id = "cg-" + Math.random().toString(36).substring(2, 9);
-    target.innerHTML = `<svg class="cg" viewBox="15 -15 690 620" role="img" aria-label="A contract is uploaded, scanned top to bottom by AI, and turned into a risk report.">${markup(id)}</svg>`;
+    target.innerHTML = `<svg class="cg" viewBox="15 -15 690 620" role="img" aria-label="A contract is uploaded, checked from top to bottom, and turned into a report.">${markup(id)}</svg>`;
     const svg = target.firstElementChild as SVGSVGElement;
     if (!svg) return;
 

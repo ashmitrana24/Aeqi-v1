@@ -65,11 +65,11 @@ export function RedlineIsometricScan({ onComplete }: RedlineIsometricScanProps) 
        u runs along the page, v down it; `b` is the text baseline of the row. */
     const ROWS = [
       { b: 48, label: "1. Payment due",   old: "Net 30 days",        now: "Net 90 days",       tag: "TERM EDIT" },
-      { b: 66, label: "2. Liability cap", old: "Rs. 10,00,000",      now: "none (uncapped)",   tag: "ROGUE COVENANT" },
+      { b: 66, label: "2. Liability cap", old: "Rs. 10,00,000",      now: "none (uncapped)",   tag: "CAP REMOVED" },
       { b: 84, label: "3. Party",         old: "Dean &amp; Co. Ltd", now: "Dean Holdings Ltd", tag: "PARTY SWAP" },
     ];
     const RIDER = {
-      u: 4, v: 100, w: 116, h: 38, tag: "UNAUTH. RIDER",
+      u: 4, v: 100, w: 116, h: 38, tag: "ADDED CLAUSE",
       lines: [
         "RIDER A. The Lessor may revise fees at any",
         "time without notice. The term renews",

@@ -25,7 +25,7 @@ export function PlatformToolkitSection() {
       <div className="relative hidden h-full bg-stone-100 md:block">
         {/* Rotated section marker in the left gutter column */}
         <p className="absolute top-16 right-4 -rotate-90 font-mono text-[11px] uppercase tracking-widest text-stone-400 select-none">
-          ( <span className="text-stone-600 font-medium">02</span> / 04 )
+          ( <span className="text-stone-600 font-medium">02</span> / 03 )
         </p>
       </div>
 
@@ -35,17 +35,16 @@ export function PlatformToolkitSection() {
         <div className="relative flex w-full flex-col items-center justify-center gap-6 bg-stone-100 px-6 py-12 text-center md:px-12 md:py-16 lg:py-20">
           <CornerDots />
 
-          {/* Headline matching exact word count (7 words) with purple pill */}
+          {/* Headline with purple pill */}
           <h2 className="max-w-3xl font-sans text-[26px] sm:text-[34px] lg:text-[42px] font-normal leading-[1.18] tracking-[-0.025em] text-stone-800">
             <ScrollHighlight bgClassName="bg-[#dbd8f6]" borderClassName="border border-purple-200/70">
-              Production-ready
+              Careful
             </ScrollHighlight>{" "}
-            contract verification takes more than models.
+            contract review takes more than a score.
           </h2>
 
-          {/* Subtitle matching exact word count (10 words) */}
           <p className="max-w-xl text-[16px] md:text-[18px] text-stone-600 font-light leading-relaxed">
-            A batteries-included toolkit to go from contracts to production, fast.
+            Each result comes with its evidence, its limits and what to check next.
           </p>
         </div>
 
@@ -62,15 +61,15 @@ export function PlatformToolkitSection() {
                     <ShieldCheckIcon className="size-4" />
                   </div>
                   <h3 className="font-sans text-[18px] md:text-[20px] font-medium text-stone-800 tracking-[-0.01em]">
-                    Confidence scoring
+                    Evidence for every finding
                   </h3>
                 </div>
                 <p className="text-[14px] md:text-[15px] leading-relaxed text-stone-500 font-light">
                   <span className="font-medium text-stone-800">
-                    Flag uncertainty before closing.
+                    See why something was flagged.
                   </span>{" "}
-                  Enable a multi-pass forensic agent that checks every clause to flag
-                  potential tampering, so you catch disputes before your partners sign.
+                  Each finding shows what was found, where it is and how serious it
+                  looks. Uncertain ones are marked as uncertain.
                 </p>
               </div>
             </div>
@@ -92,15 +91,15 @@ export function PlatformToolkitSection() {
                     <FastForwardIcon className="size-4" />
                   </div>
                   <h3 className="font-sans text-[18px] md:text-[20px] font-medium text-stone-800 tracking-[-0.01em]">
-                    Fast mode
+                    Fixed rules
                   </h3>
                 </div>
                 <p className="text-[14px] md:text-[15px] leading-relaxed text-stone-500 font-light">
                   <span className="font-medium text-stone-800">
-                    Toggle between multiple audit modes.
+                    The same file always gets the same score.
                   </span>{" "}
-                  Low latency for real-time signing flows, cost optimized for bulk
-                  repos, or maximum forensic rigor when litigation matters.
+                  Written rules set both scores, and no chatbot is involved. You can
+                  trace every point back to a finding.
                 </p>
               </div>
             </div>
@@ -124,19 +123,18 @@ export function PlatformToolkitSection() {
                 <SparklesIcon className="size-4" />
               </div>
               <h3 className="font-sans text-[20px] md:text-[24px] font-medium text-stone-800 tracking-[-0.01em]">
-                Aeqi Assistant
+                Ask Aeqi
               </h3>
             </div>
             <p className="text-[14px] md:text-[16px] leading-relaxed text-stone-600 font-light">
               <span className="font-medium text-stone-900">
-                Grounded contract analysis and conversational audit.
+                Questions answered from the contract itself.
               </span>{" "}
-              Ask questions about obligations, liabilities, and anomalies with verified clause
-              citations. Available in the review workbench once signed in. Explicit consent is
-              required before any contract excerpt is sent to external LLM providers.
+              Ask about duties, limits and dates, and get an answer with links to the clauses it
+              came from. Nothing is sent to an outside AI provider unless you agree first.
             </p>
             <div className="flex items-center gap-2 mt-1 font-mono text-[11px] uppercase tracking-wider text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xs w-fit">
-              <span>● Available once signed in</span>
+              <span>● Not open yet</span>
             </div>
           </div>
 
@@ -161,15 +159,15 @@ export function PlatformToolkitSection() {
                     <WorkflowIcon className="size-4" />
                   </div>
                   <h3 className="font-sans text-[18px] md:text-[20px] font-medium text-stone-800 tracking-[-0.01em]">
-                    Contract workflows
+                    From upload to report
                   </h3>
                 </div>
                 <p className="text-[14px] md:text-[15px] leading-relaxed text-stone-500 font-light">
                   <span className="font-medium text-stone-800">
-                    End-to-end orchestration for legal verification.
+                    PDF and Word files follow the same path.
                   </span>{" "}
-                  Build multi-step workflows that scan, diff, verify, audit, and
-                  quarantine with versioning and auditability out of the box.
+                  Word files are converted in a separate container with no internet
+                  access. Then every file is read, checked and scored the same way.
                 </p>
               </div>
             </div>
@@ -195,15 +193,15 @@ export function PlatformToolkitSection() {
                     <AnalyticsIcon className="size-4" />
                   </div>
                   <h3 className="font-sans text-[18px] md:text-[20px] font-medium text-stone-800 tracking-[-0.01em]">
-                    Studio &amp; evals
+                    Measured, not promised
                   </h3>
                 </div>
                 <p className="text-[14px] md:text-[15px] leading-relaxed text-stone-500 font-light">
                   <span className="font-medium text-stone-800">
-                    Ditch the manual spreadsheets and empower legal counsel.
+                    94 of 99 planted changes found.
                   </span>{" "}
-                  Iterate on rules, run evals, catch revisions, and sign with
-                  confidence, all from one intuitive interface.
+                  We altered 11 real contracts with outside tools, 9 changes each. The
+                  checks were improved using these same contracts.
                 </p>
               </div>
             </div>

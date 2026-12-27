@@ -5,15 +5,13 @@ import React, { useEffect, useRef, useId } from "react";
 export interface ComposerTraceProps {
   loop?: number;
   title?: string;
-  accuracy?: number;
   className?: string;
   onComplete?: () => void;
 }
 
 export function ComposerTraceScan({
   loop = 30,
-  title = "Composer Agent Trace",
-  accuracy = 85.54,
+  title = "Ask Aeqi, example",
   className = "",
   onComplete,
 }: ComposerTraceProps) {
@@ -33,8 +31,7 @@ export function ComposerTraceScan({
     const F = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     const M = 'ui-monospace, Menlo, Consolas, monospace';
     const T = loop || 30;
-    const TITLE = title || "Composer Agent Trace";
-    const ACC = accuracy ?? 85.54;
+    const TITLE = title || "Ask Aeqi, example";
     const id = uniqueReactId;
 
     const styles = `
@@ -248,7 +245,7 @@ export function ComposerTraceScan({
           ${slidingColumn}
         </g>
 
-        <!-- Foreground: Composer Agent Trace Card -->
+        <!-- Foreground: Ask card -->
         <g id="pn${id}" transform="translate(130 95)">
           ${rc("pe", 0, 3, 440, 282, 0, ` id="pe${id}" filter="url(#cardShadow${id})"`)}
           ${rc("pn", 0, 0, 440, 282, 0, ` id="pb${id}"`)}
@@ -263,21 +260,21 @@ export function ComposerTraceScan({
             <!-- state 1: plan -->
             <g id="s1${id}">
               ${rc("plb", 16, 54, 408, 212, 2)}
-              ${ln("Composer Agent", 28, 80, 88, "ph", 1.0, 0.6)}
-              ${ln("Plan", 28, 102, 24, "pl", 1.6, 0.5)}
+              ${ln("When must we pay?", 28, 80, 112, "ph", 1.0, 0.6)}
+              ${ln("Steps", 28, 102, 30, "pl", 1.6, 0.5)}
               ${[
-                "1. Run the full evaluation set to get accuracy.",
-                "2. Identify the fields and run deep error analysis on them.",
-                "3. Inspect surfaced examples to validate patterns.",
-                "4. Propose concise schema updates and test them with eval runs.",
+                "1. Find the clauses about payment.",
+                "2. Read them together with the definitions.",
+                "3. Answer only from what the contract says.",
+                "4. Check every quote against the contract text.",
               ]
                 .map((t, i) => ln(t, 34, 124 + i * 21, sw(t), "pi", 2.2 + i * 0.9, 0.8))
                 .join("")}
               ${ln(
-                "Executing step 1 now: running the full eval set with configurations.",
+                "Reading clause 4.2 and clause 1.6 now.",
                 28,
                 222,
-                sw("Executing step 1 now: running the full eval set with configurations."),
+                sw("Reading clause 4.2 and clause 1.6 now."),
                 "pi",
                 5.8,
                 1.3
@@ -300,27 +297,27 @@ export function ComposerTraceScan({
             </g>
             <g id="s2b${id}">
               ${rc("eb", 16, 126, 408, 76, 2)}
-              ${ln("Evaluation set run", 28, 153, 105, "eh", 12.4, 0.75)}
-              ${ln("Accuracy", 28, 181, 52, "al", 13.3, 0.7)}
-              <text class="av" id="av${id}" x="96" y="181" opacity="0">0.00%</text>
+              ${ln("Quotes checked", 28, 153, 86, "eh", 12.4, 0.75)}
+              ${ln("Matched", 28, 181, 50, "al", 13.3, 0.7)}
+              <text class="av" id="av${id}" x="96" y="181" opacity="0">0 / 2</text>
             </g>
 
             <!-- state 3: refined rule -->
             <g id="s3a${id}">
               ${rc("ob", 16, 54, 408, 70, 2)}
-              ${ln('&quot;description&quot;:', 28, 74, 82, "ko", 20.8, 0.4)}
+              ${ln('Clause 4.2:', 28, 74, 66, "ko", 20.8, 0.4)}
               ${ln(
-                "\u201CThe agreed-upon date by which the property",
+                "\u201CThe Client shall pay each undisputed invoice",
                 116,
                 74,
-                mw("\u201CThe agreed-upon date by which the property"),
+                mw("\u201CThe Client shall pay each undisputed invoice"),
                 "cc",
                 21.25,
                 0.55
               )}
               ${[
-                "transaction must be completed and ownership transferred. May",
-                "be labeled as \u2018Closing Date\u2019, \u2018Settlement Date\u2019, or similar\u201D",
+                "within thirty (30) days of receiving it. Late amounts carry",
+                "interest at 1% per month.\u201D",
               ]
                 .map((t, i) =>
                   ln(t, 28, 88 + i * 14, mw(t), "cc", 21.85 + i * 0.6, 0.55)
@@ -329,22 +326,20 @@ export function ComposerTraceScan({
             </g>
             <g id="s3b${id}">
               ${rc("tb", 16, 136, 408, 114, 2)}
-              ${ln('&quot;description&quot;:', 28, 156, 82, "kt", 23.2, 0.35)}
+              ${ln('Answer:', 28, 156, 42, "kt", 23.2, 0.35)}
               ${ln(
-                "\u201CThe agreed closing/settlement date for the",
+                "You must pay within 30 days of receiving an",
                 116,
                 156,
-                mw("\u201CThe agreed closing/settlement date for the"),
+                mw("You must pay within 30 days of receiving an"),
                 "cc",
                 23.6,
                 0.5
               )}
               ${[
-                "transaction. Prefer the most recent agreed date: if an addendum or",
-                "amendment revises the closing date, return the updated date from",
-                "that addendum. Look for labels, such as \\&quot;Closing Date\\&quot;,",
-                "\\&quot;Settlement Date\\&quot;, or \\&quot;Close of Escrow\\&quot;; if a range is given,",
-                "return the specific date stated. Leave null if not specified.\u201D",
+                "invoice, unless you dispute it [clause 4.2].",
+                "Late payments carry interest at 1% per month [clause 4.2].",
+                "The contract does not say how to raise a dispute.",
               ]
                 .map((t, i) => {
                   const tw = t.replace(/&quot;/g, '"');
@@ -476,10 +471,10 @@ export function ComposerTraceScan({
       sh.setAttribute("x", (-140 + 604 * shU).toFixed(1));
       sh.style.opacity = time >= 10.8 && time <= 12.6 ? "1" : "0";
 
-      // Accuracy counter ticking up to 85.54%
+      // Quote counter ticking up to 2 of 2
       const cv = ease((time - 14.2) / 2.4);
       av.setAttribute("opacity", time >= 14.1 && time <= 20.0 ? "1" : "0");
-      av.textContent = `${(ACC * cv).toFixed(2)}%`;
+      av.textContent = `${Math.round(2 * cv)} / 2`;
 
       // State 3: Refined rule (Active during Slide 3: time 19.8s -> 30.0s, resting pause 27.9s -> 29.5s)
       const s3Active =
@@ -551,7 +546,7 @@ export function ComposerTraceScan({
       io?.disconnect();
       root.innerHTML = "";
     };
-  }, [loop, title, accuracy, className, uniqueReactId]);
+  }, [loop, title, className, uniqueReactId]);
 
   return <div ref={containerRef} />;
 }

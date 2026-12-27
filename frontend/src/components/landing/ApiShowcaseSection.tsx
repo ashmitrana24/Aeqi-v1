@@ -31,97 +31,98 @@ const API_ITEMS: ApiItem[] = [
   {
     id: "01",
     endpoint: "/verify",
-    description: "Extract clause changes and flag unapproved contractual redlines.",
+    description: "Find places where a contract contradicts itself.",
     capabilities: [
       {
-        title: "Audit 1,000+ page contracts",
+        title: "Amounts in words and figures",
         description:
-          "Smart cross-referencing algorithms ensure accurate clause auditing without missing stealth edits or hidden alterations.",
-        icon: "layers",
-      },
-      {
-        title: "Detect stealth insertions",
-        description:
-          "Identify invisible zero-width text, manipulated disclaimers, and altered numbers buried deep within complex agreement exhibits.",
-        icon: "fork",
-      },
-      {
-        title: "Exact coordinate evidence",
-        description:
-          "Dedicated audit model generates pinpoint bounding boxes for every modified character, even re-rendered pixels.",
+          "Flags a sum or period that is written one way in words and another way in figures.",
         icon: "target",
       },
       {
-        title: "Real-time pre-signing checks",
-        description: "Instant verification checks for active deal closings.",
+        title: "Dates that clash",
+        description:
+          "Flags an end date before the start, conflicting start dates and a term that does not fit its dates.",
         icon: "speed",
       },
       {
-        title: "Zero false-positive engines",
+        title: "Numbering and references",
         description:
-          "Multi-layered heuristic classifiers are continuously cross-verified to avoid costly false alarms in high-stakes negotiations.",
+          "Finds skipped clause numbers and references to clauses that do not exist.",
+        icon: "layers",
+      },
+      {
+        title: "Party names",
+        description:
+          "Points out party names that change or appear without being defined.",
         icon: "fork",
+      },
+      {
+        title: "Evidence on the page",
+        description:
+          "Highlights the affected text on the contract page, so you can judge it yourself.",
+        icon: "target",
       },
     ],
   },
   {
     id: "02",
     endpoint: "/audit",
-    description: "Inspect complex legal contracts for suspicious document alterations.",
+    description: "Look for signs that a file was changed.",
     capabilities: [
       {
-        title: "Tamper detection",
+        title: "Hidden text",
         description:
-          "Advanced forensic model detects alterations, manipulated text, forged signatures, and metadata anomalies on every page.",
-        icon: "fork",
-      },
-      {
-        title: "Pixel-level inspection",
-        description:
-          "A hybrid pixel analysis + language forensic pipeline routes suspicious clauses to purpose-built models.",
-        icon: "fork",
-      },
-      {
-        title: "Tiered diligence modes",
-        description:
-          "Toggle between audit modes optimized for speed, diligence, or compliance.",
-        icon: "speed",
-      },
-      {
-        title: "Verify every format",
-        description:
-          "Original PDFs, scans, and signed agreements with OCR layers — all through one API.",
+          "Finds white, tiny, transparent, covered and off-page text.",
         icon: "layers",
+      },
+      {
+        title: "Later edits",
+        description:
+          "Shows changes saved into a PDF after it was first created.",
+        icon: "fork",
+      },
+      {
+        title: "Scripts and overlays",
+        description:
+          "Reports embedded scripts, launch actions and boxes that cover the page.",
+        icon: "target",
+      },
+      {
+        title: "PDF and Word files",
+        description:
+          "Accepts both. A Word file is converted to PDF first, and its tracked changes are reported.",
+        icon: "speed",
       },
     ],
   },
   {
     id: "03",
     endpoint: "/redline",
-    description: "Identify rogue covenants and unauthorized amendment riders.",
+    description: "Compare two versions of a contract.",
     capabilities: [
       {
-        title: "Deep multi-version diffing",
+        title: "Changes that matter",
         description:
-          "High-precision alignment that exposes minute wording shifts across hundreds of executed contract versions.",
-        icon: "layers",
-      },
-      {
-        title: "Metadata sanitization check",
-        description:
-          "Detect discrepancies between visible PDF text and buried revision histories or contradictory creator stamps.",
-        icon: "fork",
-      },
-      {
-        title: "Clause boundary protection",
-        description:
-          "Smart sentence tracking prevents covert modifications from escaping detection between split paragraphs.",
+          "Separates changed amounts, dates, parties and duties from changes in formatting.",
         icon: "target",
       },
       {
-        title: "Continuous repo monitoring",
+        title: "Matched clause by clause",
         description:
-          "Run automated audit checks across inbound contract repositories to stop forged documents proactively.",
+          "Lines up clauses even when their numbers have moved.",
+        icon: "layers",
+      },
+      {
+        title: "Added and removed clauses",
+        description:
+          "Lists every clause that appears in only one of the two versions.",
+        icon: "fork",
+      },
+      {
+        title: "New and resolved findings",
+        description:
+          "Shows which problems the new version fixes and which it introduces.",
         icon: "speed",
       },
     ],
@@ -129,55 +130,55 @@ const API_ITEMS: ApiItem[] = [
   {
     id: "04",
     endpoint: "/risk",
-    description: "Score contracts for fraud probability.",
+    description: "Score a contract and show the reasons.",
     capabilities: [
       {
-        title: "Explainable risk scores",
+        title: "Integrity score",
         description:
-          "Deploy instant heuristic scoring that assigns confidence ratings to contract legitimacy before legal sign-off.",
+          "Rises with signs of tampering and contradictions. Every point comes from a finding you can open.",
         icon: "speed",
       },
       {
-        title: "Historical fraud memory",
+        title: "Clause risk score",
         description:
-          "Pattern retrieval network that compares submitted clauses against known predatory terms and fraudulent formats.",
+          "A separate score for terms worth a closer look, such as no liability limit or automatic renewal.",
+        icon: "layers",
+      },
+      {
+        title: "Same file, same score",
+        description:
+          "Fixed rules set both scores, so the result does not change from one run to the next.",
         icon: "fork",
-      },
-      {
-        title: "Instant suspicious alerts",
-        description:
-          "Deliver immediate webhook alerts whenever high-risk signature anomalies or unauthorized revisions are discovered.",
-        icon: "speed",
       },
     ],
   },
   {
     id: "05",
     endpoint: "/integrity",
-    description: "Authenticate digital signatures and prove legal integrity.",
+    description: "Check digital signatures and keep a record.",
     capabilities: [
       {
-        title: "Certificate validation",
+        title: "Digital signature check",
         description:
-          "Verify PKI cryptographic signatures, seal timestamps, and e-sign audit trails for non-repudiation standards.",
+          "Tests whether the signed content still matches its signature. It does not confirm who signed.",
         icon: "target",
       },
       {
-        title: "Chain of custody proofs",
+        title: "Changes after signing",
         description:
-          "Generate tamper-evident cryptographic verification receipts that substantiate legal evidence in litigation proceedings.",
+          "Reports content that was added or altered after the signature.",
         icon: "fork",
       },
       {
-        title: "Court-ready documentation",
+        title: "File fingerprint",
         description:
-          "Produce structured forensic reports detailing every visual change, timestamp discrepancy, and author footprint.",
+          "Records the SHA-256 fingerprint, so you can tell later whether you hold the same file.",
         icon: "layers",
       },
       {
-        title: "Enterprise compliance ready",
+        title: "PDF report",
         description:
-          "Audit millions of critical commercial agreements while satisfying strict regulatory and evidentiary requirements.",
+          "Explains each finding in plain English and lists what was not checked.",
         icon: "speed",
       },
     ],
@@ -245,12 +246,12 @@ export function ApiShowcaseSection() {
   }, []);
 
   return (
-    <section className="flex w-full gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr]">
+    <section id="how-it-works" className="scroll-mt-20 flex w-full gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr]">
       {/* Side gutter left */}
       <div className="relative hidden h-full bg-stone-50 md:block">
         {/* Rotated section marker in the left gutter column */}
         <p className="absolute top-16 right-4 -rotate-90 font-mono text-[11px] uppercase tracking-widest text-stone-400 select-none">
-          ( <span className="text-stone-600 font-medium">01</span> / 04 )
+          ( <span className="text-stone-600 font-medium">01</span> / 03 )
         </p>
       </div>
 
@@ -260,23 +261,22 @@ export function ApiShowcaseSection() {
         <div className="relative flex w-full flex-col gap-5 bg-stone-50 px-6 pt-10 pb-8 md:px-12 md:pb-12 lg:gap-8 lg:pt-16">
           <CornerDots />
 
-          {/* Badge: ● APIS */}
+          {/* Badge: ● CHECKS */}
           <div className="flex w-fit items-center gap-2 rounded-xs border border-stone-300 bg-stone-50 px-2.5 py-0.5 text-stone-700 shadow-2xs">
             <div aria-hidden="true" className="size-2 rounded-full bg-blue-500" />
             <p className="font-mono text-[11px] uppercase tracking-wider font-medium">
-              APIS
+              CHECKS
             </p>
           </div>
 
-          {/* Headline matching exact word count (16 words) */}
+          {/* Headline */}
           <h2 className="font-sans text-[26px] sm:text-[34px] lg:text-[42px] font-normal leading-[1.18] tracking-[-0.025em] text-stone-800 max-w-4xl">
-            The{" "}
             <ScrollHighlight bgClassName="bg-[#dbeafe]" borderClassName="border border-blue-200/60">
-              deepest forensic
+              Forensic checks
             </ScrollHighlight>{" "}
-            contract verification APIs for your legal pipelines.{" "}
+            for the contracts you are about to sign.{" "}
             <span className="text-stone-400 font-light">
-              Catching unauthorized edits across every clause.
+              Aeqi shows the evidence. You decide.
             </span>
           </h2>
         </div>

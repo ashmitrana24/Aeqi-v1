@@ -158,8 +158,8 @@ export function IntegrityIsometricScan({
         txt(9, 41, "SERVICE AGREEMENT", 3.8),
     ];
     const CON = [
-      { ok: true, tag: "SIGNATURE MATCH", hash: "9F3A…C21B" },
-      { ok: false, tag: "SIGNATURE FORGED", hash: "41D7…08EE" },
+      { ok: true, tag: "SIGNATURE INTACT", hash: "9F3A…C21B" },
+      { ok: false, tag: "SIGNATURE BROKEN", hash: "41D7…08EE" },
     ];
 
     /* ── markup ───────────────────────────────────────────────────────────── */
@@ -276,7 +276,7 @@ export function IntegrityIsometricScan({
           <rect data-scan="${k}" x="${PU}" y="${PV}" width="1.2" height="${PDP}" opacity="0" style="fill:var(--accent)"/>
           <text x="${PU + 2}" y="${
         PV + 5.6
-      }" font-size="3.6" font-weight="700" style="fill:var(--accent)" letter-spacing=".3">ON FILE</text></g></g></g>`;
+      }" font-size="3.6" font-weight="700" style="fill:var(--accent)" letter-spacing=".3">AS SIGNED</text></g></g></g>`;
     }).join("");
 
     /* the press: seal plate on a rod, a sleeve under the arm, the arm, a column with two lamps */
@@ -347,7 +347,7 @@ export function IntegrityIsometricScan({
 
     target.innerHTML = `
       <style>${styles}</style>
-      <svg class="is-ig-${uid}" viewBox="0 0 ${VW} ${VH}" role="img" aria-label="A signed contract arrives. A glass plate with the signature on file is laid over it and compared, the page is fingerprinted, then a notary press comes down: a genuine contract gets a green seal, a forged one is refused.">
+      <svg class="is-ig-${uid}" viewBox="0 0 ${VW} ${VH}" role="img" aria-label="A signed contract arrives. Its digital signature is compared with the content that was signed and the page is fingerprinted: an unchanged contract gets a green seal, a changed one is refused.">
         ${defs}
         <g transform="translate(${OX} ${OY})">
           ${shadow}${table}${sheets}${plates}${head}${sleeve}${arm}${column}

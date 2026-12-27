@@ -33,9 +33,9 @@ export function ContractWorkflowScan({
     const E1 = { x: 394, y: 20, w: 232, h: 132 }; // first extraction node
     const E2 = { x: 414, y: 196, w: 232, h: 132 }; // second extraction node
     const ROW = [
-      { k: "If", tag: "other" },
-      { k: "Else if", tag: "contract" },
-      { k: "Else if", tag: "amendment" },
+      { k: "If", tag: "locked file" },
+      { k: "Else if", tag: "pdf" },
+      { k: "Else if", tag: "word" },
     ];
     const RY = [66, 110, 154]; // row tops inside splitter
     const RH = 36;
@@ -90,7 +90,7 @@ export function ContractWorkflowScan({
     const button = (x: number, y: number) =>
       `<g><rect class="btn" x="${x}" y="${y}" width="80" height="23" rx="2"/><text class="bt" x="${
         x + 8
-      }" y="${y + 15.4}">Configure</text>
+      }" y="${y + 15.4}">Automatic</text>
         <path class="bar" d="M${x + 65} ${
         y + 11.5
       }h9m-3.6-3.6l3.6 3.6-3.6 3.6" fill="none"/></g>`;
@@ -126,10 +126,10 @@ export function ContractWorkflowScan({
         n,
         `<text class="ti" x="${n.x + 15}" y="${
           n.y + 22
-        }">Doc splitter</text>${aeqiLogo(n.x + n.w - 30, n.y + 13)}${tag(
+        }">Upload check</text>${aeqiLogo(n.x + n.w - 30, n.y + 13)}${tag(
           n.x + 15,
           n.y + 32,
-          "Split",
+          "File type",
           "bl"
         )}${rows}
         <path class="dv" d="M${n.x} ${n.y + 202}H${n.x + n.w}"/>${dots(
@@ -151,12 +151,12 @@ export function ContractWorkflowScan({
         }">${title}</text>${aeqiLogo(n.x + n.w - 30, n.y + 13)}${tag(
           n.x + 15,
           n.y + 32,
-          "Extraction",
+          "Step",
           "bl"
         )}
         <text class="rt" x="${n.x + 15}" y="${
           n.y + 76
-        }">${what} extractor - <tspan class="lk">View processor →</tspan></text>
+        }">${what}</text>
         <path class="dv" d="M${n.x} ${n.y + 88}H${n.x + n.w}"/>${dots(
           n.x + 17,
           n.y + 110
@@ -192,11 +192,11 @@ export function ContractWorkflowScan({
 
     const markup = `${defs}<g>
       <g>${splitter()}</g>${connMarkup}
-      <g data-node="0" opacity="0">${extraction(E1, "Extraction 1", "clause")}</g>
+      <g data-node="0" opacity="0">${extraction(E1, "Read the contract", "Text and clauses")}</g>
       <g data-node="1" opacity="0">${extraction(
         E2,
-        "Extraction 2",
-        "rider"
+        "Convert to PDF",
+        "Word file"
       )}</g></g>`;
 
     const styles = `
@@ -245,7 +245,7 @@ export function ContractWorkflowScan({
 
     root.innerHTML = `
       <style>${styles}</style>
-      <svg class="wf-${id}" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A document splitter routes contracts to a clause extraction node, then amendments to a rider extraction node, with dotted arrows tracing out between them.">
+      <svg class="wf-${id}" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="An uploaded file is checked. A PDF is read directly, and a Word file is converted to PDF first.">
         ${markup}
       </svg>
     `;

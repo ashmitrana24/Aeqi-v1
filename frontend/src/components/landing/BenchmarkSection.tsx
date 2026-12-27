@@ -16,19 +16,19 @@ const TABS: BenchmarkTab[] = [
     id: "forensics",
     tag: "PDF FORENSICS",
     stat: "100.0%",
-    subtitle: "PRECISION ON STRUCTURE TAMPERING",
+    subtitle: "PRECISION ON SYNTHETIC TEST FILES",
   },
   {
     id: "consistency",
     tag: "CONSISTENCY",
     stat: "100.0%",
-    subtitle: "RECALL ON AMOUNT & DATE SHIFTS",
+    subtitle: "OF SYNTHETIC AMOUNT & DATE CHANGES FOUND",
   },
   {
     id: "generalization",
     tag: "UNSEEN CUAD",
-    stat: "87.0%",
-    subtitle: "LOW-BAND DIAGNOSTIC REVIEW",
+    stat: "83.0%",
+    subtitle: "OF 100 REAL CONTRACTS SCORED LOW",
   },
 ];
 
@@ -73,9 +73,9 @@ const BARS = [
   },
   {
     rank: "05",
-    name: "Unseen CUAD",
-    stat: "87.0%",
-    height: "87.0%",
+    name: "Real Contracts Scored Low",
+    stat: "83.0%",
+    height: "83.0%",
     bgColor: "bg-stone-300",
     textColor: "text-stone-900",
     isLeader: false,
@@ -196,8 +196,8 @@ export function BenchmarkSection() {
 
               {/* Subtitle */}
               <p className="max-w-md font-sans text-[14.5px] leading-relaxed text-stone-600 font-light">
-                Tested against ground-truth synthetic tampering and 100 unseen CUAD agreements
-                to flag structural, numerical, and chronological anomalies for human review.
+                Tested on synthetic contracts we altered ourselves and on 100 unseen real contracts
+                from the public CUAD set. Weak results are listed too.
               </p>
 
               {/* VIEW Filter - shifted upwards directly below description */}
@@ -230,7 +230,9 @@ export function BenchmarkSection() {
             {/* Read Benchmark Link */}
             <div className="relative z-10 pt-2">
               <a
-                href="#read-benchmark"
+                href="https://github.com/ashmitrana24/Aeqi-v1/blob/main/docs/evaluation.md"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="group inline-flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-[0.08em] text-stone-900 hover:text-stone-600 transition-colors"
               >
                 Read the benchmark
@@ -349,12 +351,12 @@ export function BenchmarkSection() {
               </div>
               <p className="mt-1 max-w-2xl text-[12.5px] text-stone-700 leading-relaxed font-light">
                 {activeView === "PRECISION"
-                  ? "100.0% precision on PDF structure forensics detecting incremental revisions, hidden text, and cryptographic signature modifications."
+                  ? "100.0% precision on synthetic files with later edits and hidden text. On 11 real contracts altered with outside tools, 94 of 99 changes were found. The checks were improved using those same 11 contracts."
                   : activeView === "FALSE ALARMS"
-                  ? "0.00% false positive rate on clean synthetic contracts and zero false alarms on standard benign enterprise agreements."
+                  ? "None of 120 clean synthetic contracts was flagged. On clean contracts built from real CUAD text, 9% to 13% were flagged for review."
                   : activeView === "CUAD GENERALIZATION"
-                  ? "87.0% low-band score on 100 unseen real-world CUAD contracts, with zero false highs and 13% medium diagnostic alerts."
-                  : "100.0% recall on amount/figure mismatches and date shifts, and 85.1% on party swaps across labeled test splits. Clause deletions without cross-reference disturbances remain a documented semantic limitation (28.8% recall)."}
+                  ? "83 of 100 unseen real CUAD contracts scored low, 17 scored medium and none scored high. Some of the 17 contain real drafting errors."
+                  : "On synthetic contracts: 33 of 33 changed amounts, 34 of 34 shifted dates and 40 of 47 swapped parties were found. Deleted clauses are a weak spot: only 15 of 52 were found."}
               </p>
             </div>
           </div>
