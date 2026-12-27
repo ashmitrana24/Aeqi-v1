@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { isAppOpen } from "@/lib/app-open";
 
 function isValidNextPath(path: string | null | undefined): boolean {
   if (!path || typeof path !== "string") return false;
@@ -15,6 +16,17 @@ function isValidNextPath(path: string | null | undefined): boolean {
 
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  // Every matched page needs the API. Without one, show a page that says so.
+  if (!isAppOpen()) {
+    return pathname === "/opening-soon"
+      ? NextResponse.next()
+      : NextResponse.redirect(new URL("/opening-soon", request.url));
+  }
+  if (pathname === "/opening-soon") {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+
   const sessionCookie = request.cookies.get("cg_session")?.value;
 
   // Protect /app and subroutes
@@ -39,5 +51,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/app/:path*", "/login"],
+  matcher: ["/app/:path*", "/login", "/forgot-password", "/reset-password", "/verify-email", "/opening-soon"],
 };

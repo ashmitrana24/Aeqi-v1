@@ -1,4 +1,11 @@
 import type { NextConfig } from "next";
+import { isAppOpen } from "./src/lib/app-open";
+
+// A Vercel build with no API address can only be the public website, so close the app there
+// unless someone chose otherwise. See docs/DEPLOY.md.
+if (process.env.VERCEL && !process.env.INTERNAL_API_URL) {
+  process.env.NEXT_PUBLIC_APP_OPEN ??= "false";
+}
 
 /**
  * Content-Security-Policy for the web app. Everything is served from our own
@@ -26,6 +33,7 @@ function contentSecurityPolicy(): string {
 }
 
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_APP_OPEN: process.env.NEXT_PUBLIC_APP_OPEN ?? "true" },
   turbopack: {
     rules: {
       "*.css": {
@@ -63,6 +71,7 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
+    if (!isAppOpen()) return [];
     const backendUrl =
       process.env.INTERNAL_API_URL ||
       process.env.NEXT_PUBLIC_API_URL ||
