@@ -7,6 +7,16 @@ vi.mock("@/lib/api", () => ({ api: { getMe: vi.fn().mockRejectedValue(new Error(
 import Home from "@/app/page";
 import PrivacyPage from "@/app/privacy/page";
 import TermsPage from "@/app/terms/page";
+import AboutPage from "@/app/about/page";
+import BenchmarksPage from "@/app/benchmarks/page";
+import BlogPage from "@/app/blog/page";
+import PostPage from "@/app/blog/[slug]/page";
+import ChecksPage from "@/app/checks/page";
+import DocsPage from "@/app/docs/page";
+import PricingPage from "@/app/pricing/page";
+import SamplesPage from "@/app/samples/page";
+import SourcePage from "@/app/source/page";
+import { POSTS } from "@/lib/constants/blog";
 
 /** Claims that are not true of the product today. Remove one only when it becomes true. */
 const FALSE_CLAIMS = [
@@ -26,18 +36,30 @@ function html(ui: React.ReactNode) {
   return render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>).container.innerHTML;
 }
 
-describe("public pages make no false claims", () => {
-  it.each([["home", <Home key="h" />], ["privacy", <PrivacyPage key="p" />], ["terms", <TermsPage key="t" />]])(
-    "%s",
-    (_name, page) => {
-      const text = html(page);
-      for (const claim of FALSE_CLAIMS) expect(text).not.toMatch(claim);
-    },
-  );
+const PAGES: [string, React.ReactElement][] = [
+  ["home", <Home key="h" />],
+  ["privacy", <PrivacyPage key="p" />],
+  ["terms", <TermsPage key="t" />],
+  ["about", <AboutPage key="a" />],
+  ["benchmarks", <BenchmarksPage key="b" />],
+  ["blog", <BlogPage key="bl" />],
+  ["checks", <ChecksPage key="c" />],
+  ["docs", <DocsPage key="d" />],
+  ["pricing", <PricingPage key="pr" />],
+  ["samples", <SamplesPage key="s" />],
+  ["source", <SourcePage key="so" />],
+];
 
-  it("does not say scanned files are read", () => {
-    for (const page of [<Home key="h" />, <PrivacyPage key="p" />, <TermsPage key="t" />]) {
-      expect(html(page)).not.toMatch(/\bOCR\b/);
-    }
+function expectHonest(text: string) {
+  for (const claim of FALSE_CLAIMS) expect(text).not.toMatch(claim);
+  // Scanned files are not read yet.
+  expect(text).not.toMatch(/\bOCR\b/);
+}
+
+describe("public pages make no false claims", () => {
+  it.each(PAGES)("%s", (_name, page) => expectHonest(html(page)));
+
+  it.each(POSTS.map((post) => post.slug))("blog post %s", async (slug) => {
+    expectHonest(html(await PostPage({ params: Promise.resolve({ slug }) })));
   });
 });

@@ -2,7 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
-import { AeqiLogo, XTwitterIcon, LinkedInIcon } from "./Icons";
+import { AeqiLogo, GithubIcon } from "./Icons";
+// Hidden until Aeqi has its own accounts: import { XTwitterIcon, LinkedInIcon } from "./Icons";
 
 export function Footer() {
   return (
@@ -33,26 +34,38 @@ export function Footer() {
                 review. It is not legal advice.
               </p>
 
-              {/* Social Icons (Twitter / X, LinkedIn) */}
+              {/* Social Icons */}
               <div className="mt-5 flex items-center gap-4 text-stone-400">
                 <a
-                  href="https://twitter.com"
+                  href="https://github.com/ashmitrana24/Aeqi-v1"
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Twitter / X"
+                  aria-label="GitHub"
                   className="transition-colors hover:text-stone-900"
                 >
-                  <XTwitterIcon className="size-4" />
+                  <GithubIcon className="size-4" />
                 </a>
-                <a
-                  href="https://linkedin.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="LinkedIn"
-                  className="transition-colors hover:text-stone-900"
-                >
-                  <LinkedInIcon className="size-4" />
-                </a>
+                {
+                // HIDDEN until Aeqi has its own accounts. These went to the X and LinkedIn home pages.
+                // <a
+                //   href="https://twitter.com"
+                //   target="_blank"
+                //   rel="noopener noreferrer"
+                //   aria-label="Twitter / X"
+                //   className="transition-colors hover:text-stone-900"
+                // >
+                //   <XTwitterIcon className="size-4" />
+                // </a>
+                // <a
+                //   href="https://linkedin.com"
+                //   target="_blank"
+                //   rel="noopener noreferrer"
+                //   aria-label="LinkedIn"
+                //   className="transition-colors hover:text-stone-900"
+                // >
+                //   <LinkedInIcon className="size-4" />
+                // </a>
+                }
               </div>
             </div>
 
@@ -74,7 +87,23 @@ export function Footer() {
                   </li>
                   <li>
                     <Link
-                      href="#pricing"
+                      href="/checks"
+                      className="transition-colors hover:text-stone-950"
+                    >
+                      Checks
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/benchmarks"
+                      className="transition-colors hover:text-stone-950"
+                    >
+                      Benchmarks
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/pricing"
                       className="transition-colors hover:text-stone-950"
                     >
                       Pricing
@@ -82,7 +111,7 @@ export function Footer() {
                   </li>
                   <li>
                     <Link
-                      href="#faq"
+                      href="/pricing#faq"
                       className="transition-colors hover:text-stone-950"
                     >
                       FAQ
@@ -90,10 +119,10 @@ export function Footer() {
                   </li>
                   <li>
                     <Link
-                      href="#omnihawk"
+                      href="/docs"
                       className="transition-colors hover:text-stone-950"
                     >
-                      OmniHawk
+                      Docs
                     </Link>
                   </li>
                 </ul>
@@ -107,7 +136,7 @@ export function Footer() {
                 <ul className="flex flex-col gap-2.5 font-sans text-[13.5px] text-stone-600">
                   <li>
                     <Link
-                      href="#about"
+                      href="/about"
                       className="transition-colors hover:text-stone-950"
                     >
                       About
@@ -115,11 +144,29 @@ export function Footer() {
                   </li>
                   <li>
                     <Link
-                      href="#contact"
+                      href="/blog"
+                      className="transition-colors hover:text-stone-950"
+                    >
+                      Blog
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/source"
+                      className="transition-colors hover:text-stone-950"
+                    >
+                      Source code
+                    </Link>
+                  </li>
+                  <li>
+                    <a
+                      href="https://github.com/ashmitrana24/Aeqi-v1/issues"
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="transition-colors hover:text-stone-950"
                     >
                       Contact
-                    </Link>
+                    </a>
                   </li>
                 </ul>
               </div>
