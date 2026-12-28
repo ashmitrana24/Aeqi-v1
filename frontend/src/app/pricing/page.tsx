@@ -47,7 +47,7 @@ const FAQ = [
 
 export default function PricingPage() {
   return (
-    <SitePage hue="sage">
+    <SitePage>
       <PageHero
         before="Open by invitation,"
         highlight="no payment today"
@@ -70,7 +70,7 @@ export default function PricingPage() {
             {INCLUDED.map((item, index) => (
               <li key={item} className="flex items-start gap-3 text-[15px] leading-snug text-stone-800">
                 <span
-                  className="mt-px flex size-5 shrink-0 items-center justify-center rounded-xs border border-(--hue-line) bg-(--hue-tint) text-(--hue-ink) transition-[scale,opacity] duration-300 motion-reduce:transition-none starting:scale-50 starting:opacity-0"
+                  className="mt-px flex size-5 shrink-0 items-center justify-center rounded-xs border border-blue-02 bg-blue-01 text-blue-03 transition-[scale,opacity] duration-300 motion-reduce:transition-none starting:scale-50 starting:opacity-0"
                   style={{ transitionDelay: `${200 + index * 70}ms` }}
                 >
                   <Check aria-hidden="true" className="size-3.5" />
@@ -88,7 +88,7 @@ export default function PricingPage() {
           {[FAQ.slice(0, 3), FAQ.slice(3)].map((column, i) => (
             <div key={i} className="flex h-full flex-col gap-px bg-stone-200 lg:bg-stone-50">
               {column.map((item) => (
-                <details key={item.question} className="group border-stone-200 bg-stone-50 transition-colors hover:bg-(--hue-wash) open:bg-white lg:border-b">
+                <details key={item.question} className="group border-stone-200 bg-stone-50 transition-colors open:bg-white lg:border-b">
                   <summary
                     className={`flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-5 text-[16.5px] text-stone-900 md:px-8 lg:px-10 [&::-webkit-details-marker]:hidden ${FOCUS} focus-visible:-outline-offset-2`}
                   >
@@ -96,7 +96,7 @@ export default function PricingPage() {
                     <Plus
                       aria-hidden="true"
                       strokeWidth={1.5}
-                      className="size-5 shrink-0 text-(--hue-ink) transition-transform duration-300 group-open:rotate-45"
+                      className="size-5 shrink-0 text-stone-500 transition-transform duration-300 group-open:rotate-45"
                     />
                   </summary>
                   <p className="max-w-xl px-6 pb-6 text-[15px] font-light leading-relaxed text-stone-600 transition-[translate,opacity] duration-300 starting:-translate-y-1 starting:opacity-0 md:px-8 lg:px-10">

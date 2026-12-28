@@ -25,12 +25,12 @@ export default function Home() {
         {/* Operator-1 Announcement Banner */}
         <section
           aria-label="Announcement"
-          className="flex w-full gap-px bg-blue-04 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr]"
+          className="flex w-full gap-px bg-stone-900 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr]"
         >
-          <div className="hidden h-full bg-blue-04 md:block" />
+          <div className="hidden h-full bg-stone-900 md:block" />
           <Link
             href="/app"
-            className="group flex min-h-11 w-full items-center justify-center gap-2.5 bg-blue-04 px-6 py-2.5 text-stone-50 transition-colors hover:bg-blue-03"
+            className="group flex min-h-11 w-full items-center justify-center gap-2.5 bg-stone-900 px-6 py-2.5 text-stone-50 transition-colors hover:bg-stone-850"
           >
             <span className="font-mono text-[11px] uppercase tracking-wider text-amber-400 font-medium">
               New
@@ -38,12 +38,12 @@ export default function Home() {
             <span className="text-[13px] md:text-[14px] text-stone-200">
               Aeqi: Deterministic legal contract integrity and risk verification
             </span>
-            <span className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-blue-02 group-hover:text-white transition-colors">
+            <span className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-stone-400 group-hover:text-stone-200 transition-colors">
               Open app
               <ExternalLinkIcon className="size-2.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </span>
           </Link>
-          <div className="hidden h-full bg-blue-04 md:block" />
+          <div className="hidden h-full bg-stone-900 md:block" />
         </section>
 
         {/* 1px Architectural Grid Spacer */}

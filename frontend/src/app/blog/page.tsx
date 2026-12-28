@@ -12,7 +12,7 @@ export const metadata = {
 
 export default function BlogPage() {
   return (
-    <SitePage hue="sage">
+    <SitePage>
       <PageHero
         before="What we learn"
         highlight="testing contracts"
@@ -31,11 +31,11 @@ export default function BlogPage() {
           <Link
             key={post.slug}
             href={`/blog/${post.slug}`}
-            className={`group relative grid gap-4 bg-stone-50 px-6 py-8 transition-colors hover:bg-(--hue-wash) md:grid-cols-[180px_minmax(0,1fr)_auto] md:items-start md:gap-8 md:px-8 lg:px-10 md:py-10 ${FOCUS} focus-visible:-outline-offset-2`}
+            className={`group relative grid gap-4 bg-stone-50 px-6 py-8 transition-colors hover:bg-white md:grid-cols-[180px_minmax(0,1fr)_auto] md:items-start md:gap-8 md:px-8 lg:px-10 md:py-10 ${FOCUS} focus-visible:-outline-offset-2`}
           >
             <span
               aria-hidden="true"
-              className="absolute inset-y-0 left-0 w-[3px] origin-top scale-y-0 bg-(--hue-ink) transition-transform duration-300 group-hover:scale-y-100 group-focus-visible:scale-y-100"
+              className="absolute inset-y-0 left-0 w-[3px] origin-top scale-y-0 bg-blue-03 transition-transform duration-300 group-hover:scale-y-100 group-focus-visible:scale-y-100"
             />
             <span className="text-[13.5px] leading-relaxed text-stone-500">
               <time dateTime={post.date} className="block">
@@ -52,7 +52,7 @@ export default function BlogPage() {
             <ArrowUpRight
               aria-hidden="true"
               strokeWidth={1.5}
-              className="hidden size-6 text-stone-400 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-(--hue-ink) md:block"
+              className="hidden size-6 text-stone-400 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-stone-900 md:block"
             />
           </Link>
         ))}

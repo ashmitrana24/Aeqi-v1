@@ -25,7 +25,7 @@ function Underline({ active }: { active: boolean }) {
 }
 
 function tone(active: boolean) {
-  return active ? "text-stone-900" : "text-stone-500 hover:text-blue-03";
+  return active ? "text-stone-900" : "text-stone-500 hover:text-stone-900";
 }
 
 function DesktopLink({ name, href, active }: { name: string; href: string; active: boolean }) {
@@ -168,7 +168,7 @@ export function Navbar() {
                           href={item.href}
                           aria-current={active ? "page" : undefined}
                           onClick={() => setResourcesOpen(false)}
-                          className="group relative flex flex-col gap-0.5 bg-stone-50 px-5 py-3 transition-colors hover:bg-[#eff5fd] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-03"
+                          className="group relative flex flex-col gap-0.5 bg-stone-50 px-5 py-3 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-03"
                         >
                           <span
                             aria-hidden="true"
@@ -197,7 +197,7 @@ export function Navbar() {
         <div className="flex items-center gap-3 shrink-0">
           <Link
             href={user ? "/app" : "/login"}
-            className="flex h-10 items-center justify-center rounded-md border-x border-t border-b-2 border-stone-600 bg-stone-50 px-4 py-2 font-mono text-[12.5px] uppercase tracking-[0.85px] text-stone-800 shadow-xs transition-all hover:border-blue-03 hover:bg-blue-01 hover:text-blue-03 active:translate-y-[1px] active:border-b"
+            className="flex h-10 items-center justify-center rounded-md border-x border-t border-b-2 border-stone-600 bg-stone-50 px-4 py-2 font-mono text-[12.5px] uppercase tracking-[0.85px] text-stone-800 shadow-xs transition-all hover:bg-stone-100 hover:text-stone-700 active:translate-y-[1px] active:border-b"
           >
             {user ? "Open app" : "Get started"}
           </Link>

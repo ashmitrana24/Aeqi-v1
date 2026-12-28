@@ -11,13 +11,13 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div className="hue-sky min-h-screen bg-(--hue-wash) text-stone-900 selection:bg-blue-100 selection:text-stone-900 flex flex-col font-sans">
+    <div className="min-h-screen bg-stone-100 text-stone-900 selection:bg-blue-100 selection:text-stone-900 flex flex-col font-sans">
       <Navbar />
 
       <main className="pt-24 pb-16 px-4 sm:px-6 flex-1 max-w-4xl mx-auto w-full">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-stone-600 hover:text-blue-03 mb-8 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-stone-500 hover:text-stone-900 mb-8 transition-colors"
         >
           <ArrowLeft className="size-3.5" />
           Back to Home
@@ -25,7 +25,7 @@ export default function PrivacyPage() {
 
         <article className="border border-stone-300 bg-white p-6 sm:p-10 shadow-xs rounded-xs">
           <div className="border-b border-stone-200 pb-6 mb-8">
-            <span className="font-mono text-xs uppercase tracking-widest text-(--hue-ink) font-semibold">
+            <span className="font-mono text-xs uppercase tracking-widest text-teal-700 font-semibold">
               Legal & Privacy
             </span>
             <h1 className="text-3xl font-semibold tracking-tight text-stone-950 mt-1">

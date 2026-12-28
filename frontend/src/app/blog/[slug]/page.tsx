@@ -25,7 +25,7 @@ export default async function PostPage({ params }: Props) {
   const others = POSTS.filter(({ slug }) => slug !== post.slug);
 
   return (
-    <SitePage hue="sage">
+    <SitePage>
       <Band>
         <div className="grid grid-cols-1 gap-px bg-stone-200 lg:grid-cols-[minmax(0,1fr)_320px]">
           <Panel className="lg:px-16 lg:py-16">
@@ -76,12 +76,12 @@ export default async function PostPage({ params }: Props) {
               })}
             </article>
           </Panel>
-          <Panel tone="bg-(--hue-wash)" className="lg:px-8 lg:py-16">
+          <Panel tone="bg-stone-100" className="lg:px-8 lg:py-16">
             <div className="lg:sticky lg:top-28">
               <h2 className="text-[14px] font-medium text-stone-900">More posts</h2>
               <ul className="mt-4 flex flex-col gap-px border-y border-stone-200 bg-stone-200">
                 {others.map((other) => (
-                  <li key={other.slug} className="bg-(--hue-wash)">
+                  <li key={other.slug} className="bg-stone-100">
                     <Link
                       href={`/blog/${other.slug}`}
                       className={`block py-4 text-[15px] leading-snug text-stone-700 transition-colors hover:text-blue-03 ${FOCUS}`}

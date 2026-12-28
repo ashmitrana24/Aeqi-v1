@@ -52,7 +52,7 @@ export function ResultBars({
           <div aria-hidden="true" className="h-2 bg-stone-200/70">
             <div
               className={`h-full min-w-[2px] origin-left ${
-                strongAt === undefined || percent(row) >= strongAt ? "bg-blue-03" : "bg-apricot-03"
+                strongAt === undefined || percent(row) >= strongAt ? "bg-stone-900" : "bg-stone-400"
               }`}
               style={{
                 width: `${(percent(row) / axisMax) * 100}%`,

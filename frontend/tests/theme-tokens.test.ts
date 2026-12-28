@@ -69,13 +69,3 @@ describe.each([":root", ".dark"])("%s tokens", (selector) => {
     for (const v of Object.values(tokens)) expect(banned).not.toContain(v);
   });
 });
-
-// The public site tints each section with one hue. Its text must stay readable on both tints.
-describe.each([".hue-sky", ".hue-sage", ".hue-apricot"])("%s", (selector) => {
-  const hue = block(selector);
-
-  it.each(["--hue-wash", "--hue-tint"])("ink and body text on %s meet 4.5:1", (surface) => {
-    expect(contrast(hue["--hue-ink"], hue[surface])).toBeGreaterThanOrEqual(4.5);
-    expect(contrast("#57534d", hue[surface])).toBeGreaterThanOrEqual(4.5); // stone-600
-  });
-});

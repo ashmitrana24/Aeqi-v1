@@ -51,12 +51,10 @@ export function Panel({
   );
 }
 
-const HUES = { sky: "hue-sky", sage: "hue-sage", apricot: "hue-apricot" };
-
-/** Page frame for every page behind the navigation bar, with its one tint. */
-export function SitePage({ children, hue = "sky" }: { children: React.ReactNode; hue?: keyof typeof HUES }) {
+/** Page frame for every page behind the navigation bar. */
+export function SitePage({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`${HUES[hue]} flex min-h-screen flex-col bg-stone-200 font-sans text-stone-900 selection:bg-blue-100 selection:text-stone-900`}>
+    <div className="flex min-h-screen flex-col bg-stone-200 font-sans text-stone-900 selection:bg-blue-100 selection:text-stone-900">
       <Navbar />
       <main className="flex flex-1 flex-col pt-16 md:pt-20">
         <Spacer />
@@ -112,13 +110,13 @@ export function PageHero({
             </p>
           </div>
           {actions && (
-            <div className="relative flex flex-col gap-3 bg-(--hue-wash) px-6 py-5 sm:flex-row md:gap-4 md:px-8 lg:px-10">
+            <div className="relative flex flex-col gap-3 bg-stone-100 px-6 py-5 sm:flex-row md:gap-4 md:px-8 lg:px-10">
               <CornerDots />
               {actions}
             </div>
           )}
         </div>
-        <div className="relative flex min-w-0 flex-col justify-center bg-(--hue-tint) p-6 md:p-8 lg:p-10">
+        <div className="relative flex min-w-0 flex-col justify-center bg-stone-50 p-6 md:p-8 lg:p-10">
           <div className="pointer-events-none absolute inset-0 bg-grid-stone" />
           <CornerDots />
           <div className="relative z-10">{children}</div>
@@ -130,7 +128,7 @@ export function PageHero({
 
 export function SectionTitle({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <Panel tone="bg-(--hue-wash)" className="flex flex-col gap-3">
+    <Panel tone="bg-stone-100" className="flex flex-col gap-3">
       <h2 className="max-w-3xl font-sans text-[26px] font-normal leading-[1.15] tracking-[-0.025em] text-stone-900 sm:text-[32px]">
         {title}
       </h2>
@@ -155,8 +153,8 @@ export function ButtonLink({
 }) {
   const look =
     variant === "primary"
-      ? "border-stone-950 bg-stone-900 text-stone-50 hover:border-blue-04 hover:bg-blue-03 hover:text-white"
-      : "border-stone-600 bg-stone-50 text-stone-800 hover:border-blue-03 hover:bg-white hover:text-blue-03";
+      ? "border-stone-950 bg-stone-900 text-stone-50 hover:bg-stone-800 hover:text-stone-200"
+      : "border-stone-600 bg-stone-50 text-stone-800 hover:bg-stone-100 hover:text-stone-700";
   const className = `inline-flex h-12 w-full items-center justify-center gap-2 rounded-md border-x border-t border-b-2 px-5 font-mono text-[13px] uppercase tracking-[0.84px] shadow-xs transition-all active:translate-y-[1px] active:border-b sm:w-auto sm:min-w-[170px] ${FOCUS} ${look}`;
   if (download) {
     return (
@@ -183,7 +181,7 @@ export function ButtonLink({
 export function NextStep({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <Band>
-      <Panel tone="bg-(--hue-wash)" className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+      <Panel tone="bg-stone-100" className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <h2 className="max-w-xl font-sans text-[24px] font-normal leading-[1.2] tracking-[-0.02em] text-stone-900 sm:text-[28px]">
           {title}
         </h2>

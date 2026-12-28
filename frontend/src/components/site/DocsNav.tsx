@@ -33,10 +33,10 @@ export function DocsNav({ sections }: { sections: { id: string; title: string }[
                 href={`#${id}`}
                 aria-current={active ? "location" : undefined}
                 className={`relative block py-2 pl-4 text-[14.5px] transition-colors ${FOCUS} ${
-                  active ? "font-medium text-(--hue-ink)" : "text-stone-600 hover:text-(--hue-ink)"
+                  active ? "text-stone-900" : "text-stone-500 hover:text-stone-900"
                 }`}
               >
-                <span aria-hidden="true" className="absolute inset-y-0 left-0 w-px bg-(--hue-line)" />
+                <span aria-hidden="true" className="absolute inset-y-0 left-0 w-px bg-stone-300" />
                 <span
                   aria-hidden="true"
                   className={`absolute inset-y-1 left-0 w-[3px] bg-blue-03 transition-transform duration-300 ${

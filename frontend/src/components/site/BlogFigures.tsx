@@ -51,7 +51,7 @@ function HiddenText() {
               }}
               className={`min-h-9 cursor-pointer rounded-xs border px-3 text-[13px] transition-colors ${FOCUS} ${
                 i === method
-                  ? "border-blue-04 bg-blue-04 text-white"
+                  ? "border-stone-900 bg-stone-900 text-stone-50"
                   : "border-stone-300 bg-stone-50 text-stone-600 hover:border-stone-500 hover:text-stone-900"
               }`}
             >

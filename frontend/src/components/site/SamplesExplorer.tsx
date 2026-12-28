@@ -45,12 +45,12 @@ export function SamplesExplorer() {
               onKeyDown={(event) => keys.onKeyDown(event, i)}
               className={`flex cursor-pointer flex-col items-start gap-1.5 rounded-xs border p-5 text-left transition-all hover:-translate-y-0.5 active:translate-y-0 ${FOCUS} ${
                 selected
-                  ? "border-blue-04 bg-blue-04 text-white shadow-sm"
-                  : "border-stone-300 bg-stone-50 text-stone-900 shadow-2xs hover:border-blue-03 hover:bg-white"
+                  ? "border-stone-900 bg-stone-900 text-stone-50 shadow-sm"
+                  : "border-stone-300 bg-stone-50 text-stone-900 shadow-2xs hover:border-stone-500 hover:bg-white"
               }`}
             >
               <span className="text-[19px] tracking-[-0.01em]">{item.name}</span>
-              <span className={`text-[13.5px] font-light ${selected ? "text-blue-01" : "text-stone-600"}`}>
+              <span className={`text-[13.5px] font-light ${selected ? "text-stone-300" : "text-stone-600"}`}>
                 {item.hint}
               </span>
             </button>
@@ -78,7 +78,7 @@ export function SamplesExplorer() {
                   aria-pressed={checked === value}
                   onClick={() => setChecked(value as boolean)}
                   className={`cursor-pointer rounded-[5px] px-3.5 py-2 text-[13px] transition-colors ${FOCUS} ${
-                    checked === value ? "bg-blue-04 text-white" : "text-stone-600 hover:text-stone-900"
+                    checked === value ? "bg-stone-900 text-stone-50" : "text-stone-600 hover:text-stone-900"
                   }`}
                 >
                   {label}

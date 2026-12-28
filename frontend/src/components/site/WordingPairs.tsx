@@ -44,7 +44,7 @@ export function WordingPairs() {
             onClick={() => setIndex(i)}
             onKeyDown={(event) => keys.onKeyDown(event, i)}
             className={`min-h-12 cursor-pointer px-2 py-3 text-[13px] leading-tight transition-colors ${FOCUS} focus-visible:-outline-offset-2 ${
-              i === index ? "bg-blue-04 text-white" : "bg-stone-50 text-stone-600 hover:text-stone-900"
+              i === index ? "bg-stone-900 text-stone-50" : "bg-stone-50 text-stone-600 hover:text-stone-900"
             }`}
           >
             {item.topic}
@@ -54,11 +54,12 @@ export function WordingPairs() {
       <div key={index} id="pair-panel" role="tabpanel" aria-labelledby={`pair-${index}`} className="flex min-h-[250px] flex-col gap-6 p-6 sm:p-8">
         <div>
           <p className="text-[13px] text-stone-500">Aeqi never says</p>
-          <p className="mt-1.5 text-[18px] leading-snug text-stone-500">
-            {/* Drawn as a background so that it crosses out every line when the text wraps. */}
-            <span className="bg-[linear-gradient(var(--color-red-600),var(--color-red-600))] bg-[length:100%_1.5px] bg-[position:0_55%] bg-no-repeat transition-[background-size] delay-200 duration-500 ease-out motion-reduce:transition-none starting:bg-[length:0%_1.5px]">
-              {pair.never}
-            </span>
+          <p className="relative mt-1.5 inline-block text-[18px] leading-snug text-stone-500">
+            {pair.never}
+            <span
+              aria-hidden="true"
+              className="absolute top-1/2 left-0 h-[1.5px] w-full origin-left bg-red-600 transition-transform delay-200 duration-500 ease-out motion-reduce:transition-none starting:scale-x-0"
+            />
           </p>
         </div>
         <div className="transition-[translate,opacity] delay-500 duration-500 motion-reduce:transition-none starting:translate-y-2 starting:opacity-0">

@@ -188,15 +188,15 @@ const API_ITEMS: ApiItem[] = [
 function CapabilityIcon({ icon }: { icon: Capability["icon"] }) {
   switch (icon) {
     case "fork":
-      return <ForkIcon className="size-3.5 text-(--hue-ink)" />;
+      return <ForkIcon className="size-3.5 text-stone-600" />;
     case "speed":
-      return <SpeedGaugeIcon className="size-3.5 text-(--hue-ink)" />;
+      return <SpeedGaugeIcon className="size-3.5 text-stone-600" />;
     case "layers":
-      return <LayersIcon className="size-3.5 text-(--hue-ink)" />;
+      return <LayersIcon className="size-3.5 text-stone-600" />;
     case "target":
-      return <TargetIcon className="size-3.5 text-(--hue-ink)" />;
+      return <TargetIcon className="size-3.5 text-stone-600" />;
     default:
-      return <ForkIcon className="size-3.5 text-(--hue-ink)" />;
+      return <ForkIcon className="size-3.5 text-stone-600" />;
   }
 }
 
@@ -246,19 +246,19 @@ export function ApiShowcaseSection() {
   }, []);
 
   return (
-    <section id="how-it-works" className="hue-sky scroll-mt-20 flex w-full gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr]">
+    <section id="how-it-works" className="scroll-mt-20 flex w-full gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr]">
       {/* Side gutter left */}
       <div className="relative hidden h-full bg-stone-50 md:block">
         {/* Rotated section marker in the left gutter column */}
-        <p className="absolute top-16 right-4 -rotate-90 font-mono text-[11px] uppercase tracking-widest text-stone-600 select-none">
-          ( <span className="text-(--hue-ink) font-medium">01</span> / 03 )
+        <p className="absolute top-16 right-4 -rotate-90 font-mono text-[11px] uppercase tracking-widest text-stone-400 select-none">
+          ( <span className="text-stone-600 font-medium">01</span> / 03 )
         </p>
       </div>
 
       {/* Main Content Container */}
       <div className="flex w-full flex-col gap-px bg-stone-200">
         {/* Top Header Card */}
-        <div className="relative flex w-full flex-col gap-5 bg-(--hue-wash) px-6 pt-10 pb-8 md:px-12 md:pb-12 lg:gap-8 lg:pt-16">
+        <div className="relative flex w-full flex-col gap-5 bg-stone-50 px-6 pt-10 pb-8 md:px-12 md:pb-12 lg:gap-8 lg:pt-16">
           <CornerDots />
 
           {/* Badge: ● CHECKS */}
@@ -275,7 +275,7 @@ export function ApiShowcaseSection() {
               Forensic checks
             </ScrollHighlight>{" "}
             for the contracts you are about to sign.{" "}
-            <span className="text-stone-600 font-light">
+            <span className="text-stone-400 font-light">
               Aeqi shows the evidence. You decide.
             </span>
           </h2>
@@ -293,17 +293,17 @@ export function ApiShowcaseSection() {
                   type="button"
                   onClick={() => handleSelect(item.id)}
                   className={`group relative flex flex-1 flex-col justify-center p-6 text-left transition-colors cursor-pointer ${
-                    isSelected ? "bg-(--hue-tint)" : "bg-stone-50 hover:bg-(--hue-wash)"
+                    isSelected ? "bg-stone-50" : "bg-stone-100 hover:bg-stone-50/70"
                   }`}
                 >
                   <CornerDots />
 
                   {/* Active Progress Indicator Bar */}
                   {isSelected && (
-                    <div className="absolute top-0 left-0 right-0 h-[2.5px] bg-(--hue-line) overflow-hidden">
+                    <div className="absolute top-0 left-0 right-0 h-[2.5px] bg-stone-200/60 overflow-hidden">
                       <div
                         key={`prog-${animKey}-${item.id}`}
-                        className="h-full bg-blue-03"
+                        className="h-full bg-blue-500"
                         style={{
                           animation: `apiProgress ${
                             item.endpoint === "/redline"
@@ -320,20 +320,20 @@ export function ApiShowcaseSection() {
                   )}
 
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="font-mono text-[13px] text-stone-600">
+                    <span className="font-mono text-[13px] text-stone-500">
                       [{item.id}]
                     </span>
                   </div>
 
                   <h3
                     className={`font-mono text-[26px] md:text-[28px] font-normal tracking-tight transition-colors ${
-                      isSelected ? "text-(--hue-ink) font-medium" : "text-stone-500 group-hover:text-(--hue-ink)"
+                      isSelected ? "text-stone-900 font-medium" : "text-stone-500 group-hover:text-stone-800"
                     }`}
                   >
                     {item.endpoint}
                   </h3>
 
-                  <p className="mt-2 font-sans text-[13px] leading-relaxed text-stone-600 font-light">
+                  <p className="mt-2 font-sans text-[13px] leading-relaxed text-stone-500 font-light">
                     {item.description}
                   </p>
                 </button>
@@ -352,7 +352,7 @@ export function ApiShowcaseSection() {
           </div>
 
           {/* Column 3: Capabilities List matching Screenshot 1 */}
-          <div className="relative flex flex-col bg-stone-50 p-6 md:p-8">
+          <div className="relative flex flex-col bg-stone-100 p-6 md:p-8">
             <CornerDots />
 
             {/* Header: [CAPABILITIES] */}
@@ -361,7 +361,7 @@ export function ApiShowcaseSection() {
                 [CAPABILITIES]
               </span>
               <span
-                className={`font-mono text-[10px] text-stone-500 uppercase transition-opacity duration-200 ${
+                className={`font-mono text-[10px] text-stone-400 uppercase transition-opacity duration-200 ${
                   isTransitioning ? "opacity-0" : "opacity-100"
                 }`}
               >
@@ -380,7 +380,7 @@ export function ApiShowcaseSection() {
               {activeItem.capabilities.map((cap) => (
                 <div key={cap.title} className="flex flex-col gap-1.5">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex size-5.5 shrink-0 items-center justify-center rounded-xs border border-(--hue-line) bg-(--hue-tint)">
+                    <div className="flex size-5.5 shrink-0 items-center justify-center rounded-xs border border-stone-300 bg-stone-50">
                       <CapabilityIcon icon={cap.icon} />
                     </div>
                     <h4 className="font-sans text-[14px] font-semibold text-stone-900 tracking-[-0.01em]">

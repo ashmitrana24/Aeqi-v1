@@ -19,7 +19,7 @@ export function HeroSection() {
   const nextStep = () => setStep((s) => (s + 1) % STEPS.length);
 
   return (
-    <section className="hue-sky flex w-full gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr]">
+    <section className="flex w-full gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr]">
       {/* Side gutter left */}
       <div className="hidden h-full bg-stone-50 md:block" />
 
@@ -48,24 +48,24 @@ export function HeroSection() {
           </div>
 
           {/* Action Buttons Row with 4 corner dots */}
-          <div className="relative flex w-full flex-col sm:flex-row items-center gap-3 bg-(--hue-wash) px-6 py-5 md:gap-4 md:px-10">
+          <div className="relative flex w-full flex-col sm:flex-row items-center gap-3 bg-stone-100 px-6 py-5 md:gap-4 md:px-10">
             <CornerDots />
             <Link
               href="/login"
-              className="flex h-12 w-full sm:w-auto sm:min-w-[170px] items-center justify-center rounded-md border-x border-t border-b-2 border-stone-950 bg-stone-900 px-5 font-mono text-[13px] uppercase tracking-[0.84px] text-stone-50 shadow-xs transition-all hover:border-blue-04 hover:bg-blue-03 hover:text-white active:translate-y-[1px] active:border-b"
+              className="flex h-12 w-full sm:w-auto sm:min-w-[170px] items-center justify-center rounded-md border-x border-t border-b-2 border-stone-950 bg-stone-900 px-5 font-mono text-[13px] uppercase tracking-[0.84px] text-stone-50 shadow-xs transition-all hover:bg-stone-800 hover:text-stone-200 active:translate-y-[1px] active:border-b"
             >
               Get started
             </Link>
             <Link
               href="#how-it-works"
-              className="flex h-12 w-full sm:w-auto sm:min-w-[170px] items-center justify-center rounded-md border-x border-t border-b-2 border-stone-600 bg-stone-50 px-5 font-mono text-[13px] uppercase tracking-[0.84px] text-stone-800 shadow-xs transition-all hover:border-blue-03 hover:bg-white hover:text-blue-03 active:translate-y-[1px] active:border-b"
+              className="flex h-12 w-full sm:w-auto sm:min-w-[170px] items-center justify-center rounded-md border-x border-t border-b-2 border-stone-600 bg-stone-50 px-5 font-mono text-[13px] uppercase tracking-[0.84px] text-stone-800 shadow-xs transition-all hover:bg-stone-100 hover:text-stone-700 active:translate-y-[1px] active:border-b"
             >
               How it works
             </Link>
           </div>
 
           {/* The five steps, as tabs */}
-          <div className="relative hidden w-full flex-col gap-3.5 bg-(--hue-wash) px-6 py-5 md:flex md:px-10 md:py-6">
+          <div className="relative hidden w-full flex-col gap-3.5 bg-stone-100 px-6 py-5 md:flex md:px-10 md:py-6">
             <CornerDots />
             <div className="flex items-center justify-between">
               <div
@@ -84,13 +84,13 @@ export function HeroSection() {
                       onClick={() => setStep(index)}
                       className={`relative pb-1 text-left transition-colors cursor-pointer ${
                         isActive
-                          ? "text-blue-03 font-medium"
-                          : "text-stone-600 hover:text-blue-03"
+                          ? "text-stone-900 font-medium"
+                          : "text-stone-400 hover:text-stone-700"
                       }`}
                     >
                       {name}
                       {isActive && (
-                        <span className="absolute right-0 bottom-0 left-0 h-[2px] bg-blue-03" />
+                        <span className="absolute right-0 bottom-0 left-0 h-[1.5px] bg-stone-900" />
                       )}
                     </button>
                   );
@@ -99,7 +99,7 @@ export function HeroSection() {
 
               <a
                 href="#limits"
-                className="inline-flex items-center gap-1.5 font-mono text-[12px] text-stone-600 hover:text-blue-03 transition-colors"
+                className="inline-flex items-center gap-1.5 font-mono text-[12px] text-stone-600 hover:text-stone-950 transition-colors"
               >
                 View limits
                 <ExternalLinkIcon className="size-2.5" />
@@ -107,10 +107,10 @@ export function HeroSection() {
             </div>
 
             {/* What happens in the selected step */}
-            <div className="overflow-hidden rounded-xs border border-(--hue-line) bg-white">
+            <div className="overflow-hidden rounded-xs border border-stone-200 bg-stone-50">
               <div className="flex items-center justify-between">
                 <div className="flex min-w-0 flex-1 items-center gap-2.5 px-4 py-3">
-                  <span className="shrink-0 font-mono text-[13px] font-medium text-blue-03">
+                  <span className="shrink-0 font-mono text-[13px] font-medium text-blue-600">
                     {`0${step + 1}`}
                   </span>
                   <span className="min-w-0 overflow-x-auto whitespace-nowrap font-mono text-[13px] text-stone-900">
@@ -120,7 +120,7 @@ export function HeroSection() {
                 <button
                   type="button"
                   onClick={nextStep}
-                  className="inline-flex h-11 w-24 shrink-0 items-center justify-center gap-1.5 border-l border-(--hue-line) px-3 font-mono text-[12px] text-stone-600 hover:bg-(--hue-tint) hover:text-blue-03 transition-colors cursor-pointer"
+                  className="inline-flex h-11 w-24 shrink-0 items-center justify-center gap-1.5 border-l border-stone-200 px-3 font-mono text-[12px] text-stone-600 hover:bg-stone-100 hover:text-stone-950 transition-colors cursor-pointer"
                 >
                   <span>Next</span>
                   <span aria-hidden="true">&rarr;</span>

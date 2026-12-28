@@ -32,7 +32,7 @@ export function ScoreScale() {
             aria-pressed={kind === key}
             onClick={() => setKind(key)}
             className={`flex-1 cursor-pointer rounded-[5px] px-3 py-2 text-[13px] transition-colors ${FOCUS} ${
-              kind === key ? "bg-blue-04 text-white" : "text-stone-600 hover:text-stone-900"
+              kind === key ? "bg-stone-900 text-stone-50" : "text-stone-600 hover:text-stone-900"
             }`}
           >
             {SCORE_BANDS[key].name}
@@ -56,7 +56,7 @@ export function ScoreScale() {
         onChange={(event) => setScore(Number(event.target.value))}
         aria-label={`Example ${name.toLowerCase()}`}
         aria-valuetext={`${score}, ${band}`}
-        className={`mt-6 h-6 w-full cursor-pointer accent-blue-03 ${FOCUS}`}
+        className={`mt-6 h-6 w-full cursor-pointer accent-stone-900 ${FOCUS}`}
       />
       <div aria-hidden="true" className="mt-1 flex h-2 gap-px">
         <div className={`${TONE.low} transition-[width] duration-300`} style={{ width: `${medium}%` }} />

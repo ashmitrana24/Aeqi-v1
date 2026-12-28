@@ -39,17 +39,17 @@ export function ChecksExplorer() {
               onKeyDown={(event) => groupKeys.onKeyDown(event, index)}
               className={`flex cursor-pointer flex-col items-start gap-2 rounded-xs border p-5 text-left transition-all hover:-translate-y-0.5 active:translate-y-0 ${FOCUS} ${
                 active
-                  ? "border-blue-04 bg-blue-04 text-white shadow-sm"
-                  : "border-stone-300 bg-stone-50 text-stone-900 shadow-2xs hover:border-blue-03 hover:bg-white"
+                  ? "border-stone-900 bg-stone-900 text-stone-50 shadow-sm"
+                  : "border-stone-300 bg-stone-50 text-stone-900 shadow-2xs hover:border-stone-500 hover:bg-white"
               }`}
             >
               <span className="flex w-full items-baseline justify-between gap-3">
                 <span className="text-[20px] font-normal tracking-[-0.01em]">{item.name}</span>
-                <span className={`font-mono text-[12px] tabular-nums ${active ? "text-blue-02" : "text-stone-500"}`}>
+                <span className={`font-mono text-[12px] tabular-nums ${active ? "text-stone-300" : "text-stone-500"}`}>
                   {item.checks.length} checks
                 </span>
               </span>
-              <span className={`text-[13.5px] font-light leading-snug ${active ? "text-blue-01" : "text-stone-600"}`}>
+              <span className={`text-[13.5px] font-light leading-snug ${active ? "text-stone-300" : "text-stone-600"}`}>
                 {item.summary}
               </span>
             </button>
@@ -87,7 +87,7 @@ export function ChecksExplorer() {
                 }}
                 onKeyDown={(event) => checkKeys.onKeyDown(event, index)}
                 className={`relative flex min-h-12 cursor-pointer items-center py-3 pr-5 pl-7 text-left text-[14px] leading-snug transition-colors lg:flex-1 ${FOCUS} focus-visible:-outline-offset-2 ${
-                  active ? "bg-(--hue-tint) font-medium text-(--hue-ink)" : "bg-stone-50 text-stone-600 hover:bg-white hover:text-stone-900"
+                  active ? "bg-white font-medium text-stone-900" : "bg-stone-50 text-stone-600 hover:bg-white hover:text-stone-900"
                 }`}
               >
                 <span
