@@ -11,6 +11,11 @@
 </p>
 
 <p align="center">
+  <a href="https://aeqi-v1.vercel.app"><strong>aeqi-v1.vercel.app</strong></a><br>
+  The website is live. The app itself is not open to the public yet; you can <a href="#quick-start">run it yourself</a>.
+</p>
+
+<p align="center">
   <a href="https://github.com/ashmitrana24/Aeqi-v1/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/ashmitrana24/Aeqi-v1/actions/workflows/ci.yml/badge.svg?branch=main"></a>
 </p>
 

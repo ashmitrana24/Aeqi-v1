@@ -2,6 +2,8 @@
 
 ## The website on Vercel (no app yet)
 
+Live at https://aeqi-v1.vercel.app. Share this address: the longer `*-projects.vercel.app` ones ask visitors for a Vercel login.
+
 Vercel hosts the web pages only. The API, worker, database, queue and Word converter need a server of their own.
 
 1. In Vercel, choose **Add New, Project** and import the `Aeqi-v1` GitHub repository.
