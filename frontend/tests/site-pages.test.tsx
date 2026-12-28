@@ -15,6 +15,7 @@ import ChecksPage from "@/app/checks/page";
 import DocsPage from "@/app/docs/page";
 import PricingPage from "@/app/pricing/page";
 import SamplesPage from "@/app/samples/page";
+import { Footer } from "@/components/landing/Footer";
 import { Navbar } from "@/components/landing/Navbar";
 import { formatDate, FLAGGED_BY_TYPE, POSTS } from "@/lib/constants/blog";
 import { CHECK_GROUPS } from "@/lib/constants/checks";
@@ -110,6 +111,29 @@ describe("navigation bar", () => {
     const menu = container.querySelector<HTMLElement>("#mobile-menu")!;
     const hrefs = within(menu).getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(hrefs.sort()).toEqual(NAV_LINKS.map((l) => l.href).sort());
+  });
+});
+
+describe("footer", () => {
+  it("has one short row of links, a contact, one button and the legal notice", () => {
+    const { container } = show(<Footer />);
+    const row = within(screen.getByRole("navigation", { name: "Footer" })).getAllByRole("link");
+    expect(row.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["About", "/about"],
+      ["Checks", "/checks"],
+      ["Docs", "/docs"],
+      ["Pricing", "/pricing"],
+      ["Privacy", "/privacy"],
+      ["Terms", "/terms"],
+    ]);
+    expect(screen.getByRole("link", { name: CONTACT_EMAIL }).getAttribute("href")).toBe(`mailto:${CONTACT_EMAIL}`);
+    expect(screen.getByRole("link", { name: "Get started" }).getAttribute("href")).toBe("/login");
+    expect(container.textContent).toContain("It is not legal advice.");
+  });
+
+  it("shows the finished drawing when animations are turned off", () => {
+    const { container } = show(<Footer />);
+    expect(container.querySelector("svg[data-phase]")?.getAttribute("data-phase")).toBe("drawn");
   });
 });
 

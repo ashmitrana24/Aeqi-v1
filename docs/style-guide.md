@@ -362,6 +362,13 @@ Enforced globally in [`frontend/src/app/globals.css`](../frontend/src/app/global
   - Hero isometric: [`frontend/src/components/landing/HeroIsometricDrawing.tsx`](../frontend/src/components/landing/HeroIsometricDrawing.tsx)
   - Security scanning: [`frontend/src/components/landing/SecurityIsometricDrawings.tsx`](../frontend/src/components/landing/SecurityIsometricDrawings.tsx)
 
+### 7.1.1 Footer Drawing
+`ContractBlueprint.tsx` draws a contract as a circuit board, in one SVG made in code.
+- **Colour:** thin `stone-400` lines. `blue-03` appears only under the mouse, on a part and the part it is compared with.
+- **Motion:** the lines draw once, the first time the footer is seen, then stay still. No loops, blur or scroll-linked movement. With reduced motion the finished drawing shows at once.
+- **Meaning:** wires join only things Aeqi compares, such as an amount in words and in figures.
+- **Text below it:** one row of six links, one sentence, the contact address, one black button, and the "not legal advice" line, which must stay.
+
 ### 7.2 Icon Library & Sizing Standard
 The application standardizes on **Lucide React** icons with custom architectural vector symbols in [`frontend/src/components/landing/Icons.tsx`](../frontend/src/components/landing/Icons.tsx):
 

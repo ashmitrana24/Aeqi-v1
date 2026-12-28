@@ -13,4 +13,14 @@ export const DOCS_LINK = { name: "Docs", href: "/docs" } as const;
 /** Public contact address, chosen by the owner. */
 export const CONTACT_EMAIL = "ashmit.rana2019@gmail.com";
 
+/** The one short row in the footer. */
+export const FOOTER_LINKS = [
+  ABOUT_LINK,
+  { name: "Checks", href: "/checks" },
+  DOCS_LINK,
+  PRICING_LINK,
+  { name: "Privacy", href: "/privacy" },
+  { name: "Terms", href: "/terms" },
+] as const;
+
 export const NAV_LINKS = [ABOUT_LINK, ...RESOURCE_LINKS, PRICING_LINK, DOCS_LINK];
