@@ -1,0 +1,75 @@
+# Server overlay. Always use it together with the base file:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Run scripts/server_init.sh once first: it creates .env with random secrets.
+# Only Caddy is reachable from the internet. The web app runs on Vercel, not here.
+x-server: &server
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  postgres:
+    <<: *server
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/server_init.sh}
+
+  redis:
+    <<: *server
+    ports: !reset []
+    # Queued jobs must survive a restart.
+    command: redis-server --appendonly yes
+
+  migrate:
+    environment:
+      - DATABASE_URL=postgresql+psycopg://clauseguard:${POSTGRES_PASSWORD}@postgres:5432/clauseguard
+
+  api:
+    <<: *server
+    ports: !reset []
+    environment:
+      - DATABASE_URL=postgresql+psycopg://clauseguard:${POSTGRES_PASSWORD}@postgres:5432/clauseguard
+      - APP_ENV=production
+      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:?run scripts/server_init.sh}
+      - BETA_INVITE_REQUIRED=true
+      - MAX_DOCUMENTS_PER_USER=25
+      - LLM_ENABLED=false
+      # Caddy replaces X-Forwarded-For with the address that connected to it, so it cannot
+      # be faked. Behind Vercel that address is Vercel's, not the visitor's: see docs/DEPLOY.md.
+      - TRUSTED_PROXY_COUNT=1
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/healthz')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  worker:
+    <<: *server
+    environment:
+      - DATABASE_URL=postgresql+psycopg://clauseguard:${POSTGRES_PASSWORD}@postgres:5432/clauseguard
+      - APP_ENV=production
+
+  converter:
+    <<: *server
+
+  web:
+    profiles: [web]
+
+  caddy:
+    <<: *server
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - API_DOMAIN=${API_DOMAIN:?run scripts/server_init.sh}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - api
+
+volumes:
+  caddy_data:
