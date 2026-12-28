@@ -232,4 +232,12 @@ Found a security problem? Please tell the maintainer privately. Do not open a pu
 
 ## License
 
-No license has been chosen yet, so all rights are reserved.
+Aeqi is free software under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`).
+
+- You may use, study, change and share it, and you may charge for it.
+- If you share a changed version, or let people use one over a network, you must offer them its source code under the same license.
+- It comes with no warranty.
+
+This license was chosen because Aeqi uses [PyMuPDF](https://pymupdf.readthedocs.io/), which is available under the AGPL or a paid license.
+
+The license does not cover the Aeqi name and logo, other companies' names and logos, or the text of the public contracts used for testing. Libraries and datasets keep their own licenses.

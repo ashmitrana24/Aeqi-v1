@@ -22,7 +22,7 @@ import { CHECK_GROUPS } from "@/lib/constants/checks";
 import { RESULT_SETS } from "@/lib/constants/more-benchmarks";
 import { SAMPLES } from "@/lib/constants/samples";
 import { SCORE_BANDS } from "@/lib/constants/score-bands";
-import { NAV_LINKS } from "@/lib/constants/site-nav";
+import { CONTACT_EMAIL, NAV_LINKS } from "@/lib/constants/site-nav";
 import { SOURCE_FOLDERS } from "@/lib/constants/source-folders";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -71,6 +71,7 @@ describe("links between public pages", () => {
     expect(links.length).toBeGreaterThan(100);
     const broken = links.filter(([from, href]) => {
       if (/^https:\/\/github\.com\/ashmitrana24\/Aeqi-v1/.test(href)) return false;
+      if (href === `mailto:${CONTACT_EMAIL}`) return false;
       if (href.startsWith("/samples/")) return !existsSync(path.join(ROOT, "frontend/public", href));
       const [target, hash] = href.split("#");
       const route = target.split("?")[0] || from;
@@ -78,6 +79,11 @@ describe("links between public pages", () => {
       return !ids.has(route) || (hash !== undefined && !ids.get(route)!.has(hash));
     });
     expect(broken).toEqual([]);
+  });
+
+  it("calls the code open source only while the licence is there", () => {
+    expect(read("LICENSE")).toMatch(/GNU AFFERO GENERAL PUBLIC LICENSE\s+Version 3/);
+    expect(read("frontend/package.json")).toContain('"license": "AGPL-3.0-only"');
   });
 
   it("links only to repository files that exist", () => {

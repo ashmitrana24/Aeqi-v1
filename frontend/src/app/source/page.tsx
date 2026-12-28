@@ -5,7 +5,7 @@ import { SourceExplorer } from "@/components/site/SourceExplorer";
 import { Band, ButtonLink, NextStep, PageHero, Panel, REPO_URL, SectionTitle, SitePage, Spacer } from "@/components/site/SiteShell";
 
 export const metadata = {
-  title: "Source code — Aeqi",
+  title: "Open source — Aeqi",
   description: "Read the code behind Aeqi, and run it on your own computer.",
 };
 
@@ -15,8 +15,8 @@ const FACTS = [
     text: "The checks, the scoring rules, the tests and the evaluation results are public.",
   },
   {
-    title: "It is not open source yet",
-    text: "No licence has been chosen, so all rights are reserved. Ask before you reuse the code in your own work.",
+    title: "It is open source",
+    text: "The licence is AGPL-3.0. You may use, change and share the code. If you offer a changed version to others, share its code too.",
   },
   {
     title: "Found a mistake?",

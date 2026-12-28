@@ -4,11 +4,14 @@ export const RESOURCE_LINKS = [
   { name: "Benchmarks", href: "/benchmarks", hint: "What it finds and misses" },
   { name: "Checks", href: "/checks", hint: "Every check, with examples" },
   { name: "Samples", href: "/samples", hint: "Three contracts to try" },
-  { name: "Source code", href: "/source", hint: "Read it or run it" },
+  { name: "Open source", href: "/source", hint: "Read it or run it" },
 ] as const;
 
 export const ABOUT_LINK = { name: "About", href: "/about" } as const;
 export const PRICING_LINK = { name: "Pricing", href: "/pricing" } as const;
 export const DOCS_LINK = { name: "Docs", href: "/docs" } as const;
+
+/** Public contact address, chosen by the owner. */
+export const CONTACT_EMAIL = "ashmit.rana2019@gmail.com";
 
 export const NAV_LINKS = [ABOUT_LINK, ...RESOURCE_LINKS, PRICING_LINK, DOCS_LINK];

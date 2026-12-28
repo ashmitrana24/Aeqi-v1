@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { CONTACT_EMAIL } from "@/lib/constants/site-nav";
 import { AeqiLogo, GithubIcon } from "./Icons";
 // Hidden until Aeqi has its own accounts: import { XTwitterIcon, LinkedInIcon } from "./Icons";
 
@@ -155,14 +156,12 @@ export function Footer() {
                       href="/source"
                       className="transition-colors hover:text-stone-950"
                     >
-                      Source code
+                      Open source
                     </Link>
                   </li>
                   <li>
                     <a
-                      href="https://github.com/ashmitrana24/Aeqi-v1/issues"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href={`mailto:${CONTACT_EMAIL}`}
                       className="transition-colors hover:text-stone-950"
                     >
                       Contact
