@@ -1,0 +1,74 @@
+{
+  "created_at": "2026-12-28T06:40:31.501842+00:00",
+  "git_commit": "acca0b6498d27af5461bee156c6591a772f7a863",
+  "samples": [
+    {
+      "file": "clean_consulting_agreement.pdf",
+      "pages": 3,
+      "clauses": 17,
+      "score": 0,
+      "band": "low",
+      "findings": []
+    },
+    {
+      "file": "amount_and_date_discrepancy.pdf",
+      "pages": 3,
+      "clauses": 16,
+      "score": 65,
+      "band": "high",
+      "findings": [
+        {
+          "type": "metadata_anomaly",
+          "title": "Conflicting or suspicious document metadata",
+          "severity": "low",
+          "explanation": "The PDF's modification date is 527040.0 minutes after its creation date, indicating the document was modified after it was originally created. "
+        },
+        {
+          "type": "figure_words_mismatch",
+          "title": "Amount in words doesn't match the figure",
+          "severity": "critical",
+          "explanation": "The amount in figures (Rs. 43,00,000 = 4300000) does not match the amount in words (Rupees Four lakh Only = 400000) in clause 10."
+        },
+        {
+          "type": "date_order_conflict",
+          "title": "Conflicting date sequence",
+          "severity": "high",
+          "explanation": "Termination/expiration date (2023-04-22) is earlier than the effective/commencement date (2024-09-26) in clause 0."
+        },
+        {
+          "type": "date_order_conflict",
+          "title": "Conflicting date sequence",
+          "severity": "high",
+          "explanation": "Termination/expiration date (2023-04-22) is earlier than the effective/commencement date (2024-09-26) in clause 7."
+        }
+      ]
+    },
+    {
+      "file": "post_creation_edited_contract.pdf",
+      "pages": 3,
+      "clauses": 17,
+      "score": 68,
+      "band": "high",
+      "findings": [
+        {
+          "type": "incremental_update",
+          "title": "Post-creation revision or alteration",
+          "severity": "critical",
+          "explanation": "This PDF was modified after its original creation (revision 2 of 2). Page(s) 1 had text or content stream changes. Example: Page 1: 'Effective Date: 2024-02-07' -> '2025-02-07' The changed content includes numbers, dates, currency values, or party names — high risk of document tampering."
+        },
+        {
+          "type": "hidden_text",
+          "title": "Hidden or invisible text detected",
+          "severity": "high",
+          "explanation": "Text on page 2 has a font size of 0.50pt, which is below the 2.0pt threshold. Such tiny text is not readable and may be used to hide content."
+        },
+        {
+          "type": "dangling_reference",
+          "title": "Cross-reference to non-existent clause",
+          "severity": "medium",
+          "explanation": "Cross-reference to 'D' in clause(s) 15 cannot be resolved: no clause with identifier 'D' exists in the contract."
+        }
+      ]
+    }
+  ]
+}
