@@ -62,16 +62,16 @@ const RESULT_ICONS: Record<string, LucideIcon> = {
 const AXIS_STEPS = [1, 0.75, 0.5, 0.25, 0];
 
 function barTone(result: BenchmarkResult, view: BenchmarkView): string {
-  if (view.lowerIsBetter) return "border-stone-700 bg-stone-700";
+  if (view.lowerIsBetter) return "border-apricot-03 bg-apricot-03";
   return percent(result) >= STRONG_RESULT_PERCENT
-    ? "border-stone-900 bg-stone-900"
-    : "border-stone-400 bg-stone-400";
+    ? "border-blue-03 bg-blue-03"
+    : "border-apricot-03 bg-apricot-03";
 }
 
 function IconTile({ id }: { id: string }) {
   const Icon = RESULT_ICONS[id] ?? FileText;
   return (
-    <span className="flex size-7 shrink-0 items-center justify-center rounded-xs border border-stone-300 bg-stone-50 text-stone-700 shadow-2xs transition-colors group-hover:border-stone-500 group-hover:text-stone-900">
+    <span className="flex size-7 shrink-0 items-center justify-center rounded-xs border border-(--hue-line) bg-(--hue-tint) text-(--hue-ink) shadow-2xs transition-colors group-hover:border-blue-03">
       <Icon aria-hidden="true" className="size-4" strokeWidth={1.5} />
     </span>
   );
@@ -117,11 +117,11 @@ function BenchmarkChart({ view }: { view: BenchmarkView }) {
         </h3>
         <p className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-stone-500">
           {view.lowerIsBetter ? (
-            <LegendItem tone="bg-stone-700">Shorter is better</LegendItem>
+            <LegendItem tone="bg-apricot-03">Shorter is better</LegendItem>
           ) : (
             <>
-              <LegendItem tone="bg-stone-900">{STRONG_RESULT_PERCENT}% or more</LegendItem>
-              <LegendItem tone="bg-stone-400">Below {STRONG_RESULT_PERCENT}%</LegendItem>
+              <LegendItem tone="bg-blue-03">{STRONG_RESULT_PERCENT}% or more</LegendItem>
+              <LegendItem tone="bg-apricot-03">Below {STRONG_RESULT_PERCENT}%</LegendItem>
             </>
           )}
         </p>
@@ -239,7 +239,7 @@ export function BenchmarkSection() {
     <section
       id="benchmarks"
       aria-label="Benchmarks"
-      className="flex w-full scroll-mt-20 gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr]"
+      className="hue-sky flex w-full scroll-mt-20 gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr]"
     >
       {/* Side gutter left */}
       <div className="hidden h-full bg-stone-50 md:block" />
@@ -273,13 +273,13 @@ export function BenchmarkSection() {
                 onKeyDown={(event) => onTabKeyDown(event, index)}
                 className={`group relative z-10 flex min-h-[120px] cursor-pointer flex-col items-start justify-between gap-2 rounded-xs border p-5 text-left transition-all hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-03 ${
                   isActive
-                    ? "border-stone-900 bg-stone-900 text-stone-50 shadow-sm"
-                    : "border-stone-300 bg-stone-50 text-stone-900 shadow-2xs hover:border-stone-500 hover:bg-white"
+                    ? "border-blue-04 bg-blue-04 text-white shadow-sm"
+                    : "border-stone-300 bg-stone-50 text-stone-900 shadow-2xs hover:border-blue-03 hover:bg-white"
                 }`}
               >
                 <span
                   className={`font-mono text-[10px] uppercase tracking-[0.12em] ${
-                    isActive ? "text-stone-400" : "text-stone-500"
+                    isActive ? "text-blue-02" : "text-stone-500"
                   }`}
                 >
                   {item.tag}
@@ -289,7 +289,7 @@ export function BenchmarkSection() {
                 </span>
                 <span
                   className={`font-mono text-[10px] uppercase tracking-[0.08em] ${
-                    isActive ? "text-stone-300" : "text-stone-500"
+                    isActive ? "text-blue-01" : "text-stone-500"
                   }`}
                 >
                   {item.subtitle}
@@ -338,8 +338,8 @@ export function BenchmarkSection() {
                 ))}
               </dl>
 
-              <div className="rounded-xs border border-stone-200 bg-stone-100 p-3.5 sm:p-4">
-                <h3 className="font-mono text-[9px] uppercase tracking-[0.12em] text-stone-500 font-medium">
+              <div className="hue-apricot rounded-xs border border-(--hue-line) bg-(--hue-wash) p-3.5 sm:p-4">
+                <h3 className="font-mono text-[9px] uppercase tracking-[0.12em] text-(--hue-ink) font-medium">
                   Read this with care
                 </h3>
                 <p className="mt-1 text-[12.5px] leading-relaxed text-stone-700 font-light">{view.caution}</p>
@@ -347,7 +347,7 @@ export function BenchmarkSection() {
 
               <Link
                 href="/benchmarks#more-results"
-                className="group inline-flex w-fit items-center gap-1.5 font-mono text-[12px] uppercase tracking-[0.08em] text-stone-900 hover:text-stone-600 transition-colors"
+                className="group inline-flex w-fit items-center gap-1.5 font-mono text-[12px] uppercase tracking-[0.08em] text-blue-03 hover:text-blue-04 transition-colors"
               >
                 More results
                 <ExternalLinkIcon className="size-2.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />

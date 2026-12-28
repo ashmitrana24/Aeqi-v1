@@ -10,14 +10,14 @@ import { ScrollHighlight } from "./ScrollHighlight";
 
 export function SecuritySection() {
   return (
-    <section className="flex w-full gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr]">
+    <section className="hue-apricot flex w-full gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr]">
       {/* Side gutter left */}
-      <div className="hidden h-full bg-stone-50 md:block" />
+      <div className="hidden h-full bg-(--hue-wash) md:block" />
 
       {/* Main Content Container */}
       <div className="flex w-full flex-col gap-px bg-stone-200">
         {/* Top Header Card (Screenshot 3) */}
-        <div className="relative flex w-full flex-col items-center justify-center gap-5 bg-stone-50 px-6 py-14 text-center md:px-12 md:py-20">
+        <div className="relative flex w-full flex-col items-center justify-center gap-5 bg-(--hue-wash) px-6 py-14 text-center md:px-12 md:py-20">
           <CornerDots />
 
           {/* Badge: ● SECURITY with amber dot */}
@@ -48,7 +48,7 @@ export function SecuritySection() {
           <div className="relative flex flex-col justify-center gap-5 bg-stone-50 p-8 md:p-12 lg:p-16">
             <CornerDots />
             <div className="flex items-center gap-3">
-              <div className="flex size-7 items-center justify-center rounded-xs border border-stone-300 bg-stone-100 text-stone-700 shadow-2xs">
+              <div className="flex size-7 items-center justify-center rounded-xs border border-(--hue-line) bg-(--hue-tint) text-(--hue-ink) shadow-2xs">
                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.25" className="size-4">
                   <rect x="2" y="2" width="12" height="5" rx="1" />
                   <rect x="2" y="9" width="12" height="5" rx="1" />
@@ -106,10 +106,10 @@ export function SecuritySection() {
       </div>
 
       {/* Side gutter right */}
-      <div className="relative hidden h-full bg-stone-50 md:block">
+      <div className="relative hidden h-full overflow-x-clip bg-(--hue-wash) md:block">
         {/* Rotated section marker in the right gutter line (Screenshot 3) */}
-        <p className="absolute top-16 right-4 -rotate-90 font-mono text-[11px] uppercase tracking-widest text-stone-400 select-none">
-          ( <span className="text-stone-600 font-medium">03</span> / 03 )
+        <p className="absolute top-16 right-4 -rotate-90 font-mono text-[11px] uppercase tracking-widest text-stone-600 select-none">
+          ( <span className="text-(--hue-ink) font-medium">03</span> / 03 )
         </p>
       </div>
     </section>

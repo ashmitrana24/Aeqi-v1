@@ -15,7 +15,7 @@ const STEPS = [
 
 export default function SamplesPage() {
   return (
-    <SitePage>
+    <SitePage hue="apricot">
       <PageHero
         before="Can you spot"
         highlight="what is wrong?"
@@ -25,7 +25,7 @@ export default function SamplesPage() {
         <ol className="flex flex-col gap-px border border-stone-300 bg-stone-200 shadow-sm">
           {STEPS.map((step, index) => (
             <li key={step.title} className="flex gap-5 bg-white p-5 sm:p-6">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-xs border border-stone-300 bg-stone-50 font-mono text-[13px] text-stone-700">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-xs border border-(--hue-line) bg-(--hue-tint) font-mono text-[13px] text-(--hue-ink)">
                 {index + 1}
               </span>
               <div>

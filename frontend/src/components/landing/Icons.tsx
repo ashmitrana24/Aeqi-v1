@@ -277,7 +277,7 @@ export function AnalyticsIcon({ className = "size-4" }: { className?: string }) 
   );
 }
 
-export function CornerDots({ dotClassName = "bg-stone-300" }: { dotClassName?: string } = {}) {
+export function CornerDots({ dotClassName = "bg-[var(--hue-line,#d6d3d1)]" }: { dotClassName?: string } = {}) {
   return (
     <>
       <div

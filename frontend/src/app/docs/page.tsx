@@ -175,7 +175,7 @@ export default function DocsPage() {
       <Spacer />
       <Band label="Guide">
         <div className="grid grid-cols-1 gap-px bg-stone-200 lg:grid-cols-[300px_minmax(0,1fr)]">
-          <Panel tone="bg-stone-100">
+          <Panel tone="bg-(--hue-wash)">
             <DocsNav sections={SECTIONS.map(({ id, title }) => ({ id, title }))} />
           </Panel>
           <div className="flex min-w-0 flex-col gap-px bg-stone-200">

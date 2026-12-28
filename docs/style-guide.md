@@ -33,6 +33,27 @@ The design system implements a dual-layer color architecture:
 | `--color-blue-03` | `#1252a1` | Blueprint schematic lines, accent links |
 | `--color-blue-04` | `#0a3a74` | Deep blueprint background contrast |
 
+| `--color-sage-01` to `-03` | `#dcebd3`, `#b3cfa5`, `#3b6830` | Olive green from the footer painting |
+| `--color-apricot-01` to `-04` | `#fde3c8`, `#f2c597`, `#d97a2b`, `#8f4510` | Orange from the security drawing; `-03` marks weaker results in charts |
+
+#### Section hues (public site)
+Each section or page of the public site has one hue, set with a class on its outer element: `hue-sky`, `hue-sage` or `hue-apricot`. Components read four roles and never name a colour themselves.
+
+| Role | Use |
+| :--- | :--- |
+| `--hue-wash` | Large quiet surfaces: section headers, button rows, side panels |
+| `--hue-tint` | Small surfaces: heading highlight, icon tiles, the selected tab, the panel beside a page title |
+| `--hue-line` | Corner dots and borders on tinted surfaces |
+| `--hue-ink` | Icons and short labels |
+
+Rules:
+- One hue per section. The exception is a caution box, which is always `hue-apricot`.
+- Text panels stay `stone-50`, so the tint frames the content instead of filling the page.
+- Primary buttons stay `stone-900` and turn `blue-03` on hover. Selected cards are `blue-04`.
+- Charts use `blue-03` for strong results and `apricot-03` for weaker ones and false alarms.
+- Do not recolour the illustrations or the ground behind them. Do not add violet or gradients.
+- Use `stone-600` or darker for text on a tint. `stone-500` does not reach 4.5:1 there.
+
 ---
 
 ### 1.2 Semantic Theme Tokens (Workbench & App Shell)

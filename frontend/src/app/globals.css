@@ -23,6 +23,37 @@
   --color-blue-02: #b0cff6;
   --color-blue-03: #1252a1;
   --color-blue-04: #0a3a74;
+
+  /* Taken from the site's own artwork: the olive grove and the security drawing. */
+  --color-sage-01: #dcebd3;
+  --color-sage-02: #b3cfa5;
+  --color-sage-03: #3b6830;
+  --color-apricot-01: #fde3c8;
+  --color-apricot-02: #f2c597;
+  --color-apricot-03: #d97a2b;
+  --color-apricot-04: #8f4510;
+}
+
+/* One hue per section of the public site. Components read the four roles, never a fixed colour. */
+@layer components {
+  .hue-sky {
+    --hue-wash: #eff5fd;
+    --hue-tint: #ddebfc;
+    --hue-line: #b0cff6;
+    --hue-ink: #1252a1;
+  }
+  .hue-sage {
+    --hue-wash: #f0f6ec;
+    --hue-tint: #dcebd3;
+    --hue-line: #b3cfa5;
+    --hue-ink: #3b6830;
+  }
+  .hue-apricot {
+    --hue-wash: #fef4e9;
+    --hue-tint: #fde3c8;
+    --hue-line: #f2c597;
+    --hue-ink: #8f4510;
+  }
 }
 
 @layer base {

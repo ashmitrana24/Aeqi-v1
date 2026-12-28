@@ -65,14 +65,14 @@ export function Footer() {
             <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7 lg:pl-12">
               {/* Column 1: PRODUCT */}
               <div className="flex flex-col gap-3.5">
-                <h4 className="font-mono text-[11px] uppercase tracking-widest text-stone-400 font-medium">
+                <h4 className="font-mono text-[11px] uppercase tracking-widest text-sage-03 font-medium">
                   PRODUCT
                 </h4>
                 <ul className="flex flex-col gap-2.5 font-sans text-[13.5px] text-stone-600">
                   <li>
                     <Link
                       href="/#how-it-works"
-                      className="transition-colors hover:text-stone-950"
+                      className="transition-colors hover:text-blue-03"
                     >
                       How it works
                     </Link>
@@ -80,7 +80,7 @@ export function Footer() {
                   <li>
                     <Link
                       href="/checks"
-                      className="transition-colors hover:text-stone-950"
+                      className="transition-colors hover:text-blue-03"
                     >
                       Checks
                     </Link>
@@ -88,7 +88,7 @@ export function Footer() {
                   <li>
                     <Link
                       href="/benchmarks"
-                      className="transition-colors hover:text-stone-950"
+                      className="transition-colors hover:text-blue-03"
                     >
                       Benchmarks
                     </Link>
@@ -96,7 +96,7 @@ export function Footer() {
                   <li>
                     <Link
                       href="/pricing"
-                      className="transition-colors hover:text-stone-950"
+                      className="transition-colors hover:text-blue-03"
                     >
                       Pricing
                     </Link>
@@ -104,7 +104,7 @@ export function Footer() {
                   <li>
                     <Link
                       href="/pricing#faq"
-                      className="transition-colors hover:text-stone-950"
+                      className="transition-colors hover:text-blue-03"
                     >
                       FAQ
                     </Link>
@@ -112,7 +112,7 @@ export function Footer() {
                   <li>
                     <Link
                       href="/docs"
-                      className="transition-colors hover:text-stone-950"
+                      className="transition-colors hover:text-blue-03"
                     >
                       Docs
                     </Link>
@@ -122,14 +122,14 @@ export function Footer() {
 
               {/* Column 2: COMPANY */}
               <div className="flex flex-col gap-3.5">
-                <h4 className="font-mono text-[11px] uppercase tracking-widest text-stone-400 font-medium">
+                <h4 className="font-mono text-[11px] uppercase tracking-widest text-sage-03 font-medium">
                   COMPANY
                 </h4>
                 <ul className="flex flex-col gap-2.5 font-sans text-[13.5px] text-stone-600">
                   <li>
                     <Link
                       href="/about"
-                      className="transition-colors hover:text-stone-950"
+                      className="transition-colors hover:text-blue-03"
                     >
                       About
                     </Link>
@@ -137,7 +137,7 @@ export function Footer() {
                   <li>
                     <Link
                       href="/blog"
-                      className="transition-colors hover:text-stone-950"
+                      className="transition-colors hover:text-blue-03"
                     >
                       Blog
                     </Link>
@@ -145,7 +145,7 @@ export function Footer() {
                   <li>
                     <a
                       href={`mailto:${CONTACT_EMAIL}`}
-                      className="transition-colors hover:text-stone-950"
+                      className="transition-colors hover:text-blue-03"
                     >
                       Contact
                     </a>
@@ -155,14 +155,14 @@ export function Footer() {
 
               {/* Column 3: LEGAL */}
               <div className="flex flex-col gap-3.5">
-                <h4 className="font-mono text-[11px] uppercase tracking-widest text-stone-400 font-medium">
+                <h4 className="font-mono text-[11px] uppercase tracking-widest text-sage-03 font-medium">
                   LEGAL
                 </h4>
                 <ul className="flex flex-col gap-2.5 font-sans text-[13.5px] text-stone-600">
                   <li>
                     <Link
                       href="/privacy"
-                      className="transition-colors hover:text-stone-950"
+                      className="transition-colors hover:text-blue-03"
                     >
                       Privacy Policy
                     </Link>
@@ -170,7 +170,7 @@ export function Footer() {
                   <li>
                     <Link
                       href="/terms"
-                      className="transition-colors hover:text-stone-950"
+                      className="transition-colors hover:text-blue-03"
                     >
                       Terms of Service
                     </Link>
@@ -189,13 +189,13 @@ export function Footer() {
             <div className="flex items-center gap-6">
               <Link
                 href="/login"
-                className="font-sans text-[13.5px] font-medium text-stone-600 transition-colors hover:text-stone-950"
+                className="font-sans text-[13.5px] font-medium text-stone-600 transition-colors hover:text-blue-03"
               >
                 Log in
               </Link>
               <Link
                 href="/signup"
-                className="inline-flex items-center gap-1.5 font-sans text-[13.5px] font-semibold text-stone-900 transition-colors hover:text-stone-700 group"
+                className="inline-flex items-center gap-1.5 font-sans text-[13.5px] font-semibold text-blue-03 transition-colors hover:text-blue-04 group"
               >
                 <span>Get started</span>
                 <span className="transition-transform group-hover:translate-x-0.5">

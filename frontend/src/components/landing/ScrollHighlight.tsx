@@ -13,22 +13,14 @@ interface ScrollHighlightProps {
 export function ScrollHighlight({
   children,
   className = "",
-  bgClassName = "bg-[#dbeafe]",
-  borderClassName = "border border-blue-200/60",
+  bgClassName = "bg-[var(--hue-tint,#dbeafe)]",
+  borderClassName = "border border-[var(--hue-line,#b0cff6)]",
   delay = 0,
 }: ScrollHighlightProps) {
   const containerRef = useRef<HTMLSpanElement>(null);
-  const [reducedMotion] = useState(() => {
-    if (typeof window !== "undefined") {
-      return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    }
-    return false;
-  });
-  const [isHighlighted, setIsHighlighted] = useState(reducedMotion);
+  const [isHighlighted, setIsHighlighted] = useState(false);
 
   useEffect(() => {
-    if (reducedMotion) return;
-
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting) {
@@ -44,7 +36,7 @@ export function ScrollHighlight({
     }
 
     return () => observer.disconnect();
-  }, [reducedMotion]);
+  }, []);
 
   const delayInSec = delay > 5 ? delay / 1000 : delay;
 
@@ -56,13 +48,11 @@ export function ScrollHighlight({
       {/* Animated Highlight Sweep Layer */}
       <span
         aria-hidden="true"
-        className={`absolute inset-0 rounded-xs ${bgClassName} ${borderClassName} will-change-transform pointer-events-none`}
+        className={`absolute inset-0 rounded-xs ${bgClassName} ${borderClassName} will-change-transform pointer-events-none motion-reduce:transition-none!`}
         style={{
           transformOrigin: "left center",
           transform: isHighlighted ? "scaleX(1)" : "scaleX(0)",
-          transition: reducedMotion
-            ? "none"
-            : `transform 0.85s cubic-bezier(0.16, 1, 0.3, 1) ${delayInSec}s`,
+          transition: `transform 0.85s cubic-bezier(0.16, 1, 0.3, 1) ${delayInSec}s`,
         }}
       />
       {/* Content sits above the highlight */}

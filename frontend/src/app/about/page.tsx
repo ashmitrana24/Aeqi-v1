@@ -36,7 +36,7 @@ const MILESTONES = [
 
 export default function AboutPage() {
   return (
-    <SitePage>
+    <SitePage hue="apricot">
       <PageHero
         before="A second pair of eyes"
         highlight="on your contract"
@@ -57,7 +57,7 @@ export default function AboutPage() {
         <SectionTitle title="Four rules we build by" />
         <div className="grid gap-px bg-stone-200 sm:grid-cols-2">
           {PRINCIPLES.map((item) => (
-            <Panel key={item.title} className="flex flex-col gap-2 transition-colors duration-300 hover:bg-white">
+            <Panel key={item.title} className="flex flex-col gap-2 transition-colors duration-300 hover:bg-(--hue-wash)">
               <h3 className="text-[19px] font-medium tracking-[-0.01em] text-stone-900">{item.title}</h3>
               <p className="max-w-md text-[15px] font-light leading-relaxed text-stone-600">{item.text}</p>
             </Panel>
@@ -74,7 +74,7 @@ export default function AboutPage() {
             const current = index === MILESTONES.length - 1;
             return (
               <li key={item.title} className="relative flex flex-col gap-2 bg-stone-50 p-6 pt-8 md:p-8 lg:p-10 lg:pr-6">
-                <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-[3px] ${current ? "bg-blue-03" : "bg-stone-300"}`} />
+                <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-[3px] ${current ? "bg-apricot-03" : "bg-(--hue-line)"}`} />
                 <p className="text-[13.5px] text-stone-500">{item.date}</p>
                 <h3 className="text-[17px] font-medium text-stone-900">{item.title}</h3>
                 <p className="text-[14.5px] font-light leading-relaxed text-stone-600">{item.text}</p>
@@ -82,7 +82,7 @@ export default function AboutPage() {
             );
           })}
         </ol>
-        <Panel tone="bg-stone-100" className="py-6! lg:py-7!">
+        <Panel tone="bg-(--hue-wash)" className="py-6! lg:py-7!">
           <p className="max-w-3xl text-[14px] leading-relaxed text-stone-600">{DISCLAIMERS.STUDENT_PROJECT}</p>
         </Panel>
       </Band>

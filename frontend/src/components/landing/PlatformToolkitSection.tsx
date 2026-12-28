@@ -20,24 +20,24 @@ import { ScrollHighlight } from "./ScrollHighlight";
 
 export function PlatformToolkitSection() {
   return (
-    <section className="flex w-full gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr]">
+    <section className="hue-sage flex w-full gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr]">
       {/* Side gutter left */}
-      <div className="relative hidden h-full bg-stone-100 md:block">
+      <div className="relative hidden h-full bg-(--hue-wash) md:block">
         {/* Rotated section marker in the left gutter column */}
-        <p className="absolute top-16 right-4 -rotate-90 font-mono text-[11px] uppercase tracking-widest text-stone-400 select-none">
-          ( <span className="text-stone-600 font-medium">02</span> / 03 )
+        <p className="absolute top-16 right-4 -rotate-90 font-mono text-[11px] uppercase tracking-widest text-stone-600 select-none">
+          ( <span className="text-(--hue-ink) font-medium">02</span> / 03 )
         </p>
       </div>
 
       {/* Main Content Container */}
       <div className="flex w-full flex-col gap-px bg-stone-200">
         {/* Section Header Card (Screenshot 3) */}
-        <div className="relative flex w-full flex-col items-center justify-center gap-6 bg-stone-100 px-6 py-12 text-center md:px-12 md:py-16 lg:py-20">
+        <div className="relative flex w-full flex-col items-center justify-center gap-6 bg-(--hue-wash) px-6 py-12 text-center md:px-12 md:py-16 lg:py-20">
           <CornerDots />
 
-          {/* Headline with purple pill */}
+          {/* Headline with a highlight in the section colour */}
           <h2 className="max-w-3xl font-sans text-[26px] sm:text-[34px] lg:text-[42px] font-normal leading-[1.18] tracking-[-0.025em] text-stone-800">
-            <ScrollHighlight bgClassName="bg-[#dbd8f6]" borderClassName="border border-purple-200/70">
+            <ScrollHighlight>
               Careful
             </ScrollHighlight>{" "}
             contract review takes more than a score.
@@ -53,11 +53,11 @@ export function PlatformToolkitSection() {
           {/* Card 1: Confidence Scoring */}
           <div className="flex flex-col gap-px bg-stone-200 md:col-span-1 md:row-span-2 md:grid md:grid-rows-subgrid">
             {/* Text description header */}
-            <div className="relative flex flex-col justify-between gap-4 bg-stone-100 p-8 lg:p-10">
+            <div className="relative flex flex-col justify-between gap-4 bg-stone-50 p-8 lg:p-10">
               <CornerDots />
               <div className="flex flex-col gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex size-7 items-center justify-center rounded-xs border border-stone-300 bg-stone-100 text-stone-700 shadow-2xs">
+                  <div className="flex size-7 items-center justify-center rounded-xs border border-(--hue-line) bg-(--hue-tint) text-(--hue-ink) shadow-2xs">
                     <ShieldCheckIcon className="size-4" />
                   </div>
                   <h3 className="font-sans text-[18px] md:text-[20px] font-medium text-stone-800 tracking-[-0.01em]">
@@ -83,11 +83,11 @@ export function PlatformToolkitSection() {
           {/* Card 2: Fast Mode */}
           <div className="flex flex-col gap-px bg-stone-200 md:col-span-1 md:row-span-2 md:grid md:grid-rows-subgrid">
             {/* Text description header */}
-            <div className="relative flex flex-col justify-between gap-4 bg-stone-100 p-8 lg:p-10">
+            <div className="relative flex flex-col justify-between gap-4 bg-stone-50 p-8 lg:p-10">
               <CornerDots />
               <div className="flex flex-col gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex size-7 items-center justify-center rounded-xs border border-stone-300 bg-stone-100 text-stone-700 shadow-2xs">
+                  <div className="flex size-7 items-center justify-center rounded-xs border border-(--hue-line) bg-(--hue-tint) text-(--hue-ink) shadow-2xs">
                     <FastForwardIcon className="size-4" />
                   </div>
                   <h3 className="font-sans text-[18px] md:text-[20px] font-medium text-stone-800 tracking-[-0.01em]">
@@ -119,7 +119,7 @@ export function PlatformToolkitSection() {
           {/* Left Text Box */}
           <div className="relative z-10 flex max-w-lg lg:w-[440px] xl:w-[480px] shrink-0 flex-col justify-center gap-4 p-8 md:p-12 lg:p-16">
             <div className="flex items-center gap-3">
-              <div className="flex size-7 items-center justify-center rounded-xs border border-stone-300 bg-stone-100 text-stone-700 shadow-2xs">
+              <div className="flex size-7 items-center justify-center rounded-xs border border-(--hue-line) bg-(--hue-tint) text-(--hue-ink) shadow-2xs">
                 <SparklesIcon className="size-4" />
               </div>
               <h3 className="font-sans text-[20px] md:text-[24px] font-medium text-stone-800 tracking-[-0.01em]">
@@ -151,11 +151,11 @@ export function PlatformToolkitSection() {
         <div className="grid grid-cols-1 gap-px bg-stone-200 md:grid-cols-2 md:grid-rows-[auto_1fr]">
           {/* Card 4: Document workflows */}
           <div className="flex flex-col gap-px bg-stone-200 md:col-span-1 md:row-span-2 md:grid md:grid-rows-subgrid">
-            <div className="relative flex flex-col justify-between gap-4 bg-stone-100 p-8 lg:p-10">
+            <div className="relative flex flex-col justify-between gap-4 bg-stone-50 p-8 lg:p-10">
               <CornerDots />
               <div className="flex flex-col gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex size-7 items-center justify-center rounded-xs border border-stone-300 bg-stone-100 text-stone-700 shadow-2xs">
+                  <div className="flex size-7 items-center justify-center rounded-xs border border-(--hue-line) bg-(--hue-tint) text-(--hue-ink) shadow-2xs">
                     <WorkflowIcon className="size-4" />
                   </div>
                   <h3 className="font-sans text-[18px] md:text-[20px] font-medium text-stone-800 tracking-[-0.01em]">
@@ -185,11 +185,11 @@ export function PlatformToolkitSection() {
 
           {/* Card 5: Studio & Evals */}
           <div className="flex flex-col gap-px bg-stone-200 md:col-span-1 md:row-span-2 md:grid md:grid-rows-subgrid">
-            <div className="relative flex flex-col justify-between gap-4 bg-stone-100 p-8 lg:p-10">
+            <div className="relative flex flex-col justify-between gap-4 bg-stone-50 p-8 lg:p-10">
               <CornerDots />
               <div className="flex flex-col gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex size-7 items-center justify-center rounded-xs border border-stone-300 bg-stone-100 text-stone-700 shadow-2xs">
+                  <div className="flex size-7 items-center justify-center rounded-xs border border-(--hue-line) bg-(--hue-tint) text-(--hue-ink) shadow-2xs">
                     <AnalyticsIcon className="size-4" />
                   </div>
                   <h3 className="font-sans text-[18px] md:text-[20px] font-medium text-stone-800 tracking-[-0.01em]">
@@ -223,7 +223,7 @@ export function PlatformToolkitSection() {
       </div>
 
       {/* Side gutter right */}
-      <div className="hidden h-full bg-stone-100 md:block" />
+      <div className="hidden h-full bg-(--hue-wash) md:block" />
     </section>
   );
 }
