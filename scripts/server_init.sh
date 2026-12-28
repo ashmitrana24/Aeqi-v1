@@ -18,6 +18,8 @@ API_DOMAIN=${api_domain}
 PUBLIC_BASE_URL=${website_url}
 POSTGRES_PASSWORD=$(openssl rand -hex 32)
 SECRET_KEY=$(openssl rand -hex 32)
+# INTERNAL_API_URL in Vercel is https://<api-domain>/<this value>
+PROXY_SECRET=$(openssl rand -hex 32)
 
 # Fill these in by hand (see docs/EMAIL.md). With "console", emails are saved to a file
 # on the server and nobody receives them.

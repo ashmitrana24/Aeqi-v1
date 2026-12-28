@@ -35,8 +35,7 @@ services:
       - BETA_INVITE_REQUIRED=true
       - MAX_DOCUMENTS_PER_USER=25
       - LLM_ENABLED=false
-      # Caddy replaces X-Forwarded-For with the address that connected to it, so it cannot
-      # be faked. Behind Vercel that address is Vercel's, not the visitor's: see docs/DEPLOY.md.
+      # Caddy sets X-Forwarded-For to one address, the visitor's: see deploy/Caddyfile.
       - TRUSTED_PROXY_COUNT=1
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/healthz')"]
@@ -65,6 +64,7 @@ services:
       - "443:443"
     environment:
       - API_DOMAIN=${API_DOMAIN:?run scripts/server_init.sh}
+      - PROXY_SECRET=${PROXY_SECRET:?run scripts/server_init.sh}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

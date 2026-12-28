@@ -4,5 +4,21 @@
 	request_body {
 		max_size 30MB
 	}
-	reverse_proxy api:8000
+
+	# Only the website knows this path (it is part of INTERNAL_API_URL in Vercel). Requests on it
+	# come from Vercel, which sets X-Real-Ip to the visitor's address and ignores any value the
+	# visitor sent. That makes the address safe to use for rate limits.
+	handle_path /{$PROXY_SECRET}/* {
+		reverse_proxy api:8000 {
+			header_up X-Forwarded-For {http.request.header.X-Real-Ip}
+		}
+	}
+
+	handle /healthz {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		respond 404
+	}
 }

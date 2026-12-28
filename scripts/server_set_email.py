@@ -1,4 +1,4 @@
-"""Set the email settings in the server's .env. Started over SSH by scripts/setup_email.ps1.
+"""Set email settings or the proxy secret in the server's .env. scripts/setup_email.ps1 uses it over SSH.
 
 Reads one JSON object from standard input, so the password never appears in a command line
 or shell history. Prints setting names only, never values.
@@ -12,6 +12,7 @@ from pathlib import Path
 ALLOWED = {
     "ADMIN_EMAILS",
     "MAIL_BACKEND",
+    "PROXY_SECRET",
     "SMTP_HOST",
     "SMTP_PORT",
     "SMTP_USERNAME",
