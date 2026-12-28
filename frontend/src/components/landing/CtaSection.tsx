@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
-import { CornerDots } from "./Icons";
+import Link from "next/link";
+import { ContractScanSheet } from "./ContractScanSheet";
 import { ScrollHighlight } from "./ScrollHighlight";
-import { AnimatedGradientBackground } from "./AnimatedGradientBackground";
 
 export function CtaSection() {
   return (
@@ -11,105 +11,62 @@ export function CtaSection() {
       {/* Side gutter left */}
       <div className="hidden h-full bg-stone-50 md:block" />
 
-      {/* Main Content Area with Architectural Grid Background */}
-      <div
-        className="relative flex w-full flex-col p-4 sm:p-8 md:p-12 lg:p-16"
-        style={{
-          backgroundColor: "#f7f7f6",
-          backgroundImage: `
-            linear-gradient(to right, rgba(120, 113, 108, 0.07) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(120, 113, 108, 0.07) 1px, transparent 1px)
-          `,
-          backgroundSize: "24px 24px",
-        }}
-      >
-        {/* Dashed outer blueprint bounding box matching the reference screenshot */}
-        <div className="relative w-full rounded-xs border border-dashed border-stone-400 sm:border-stone-500/70 p-4 sm:p-6 md:p-10 lg:p-12 bg-transparent">
-          <CornerDots dotClassName="bg-stone-400 sm:bg-stone-500/70" />
+      {/* Blueprint panel. The background is static on purpose: moving blurred
+          layers here used to make the whole page stutter while scrolling. */}
+      <div className="w-full min-w-0 bg-stone-50 p-3">
+        <div
+          className="relative overflow-hidden rounded-xs bg-blue-04"
+          style={{
+            backgroundImage: `
+              linear-gradient(to right, rgba(176, 207, 246, 0.1) 1px, transparent 1px),
+              linear-gradient(to bottom, rgba(176, 207, 246, 0.1) 1px, transparent 1px),
+              radial-gradient(ellipse 70% 90% at 72% 45%, #1252a1 0%, transparent 100%)
+            `,
+            backgroundSize: "28px 28px, 28px 28px, 100% 100%",
+          }}
+        >
+          {/* Blueprint corner marks, as on the hero drawing */}
+          <div className="absolute top-2.5 left-2.5 size-2.5 border-t border-l border-blue-02/70 pointer-events-none" />
+          <div className="absolute top-2.5 right-2.5 size-2.5 border-t border-r border-blue-02/70 pointer-events-none" />
+          <div className="absolute bottom-2.5 left-2.5 size-2.5 border-b border-l border-blue-02/70 pointer-events-none" />
+          <div className="absolute right-2.5 bottom-2.5 size-2.5 border-r border-b border-blue-02/70 pointer-events-none" />
 
-          {/* Blueprint Sheet Container with Code-Based Gradient Background */}
-          <div className="relative flex min-h-[400px] sm:min-h-[460px] md:min-h-[500px] w-full flex-col items-center justify-center overflow-hidden rounded-xs border border-stone-300/80 p-8 sm:p-14 text-center shadow-sm">
-            {/* Pure Code Animated Gradient Mesh Background */}
-            <AnimatedGradientBackground />
-
-            {/* Skeuomorphic Curled Dog-Eared Fold in Top-Left Corner (Reference Screenshot) */}
-            <div className="absolute top-0 left-0 size-14 sm:size-16 z-20 pointer-events-none">
-              <svg viewBox="0 0 64 64" fill="none" className="size-full overflow-visible">
-                <defs>
-                  <filter id="curl-shadow" x="-30%" y="-30%" width="180%" height="180%">
-                    <feDropShadow dx="3" dy="4" stdDeviation="4" floodColor="#0f2b5c" floodOpacity="0.22" />
-                  </filter>
-                  <linearGradient id="flap-grad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#ffffff" />
-                    <stop offset="45%" stopColor="#f0f0f0" />
-                    <stop offset="100%" stopColor="#dcdcdc" />
-                  </linearGradient>
-                </defs>
-                {/* Background cutout showing the surface beneath the curled sheet */}
-                <path d="M0 0 H56 C38 4, 18 20, 0 56 Z" fill="#f7f7f6" />
-                {/* Under-fold shadow crease */}
-                <path d="M56 0 C38 6, 18 22, 0 56" stroke="#a8a29e" strokeWidth="0.8" />
-                {/* Curled organic paper flap */}
-                <path
-                  d="M56 0 C42 32, 32 42, 0 56 C26 53, 53 26, 56 0 Z"
-                  fill="url(#flap-grad)"
-                  filter="url(#curl-shadow)"
-                />
-              </svg>
-            </div>
-
-            {/* Architectural Binder Punch Holes on Right Edge (Reference Screenshot) */}
-            <div className="absolute top-0 right-4 sm:right-6 md:right-8 h-full flex flex-col justify-between py-10 sm:py-12 pointer-events-none z-10">
-              {/* Top circle hole */}
-              <div className="size-5 sm:size-6 rounded-full bg-[#f7f7f6] border border-blue-200/90 shadow-[inset_0_1px_2.5px_rgba(0,0,0,0.18)]" />
-              {/* Elongated punch slot 1 */}
-              <div className="w-5 sm:w-6 h-16 sm:h-20 rounded-full bg-[#f7f7f6] border border-blue-200/90 shadow-[inset_0_1px_2.5px_rgba(0,0,0,0.18)]" />
-              {/* Elongated punch slot 2 */}
-              <div className="w-5 sm:w-6 h-16 sm:h-20 rounded-full bg-[#f7f7f6] border border-blue-200/90 shadow-[inset_0_1px_2.5px_rgba(0,0,0,0.18)]" />
-              {/* Bottom circle hole */}
-              <div className="size-5 sm:size-6 rounded-full bg-[#f7f7f6] border border-blue-200/90 shadow-[inset_0_1px_2.5px_rgba(0,0,0,0.18)]" />
-            </div>
-
-
-            {/* Main Headline & Floating Action Dock */}
-            <div className="relative z-10 flex flex-col items-center gap-7 sm:gap-9 max-w-3xl px-4 py-4">
-              <h2 className="font-sans text-[34px] sm:text-[46px] md:text-[56px] font-normal leading-[1.12] tracking-[-0.03em] text-stone-900">
+          <div className="grid items-center gap-12 px-5 py-14 sm:px-10 sm:py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-12 lg:px-14 lg:py-20">
+            <div className="flex flex-col items-start gap-6 lg:gap-7">
+              <h2 className="font-sans text-[34px] sm:text-[46px] lg:text-[44px] xl:text-[54px] font-normal leading-[1.12] tracking-[-0.03em] text-white">
                 Check a contract
                 <br />
                 <ScrollHighlight
-                  bgClassName="bg-white/60 backdrop-blur-xs"
-                  borderClassName="border border-white/80 shadow-2xs"
-                  className="mt-1"
+                  className="-ml-2.5 mt-1 text-white!"
+                  bgClassName="bg-white/10"
+                  borderClassName="border border-blue-02/50"
                 >
                   before you sign it
                 </ScrollHighlight>
               </h2>
 
-              {/* Centered Floating White Action Dock with Corner Screw Dots (Reference Screenshot) */}
-              <div className="relative flex flex-col sm:flex-row items-center gap-3 rounded-xs border border-stone-200/90 bg-[#fafaf9] px-4 py-3 sm:px-5 sm:py-3.5 shadow-[0_4px_24px_rgba(15,40,90,0.08)]">
-                {/* 4 Corner screw dots */}
-                <div aria-hidden="true" className="size-1 rounded-full bg-stone-300 border border-stone-400/50 absolute top-1.5 left-1.5" />
-                <div aria-hidden="true" className="size-1 rounded-full bg-stone-300 border border-stone-400/50 absolute top-1.5 right-1.5" />
-                <div aria-hidden="true" className="size-1 rounded-full bg-stone-300 border border-stone-400/50 absolute bottom-1.5 left-1.5" />
-                <div aria-hidden="true" className="size-1 rounded-full bg-stone-300 border border-stone-400/50 absolute bottom-1.5 right-1.5" />
+              <p className="max-w-md text-base font-light leading-relaxed tracking-[-0.01em] text-blue-01 md:text-lg">
+                Upload a PDF or Word file. Aeqi marks what does not add up and shows you where. The decision stays
+                yours.
+              </p>
 
-                {/* Primary Button: GET STARTED */}
-                <a
+              <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row md:gap-4">
+                <Link
                   href="/login"
-                  className="flex h-11 w-full sm:w-44 items-center justify-center rounded-xs bg-[#1c1917] px-6 font-mono text-[11.5px] uppercase tracking-[0.14em] font-medium text-stone-50 border-x border-t border-stone-950 border-b-2 border-b-black shadow-xs transition-all hover:bg-stone-800 active:translate-y-[1px] active:border-b"
+                  className="flex h-12 w-full items-center justify-center rounded-md border-x border-t border-b-2 border-stone-950 bg-stone-50 px-5 font-mono text-[13px] uppercase tracking-[0.84px] text-stone-900 shadow-xs transition-all hover:bg-white active:translate-y-[1px] active:border-b focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-auto sm:min-w-[170px]"
                 >
                   Get started
-                </a>
-
-                {/* Secondary Button: HOW IT WORKS */}
-                <a
+                </Link>
+                <Link
                   href="#how-it-works"
-                  className="flex h-11 w-full sm:w-44 items-center justify-center rounded-xs bg-[#fafaf9] px-6 font-mono text-[11.5px] uppercase tracking-[0.14em] font-medium text-stone-800 border border-stone-300 border-b-2 border-b-stone-400 shadow-xs transition-all hover:bg-stone-100 hover:border-stone-400 active:translate-y-[1px] active:border-b"
+                  className="flex h-12 w-full items-center justify-center rounded-md border-x border-t border-b-2 border-blue-02/60 px-5 font-mono text-[13px] uppercase tracking-[0.84px] text-white transition-all hover:bg-white/10 active:translate-y-[1px] active:border-b focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-auto sm:min-w-[170px]"
                 >
                   How it works
-                </a>
+                </Link>
               </div>
             </div>
+
+            <ContractScanSheet />
           </div>
         </div>
       </div>

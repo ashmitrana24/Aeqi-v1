@@ -14,6 +14,8 @@ The benchmark section takes every count from `frontend/src/lib/constants/benchma
 | 62 of 510 CUAD contracts flagged | `cuad_band_20261228.json` | 59 medium, 3 high; some contain real mistakes; text only |
 | 0 of 120 generated PDFs, 3 of 30 with real wording, 1 of 11 real PDFs flagged | The first two files | Shown together |
 
+The sample contract in the closing section (`ContractScanSheet.tsx`) shows four problems. A PDF with the same text was run through the forensic and consistency checks on 2026-12-28 and gave exactly those four findings. Run it again if the text changes.
+
 The page used to say 87.0%, then 83.0%, of 100 unseen CUAD contracts scored low. Neither is used now: the 83.0% had no script or results file, and those contracts are no longer unseen.
 
 ## Hidden until true
