@@ -1,103 +1,96 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  AArrowDown,
+  ArrowLeftRight,
+  Banknote,
+  CalendarDays,
+  Crop,
+  Droplet,
+  EyeOff,
+  FileCheck2,
+  FileOutput,
+  FilePenLine,
+  FileText,
+  FileX,
+  Ghost,
+  Layers2,
+  Library,
+  type LucideIcon,
+  Scroll,
+  SunDim,
+  Type,
+  Unlink,
+} from "lucide-react";
+import {
+  BENCHMARK_VIEWS,
+  type BenchmarkResult,
+  type BenchmarkView,
+  STRONG_RESULT_PERCENT,
+  formatPercent,
+  percent,
+} from "@/lib/constants/benchmarks";
 import { CornerDots, ExternalLinkIcon } from "./Icons";
 import { ScrollHighlight } from "./ScrollHighlight";
 
-interface BenchmarkTab {
-  id: string;
-  tag: string;
-  stat: string;
-  subtitle: string;
+/** One icon per measured check, keyed by result id. */
+const RESULT_ICONS: Record<string, LucideIcon> = {
+  amount_figure_only: Banknote,
+  date_shift: CalendarDays,
+  xref_break: Unlink,
+  incremental_edit: FilePenLine,
+  hidden_text: EyeOff,
+  party_swap: ArrowLeftRight,
+  clause_delete: FileX,
+  white_text: Type,
+  near_white_text: SunDim,
+  one_point_text: AArrowDown,
+  off_page_text: FileOutput,
+  covered_by_white_box: Layers2,
+  zero_opacity_text: Droplet,
+  incremental_visible_edit: FilePenLine,
+  clipped_away_text: Crop,
+  invisible_render_mode: Ghost,
+  clean_synthetic: FileCheck2,
+  clean_cuad: FileText,
+  benign_original: Scroll,
+  cuad_all: Library,
+};
+
+const AXIS_STEPS = [1, 0.75, 0.5, 0.25, 0];
+
+function barTone(result: BenchmarkResult, view: BenchmarkView): string {
+  if (view.lowerIsBetter) return "border-stone-700 bg-stone-700";
+  return percent(result) >= STRONG_RESULT_PERCENT
+    ? "border-stone-900 bg-stone-900"
+    : "border-stone-400 bg-stone-400";
 }
 
-const TABS: BenchmarkTab[] = [
-  {
-    id: "forensics",
-    tag: "PDF FORENSICS",
-    stat: "100.0%",
-    subtitle: "PRECISION ON SYNTHETIC TEST FILES",
-  },
-  {
-    id: "consistency",
-    tag: "CONSISTENCY",
-    stat: "100.0%",
-    subtitle: "OF SYNTHETIC AMOUNT & DATE CHANGES FOUND",
-  },
-  {
-    id: "generalization",
-    tag: "UNSEEN CUAD",
-    stat: "83.0%",
-    subtitle: "OF 100 REAL CONTRACTS SCORED LOW",
-  },
-];
+function IconTile({ id }: { id: string }) {
+  const Icon = RESULT_ICONS[id] ?? FileText;
+  return (
+    <span className="flex size-7 shrink-0 items-center justify-center rounded-xs border border-stone-300 bg-stone-50 text-stone-700 shadow-2xs transition-colors group-hover:border-stone-500 group-hover:text-stone-900">
+      <Icon aria-hidden="true" className="size-4" strokeWidth={1.5} />
+    </span>
+  );
+}
 
-const VIEWS = ["EVALUATION RECALL", "PRECISION", "FALSE ALARMS", "CUAD GENERALIZATION"];
+function LegendItem({ tone, children }: { tone: string; children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span aria-hidden="true" className={`size-2 ${tone}`} />
+      {children}
+    </span>
+  );
+}
 
-const BARS = [
-  {
-    rank: "01",
-    name: "Amount Mismatch",
-    stat: "100.0%",
-    height: "100%",
-    bgColor: "bg-stone-900",
-    textColor: "text-stone-50",
-    isLeader: true,
-  },
-  {
-    rank: "02",
-    name: "Date Shift",
-    stat: "100.0%",
-    height: "100%",
-    bgColor: "bg-[#44403b]",
-    textColor: "text-stone-50",
-    isLeader: false,
-  },
-  {
-    rank: "03",
-    name: "PDF Forensics",
-    stat: "100.0%",
-    height: "100%",
-    bgColor: "bg-stone-800",
-    textColor: "text-stone-50",
-    isLeader: false,
-  },
-  {
-    rank: "04",
-    name: "Party Swap",
-    stat: "85.1%",
-    height: "85.1%",
-    bgColor: "bg-stone-400",
-    textColor: "text-stone-900",
-    isLeader: false,
-  },
-  {
-    rank: "05",
-    name: "Real Contracts Scored Low",
-    stat: "83.0%",
-    height: "83.0%",
-    bgColor: "bg-stone-300",
-    textColor: "text-stone-900",
-    isLeader: false,
-  },
-];
-
-export function BenchmarkSection() {
-  const [activeTab, setActiveTab] = useState<string>("forensics");
-  const [activeView, setActiveView] = useState<string>("EVALUATION RECALL");
-  const chartContainerRef = useRef<HTMLDivElement>(null);
-
-  const [reducedMotion] = useState(() => {
-    if (typeof window !== "undefined") {
-      return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    }
-    return false;
-  });
-  const [isVisible, setIsVisible] = useState(reducedMotion);
+/** Mounted once per view, so the bars rise again each time a card is chosen. */
+function BenchmarkChart({ view }: { view: BenchmarkView }) {
+  const chartRef = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    if (reducedMotion) return;
-
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting) {
@@ -105,45 +98,179 @@ export function BenchmarkSection() {
           observer.disconnect();
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.1 },
     );
-
-    if (chartContainerRef.current) {
-      observer.observe(chartContainerRef.current);
-    }
-
+    if (chartRef.current) observer.observe(chartRef.current);
     return () => observer.disconnect();
-  }, [reducedMotion]);
+  }, []);
+
+  const columns = { gridTemplateColumns: `repeat(${view.results.length}, minmax(0, 1fr))` };
+  const barSize = (result: BenchmarkResult) => `${(percent(result) / view.axisMax) * 100}%`;
+  const grow = (index: number) => `transform 0.85s cubic-bezier(0.16, 1, 0.3, 1) ${index * 0.06}s`;
+
+  return (
+    <div ref={chartRef} className="relative z-10 flex flex-1 flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <h3 className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-stone-600">
+          {view.chartTitle}
+        </h3>
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-stone-500">
+          {view.lowerIsBetter ? (
+            <LegendItem tone="bg-stone-700">Shorter is better</LegendItem>
+          ) : (
+            <>
+              <LegendItem tone="bg-stone-900">{STRONG_RESULT_PERCENT}% or more</LegendItem>
+              <LegendItem tone="bg-stone-400">Below {STRONG_RESULT_PERCENT}%</LegendItem>
+            </>
+          )}
+        </p>
+      </div>
+
+      {/* Upright bars, from the sm breakpoint up */}
+      <div className="hidden flex-1 flex-col sm:flex">
+        <div aria-hidden="true" className="relative mt-4 min-h-[260px] flex-1">
+          {AXIS_STEPS.map((step) => (
+            <div
+              key={step}
+              className={`absolute inset-x-0 border-t ${step === 0 ? "border-stone-400" : "border-stone-200"}`}
+              style={{ bottom: `${step * 100}%` }}
+            >
+              <span className="absolute left-0 w-8 -translate-y-1/2 bg-stone-50 pr-1 text-right font-mono text-[10px] leading-none tabular-nums text-stone-500">
+                {step * view.axisMax}%
+              </span>
+            </div>
+          ))}
+
+          <div className="absolute inset-y-0 left-10 right-0 grid gap-2 lg:gap-3" style={columns}>
+            {view.results.map((result, index) => (
+              <div key={result.id} className="group relative">
+                <div
+                  className={`absolute inset-x-0 bottom-0 mx-auto min-h-[2px] max-w-[72px] origin-bottom rounded-t-xs border border-b-0 motion-reduce:transition-none! ${barTone(result, view)}`}
+                  style={{
+                    height: barSize(result),
+                    transform: isVisible ? "scaleY(1)" : "scaleY(0)",
+                    transition: grow(index),
+                  }}
+                />
+                <span
+                  className="absolute inset-x-0 pb-1.5 text-center font-mono text-[11px] font-medium tabular-nums text-stone-900 motion-reduce:transition-none!"
+                  style={{
+                    bottom: barSize(result),
+                    opacity: isVisible ? 1 : 0,
+                    transition: `opacity 0.4s ease-out ${index * 0.06 + 0.3}s`,
+                  }}
+                >
+                  {formatPercent(result)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <ul className="ml-10 mt-3 grid gap-2 lg:gap-3" style={columns}>
+          {view.results.map((result) => (
+            <li key={result.id} className="group flex min-w-0 flex-col items-center gap-1.5 text-center">
+              <IconTile id={result.id} />
+              <span className="text-[11px] font-medium leading-tight text-stone-700">{result.label}</span>
+              <span className="mt-auto font-mono text-[10px] tabular-nums text-stone-500">
+                {result.hits}/{result.total}
+                <span className="sr-only">, {formatPercent(result)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Rows on phones, where seven to nine upright bars do not fit */}
+      <ul className="flex flex-col gap-3.5 sm:hidden">
+        {view.results.map((result, index) => (
+          <li key={result.id} className="group flex items-center gap-3">
+            <IconTile id={result.id} />
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-[12.5px] font-medium text-stone-700">{result.label}</span>
+                <span className="shrink-0 font-mono text-[11px] tabular-nums text-stone-500">
+                  {result.hits}/{result.total}{" "}
+                  <span className="ml-1 font-medium text-stone-900">{formatPercent(result)}</span>
+                </span>
+              </div>
+              <div aria-hidden="true" className="h-2 bg-stone-200/70">
+                <div
+                  className={`h-full min-w-[2px] origin-left motion-reduce:transition-none! ${barTone(result, view)}`}
+                  style={{
+                    width: barSize(result),
+                    transform: isVisible ? "scaleX(1)" : "scaleX(0)",
+                    transition: grow(index),
+                  }}
+                />
+              </div>
+            </div>
+          </li>
+        ))}
+        {view.axisMax < 100 && (
+          <li className="text-[11px] text-stone-500">A full bar is {view.axisMax}%.</li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
+export function BenchmarkSection() {
+  const [activeId, setActiveId] = useState<BenchmarkView["id"]>(BENCHMARK_VIEWS[0].id);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const view = BENCHMARK_VIEWS.find((v) => v.id === activeId) ?? BENCHMARK_VIEWS[0];
+
+  function onTabKeyDown(event: React.KeyboardEvent, index: number) {
+    const last = BENCHMARK_VIEWS.length - 1;
+    const target = {
+      ArrowRight: index === last ? 0 : index + 1,
+      ArrowLeft: index === 0 ? last : index - 1,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    setActiveId(BENCHMARK_VIEWS[target].id);
+    tabRefs.current[target]?.focus();
+  }
 
   return (
     <section
+      id="benchmarks"
       aria-label="Benchmarks"
-      className="flex w-full gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr]"
+      className="flex w-full scroll-mt-20 gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr]"
     >
       {/* Side gutter left */}
       <div className="hidden h-full bg-stone-50 md:block" />
 
       {/* Main Content Container */}
-      <div className="flex w-full flex-col gap-px bg-stone-200">
-        {/* Top 3 Benchmark Metric Tabs */}
+      <div className="flex w-full min-w-0 flex-col gap-px bg-stone-200">
+        {/* Result cards: each one switches the text and the chart below */}
         <div
           role="tablist"
+          aria-label="Benchmark results"
           className="relative grid grid-cols-1 gap-2 bg-stone-50 p-2 sm:grid-cols-3"
         >
           <CornerDots />
-          {/* Subtle Grid Pattern inside tabs bar */}
           <div className="absolute inset-0 bg-grid-stone pointer-events-none" />
 
-          {TABS.map((tab) => {
-            const isActive = activeTab === tab.id;
+          {BENCHMARK_VIEWS.map((item, index) => {
+            const isActive = item.id === view.id;
             return (
               <button
-                key={tab.id}
+                key={item.id}
+                ref={(el) => {
+                  tabRefs.current[index] = el;
+                }}
+                id={`benchmark-tab-${item.id}`}
                 role="tab"
                 type="button"
                 aria-selected={isActive}
-                onClick={() => setActiveTab(tab.id)}
-                className={`group relative z-10 flex min-h-[120px] cursor-pointer flex-col items-start justify-between rounded-xs border p-5 text-left transition-all hover:-translate-y-0.5 active:translate-y-0 ${
+                aria-controls="benchmark-panel"
+                tabIndex={isActive ? 0 : -1}
+                onClick={() => setActiveId(item.id)}
+                onKeyDown={(event) => onTabKeyDown(event, index)}
+                className={`group relative z-10 flex min-h-[120px] cursor-pointer flex-col items-start justify-between gap-2 rounded-xs border p-5 text-left transition-all hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-03 ${
                   isActive
                     ? "border-stone-900 bg-stone-900 text-stone-50 shadow-sm"
                     : "border-stone-300 bg-stone-50 text-stone-900 shadow-2xs hover:border-stone-500 hover:bg-white"
@@ -154,19 +281,17 @@ export function BenchmarkSection() {
                     isActive ? "text-stone-400" : "text-stone-500"
                   }`}
                 >
-                  {tab.tag}
+                  {item.tag}
                 </span>
-
-                <span className="font-sans text-[28px] sm:text-[32px] font-normal leading-tight">
-                  {tab.stat}
+                <span className="font-sans text-[28px] font-normal leading-tight tabular-nums sm:text-[32px]">
+                  {item.headline}
                 </span>
-
                 <span
                   className={`font-mono text-[10px] uppercase tracking-[0.08em] ${
                     isActive ? "text-stone-300" : "text-stone-500"
                   }`}
                 >
-                  {tab.subtitle}
+                  {item.subtitle}
                 </span>
               </button>
             );
@@ -174,18 +299,23 @@ export function BenchmarkSection() {
         </div>
 
         {/* 2-Column Benchmark Content Grid */}
-        <div className="grid w-full grid-cols-1 gap-px bg-stone-200 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:min-h-[480px]">
-          {/* Left Column: Heading, Filter, and Link */}
-          <div className="relative flex h-full flex-col justify-between gap-6 bg-stone-50 p-6 md:p-8 lg:p-10 overflow-hidden">
+        <div
+          id="benchmark-panel"
+          role="tabpanel"
+          aria-labelledby={`benchmark-tab-${view.id}`}
+          className="grid w-full grid-cols-1 gap-px bg-stone-200 lg:min-h-[712px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:min-h-[650px]"
+        >
+          {/* The minimum heights keep the page still when a shorter view is chosen */}
+          {/* Left Column: heading, what was tested, and how to read it */}
+          <div className="relative flex flex-col bg-stone-50 p-6 md:p-8 lg:p-10">
             <CornerDots />
             <div className="absolute inset-0 bg-grid-stone pointer-events-none" />
 
-            <div className="relative z-10 flex flex-col gap-5">
+            <div className="relative z-10 flex flex-1 flex-col gap-5">
               <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-stone-500 font-medium">
                 Benchmark
               </span>
 
-              {/* Headline */}
               <h2 className="max-w-md font-sans text-[26px] sm:text-[30px] lg:text-[34px] font-normal leading-[1.1] tracking-[-0.02em] text-stone-900">
                 Rigorous evaluation on{" "}
                 <ScrollHighlight bgClassName="bg-[#dbeafe]" borderClassName="border border-blue-200/60">
@@ -194,46 +324,31 @@ export function BenchmarkSection() {
                 .
               </h2>
 
-              {/* Subtitle */}
-              <p className="max-w-md font-sans text-[14.5px] leading-relaxed text-stone-600 font-light">
-                Tested on synthetic contracts we altered ourselves and on 100 unseen real contracts
-                from the public CUAD set. Weak results are listed too.
-              </p>
+              <p className="font-sans text-[14.5px] leading-relaxed text-stone-600 font-light">{view.summary}</p>
 
-              {/* VIEW Filter - shifted upwards directly below description */}
-              <div className="flex flex-col gap-2 pt-2">
-                <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-stone-500 font-medium">
-                  View
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {VIEWS.map((view) => {
-                    const isSelected = activeView === view;
-                    return (
-                      <button
-                        key={view}
-                        type="button"
-                        onClick={() => setActiveView(view)}
-                        className={`rounded-xs px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.08em] transition-colors cursor-pointer ${
-                          isSelected
-                            ? "bg-stone-900 text-stone-50"
-                            : "bg-stone-100 text-stone-500 hover:bg-stone-200 hover:text-stone-900"
-                        }`}
-                      >
-                        {view}
-                      </button>
-                    );
-                  })}
-                </div>
+              <dl className="grid flex-1 grid-cols-2 gap-px border border-stone-200 bg-stone-200">
+                {view.facts.map((fact) => (
+                  <div key={fact.label} className="flex flex-col gap-1.5 bg-stone-50 p-3.5 sm:p-4">
+                    <dt className="font-mono text-[9px] uppercase tracking-[0.12em] text-stone-500 font-medium">
+                      {fact.label}
+                    </dt>
+                    <dd className="text-[13px] leading-snug tabular-nums text-stone-900">{fact.value}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              <div className="rounded-xs border border-stone-200 bg-stone-100 p-3.5 sm:p-4">
+                <h3 className="font-mono text-[9px] uppercase tracking-[0.12em] text-stone-500 font-medium">
+                  Read this with care
+                </h3>
+                <p className="mt-1 text-[12.5px] leading-relaxed text-stone-700 font-light">{view.caution}</p>
               </div>
-            </div>
 
-            {/* Read Benchmark Link */}
-            <div className="relative z-10 pt-2">
               <a
                 href="https://github.com/ashmitrana24/Aeqi-v1/blob/main/docs/evaluation.md"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-[0.08em] text-stone-900 hover:text-stone-600 transition-colors"
+                className="group inline-flex w-fit items-center gap-1.5 font-mono text-[12px] uppercase tracking-[0.08em] text-stone-900 hover:text-stone-600 transition-colors"
               >
                 Read the benchmark
                 <ExternalLinkIcon className="size-2.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -241,124 +356,10 @@ export function BenchmarkSection() {
             </div>
           </div>
 
-          {/* Right Column: Comparative Accuracy Bar Chart */}
-          <div className="relative flex h-full flex-col justify-between bg-stone-50 p-6 md:p-8 lg:p-10 overflow-hidden">
+          {/* Right Column: the measured results */}
+          <div className="relative flex flex-col bg-stone-50 p-6 md:p-8 lg:p-10">
             <CornerDots />
-
-            {/* Chart Area */}
-            <div ref={chartContainerRef} className="relative flex flex-col justify-between">
-              {/* Background horizontal guideline marks */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 flex flex-col justify-between pointer-events-none pb-12"
-              >
-                <div className="border-t border-stone-200/70" />
-                <div className="border-t border-stone-200/70" />
-                <div className="border-t border-stone-200/70" />
-                <div className="border-t border-stone-300" />
-              </div>
-
-              {/* The 5 Vertical Comparison Bars */}
-              <div
-                className="relative grid h-[260px] sm:h-[280px] items-end gap-2.5 sm:gap-4 z-10 pb-2"
-                style={{ gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}
-              >
-                {BARS.map((bar, idx) => (
-                  <div
-                    key={bar.name}
-                    className="group flex h-full min-w-0 items-end justify-center cursor-pointer"
-                  >
-                    <div
-                      aria-label={`${bar.name}: ${bar.stat}`}
-                      className={`benchmark-bar relative flex w-full max-w-[92px] flex-col items-center justify-between rounded-t-xs border border-b-0 will-change-transform origin-bottom transition-transform duration-200 group-hover:-translate-y-2 group-hover:shadow-md ${
-                        bar.isLeader
-                          ? "border-stone-900 shadow-sm"
-                          : "border-stone-300 group-hover:border-stone-500"
-                      } ${bar.bgColor}`}
-                      style={{
-                        height: bar.height,
-                        transformOrigin: "bottom center",
-                        transform: isVisible || reducedMotion ? "scaleY(1)" : "scaleY(0)",
-                        transition: reducedMotion
-                          ? "none"
-                          : `transform 0.85s cubic-bezier(0.16, 1, 0.3, 1) ${idx * 0.08}s`,
-                      }}
-                    >
-                      {/* Logo Icon on top of the bar */}
-                      <div className="flex shrink-0 items-center justify-center pt-2.5 transition-transform duration-200 group-hover:scale-110">
-                        {bar.isLeader ? (
-                          <div className="size-4 text-stone-50">
-                            <svg viewBox="0 0 24 24" fill="currentColor">
-                              <polygon points="12,2 22,8.5 12,15 2,8.5" />
-                              <polygon points="12,10 22,16.5 12,23 2,16.5" opacity="0.6" />
-                            </svg>
-                          </div>
-                        ) : (
-                          <div className="size-3.5 text-stone-400">
-                            <svg viewBox="0 0 24 24" fill="currentColor">
-                              <polygon points="12,2 22,8.5 12,15 2,8.5" />
-                            </svg>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Stat Percentage inside the bar */}
-                      <span
-                        className={`benchmark-stat font-mono text-[11px] font-medium tabular-nums pb-2 ${bar.textColor}`}
-                        style={{
-                          opacity: isVisible || reducedMotion ? 1 : 0,
-                          transition: reducedMotion
-                            ? "none"
-                            : `opacity 0.4s ease-out ${idx * 0.08 + 0.2}s`,
-                        }}
-                      >
-                        {bar.stat}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Bottom Labels below the chart */}
-              <div
-                className="mt-3.5 grid gap-2 z-10 border-t border-stone-200 pt-2.5"
-                style={{ gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}
-              >
-                {BARS.map((bar) => (
-                  <div
-                    key={bar.name}
-                    className="flex min-h-[46px] min-w-0 flex-col items-center gap-1 text-center"
-                  >
-                    <span className="font-mono text-[10px] text-stone-400 tabular-nums">
-                      {bar.rank}
-                    </span>
-                    <span
-                      className={`max-w-[88px] text-[11px] leading-tight font-medium ${
-                        bar.isLeader ? "text-stone-900" : "text-stone-600"
-                      }`}
-                    >
-                      {bar.name}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Bottom Methodology Box */}
-            <div className="mt-4 rounded-xs bg-stone-100 p-3.5 sm:p-4 border border-stone-200/60 z-10">
-              <div className="font-mono text-[9px] uppercase tracking-[0.12em] text-stone-500 font-medium">
-                {activeView}
-              </div>
-              <p className="mt-1 max-w-2xl text-[12.5px] text-stone-700 leading-relaxed font-light">
-                {activeView === "PRECISION"
-                  ? "100.0% precision on synthetic files with later edits and hidden text. On 11 real contracts altered with outside tools, 94 of 99 changes were found. The checks were improved using those same 11 contracts."
-                  : activeView === "FALSE ALARMS"
-                  ? "None of 120 clean synthetic contracts was flagged. On clean contracts built from real CUAD text, 9% to 13% were flagged for review."
-                  : activeView === "CUAD GENERALIZATION"
-                  ? "83 of 100 unseen real CUAD contracts scored low, 17 scored medium and none scored high. Some of the 17 contain real drafting errors."
-                  : "On synthetic contracts: 33 of 33 changed amounts, 34 of 34 shifted dates and 40 of 47 swapped parties were found. Deleted clauses are a weak spot: only 15 of 52 were found."}
-              </p>
-            </div>
+            <BenchmarkChart key={view.id} view={view} />
           </div>
         </div>
       </div>
