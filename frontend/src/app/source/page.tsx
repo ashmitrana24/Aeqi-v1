@@ -15,8 +15,8 @@ const FACTS = [
     text: "The checks, the scoring rules, the tests and the evaluation results are public.",
   },
   {
-    title: "It is open source",
-    text: "The licence is AGPL-3.0. You may use, change and share the code. If you offer a changed version to others, share its code too.",
+    title: "All rights are reserved",
+    text: "You may not use, copy, change or sell the code without written permission.",
   },
   {
     title: "Found a mistake?",

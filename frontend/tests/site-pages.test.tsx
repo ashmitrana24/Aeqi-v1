@@ -81,11 +81,6 @@ describe("links between public pages", () => {
     expect(broken).toEqual([]);
   });
 
-  it("calls the code open source only while the licence is there", () => {
-    expect(read("LICENSE")).toMatch(/GNU AFFERO GENERAL PUBLIC LICENSE\s+Version 3/);
-    expect(read("frontend/package.json")).toContain('"license": "AGPL-3.0-only"');
-  });
-
   it("links only to repository files that exist", () => {
     for (const { path: folder } of SOURCE_FOLDERS) expect(existsSync(path.join(ROOT, folder)), folder).toBe(true);
     for (const { source } of RESULT_SETS) expect(existsSync(path.join(ROOT, "eval/results", source)), source).toBe(true);

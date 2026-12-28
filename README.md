@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://aeqi-v1.vercel.app"><strong>aeqi-v1.vercel.app</strong></a><br>
-  The website is live. The app is open by invitation only; you can also <a href="#quick-start">run it yourself</a>.
+  The website is live. The app is open by invitation only.
 </p>
 
 <p align="center">
@@ -101,6 +101,8 @@ buttons use a large language model (LLM), and you choose which one.
 | Running it | Docker Compose, GitHub Actions |
 
 ## Quick start
+
+For the owner and people with written permission only. See [License](#license).
 
 You need [Docker](https://docs.docker.com/get-docker/) with Docker Compose.
 
@@ -232,12 +234,6 @@ Found a security problem? Please tell the maintainer privately. Do not open a pu
 
 ## License
 
-Aeqi is free software under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`).
+All rights reserved. You may not use, copy, change, host or sell Aeqi without written permission. See [LICENSE](LICENSE).
 
-- You may use, study, change and share it, and you may charge for it.
-- If you share a changed version, or let people use one over a network, you must offer them its source code under the same license.
-- It comes with no warranty.
-
-This license was chosen because Aeqi uses [PyMuPDF](https://pymupdf.readthedocs.io/), which is available under the AGPL or a paid license.
-
-The license does not cover the Aeqi name and logo, other companies' names and logos, or the text of the public contracts used for testing. Libraries and datasets keep their own licenses.
+Third-party libraries, datasets and contract texts keep their own licenses.
