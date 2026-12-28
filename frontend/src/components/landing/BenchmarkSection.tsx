@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   AArrowDown,
   ArrowLeftRight,
@@ -344,15 +345,13 @@ export function BenchmarkSection() {
                 <p className="mt-1 text-[12.5px] leading-relaxed text-stone-700 font-light">{view.caution}</p>
               </div>
 
-              <a
-                href="https://github.com/ashmitrana24/Aeqi-v1/blob/main/docs/evaluation.md"
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href="/benchmarks#more-results"
                 className="group inline-flex w-fit items-center gap-1.5 font-mono text-[12px] uppercase tracking-[0.08em] text-stone-900 hover:text-stone-600 transition-colors"
               >
-                Read the benchmark
+                More results
                 <ExternalLinkIcon className="size-2.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </a>
+              </Link>
             </div>
           </div>
 

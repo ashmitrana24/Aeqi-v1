@@ -4,7 +4,6 @@ export const RESOURCE_LINKS = [
   { name: "Benchmarks", href: "/benchmarks", hint: "What it finds and misses" },
   { name: "Checks", href: "/checks", hint: "Every check, with examples" },
   { name: "Samples", href: "/samples", hint: "Three contracts to try" },
-  { name: "Open source", href: "/source", hint: "Read it or run it" },
 ] as const;
 
 export const ABOUT_LINK = { name: "About", href: "/about" } as const;

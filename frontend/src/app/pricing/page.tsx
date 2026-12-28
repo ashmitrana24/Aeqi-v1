@@ -1,7 +1,8 @@
 import React from "react";
-import { Check, Minus, Plus } from "lucide-react";
-import { Band, ButtonLink, FOCUS, NextStep, PageHero, REPO_URL, SectionTitle, SitePage, Spacer } from "@/components/site/SiteShell";
+import { Check, Plus } from "lucide-react";
+import { Band, ButtonLink, FOCUS, NextStep, PageHero, SectionTitle, SitePage, Spacer } from "@/components/site/SiteShell";
 import { DISCLAIMERS } from "@/lib/constants/disclaimers";
+import { CONTACT_EMAIL } from "@/lib/constants/site-nav";
 
 export const metadata = {
   title: "Pricing — Aeqi",
@@ -15,15 +16,6 @@ const INCLUDED = [
   "Compare two versions",
   "PDF report to download",
   "PDF and Word files, up to 25 MB",
-];
-
-const COMPARISON: { feature: string; invited: string | boolean; own: string | boolean }[] = [
-  { feature: "All checks and both scores", invited: true, own: true },
-  { feature: "Compare versions and PDF report", invited: true, own: true },
-  { feature: "Questions about a contract (Ask)", invited: "Not open yet", own: "With your own AI provider" },
-  { feature: "Where your files are stored", invited: "On our server", own: "On your computer" },
-  { feature: "Setup", invited: "None", own: "Docker needed" },
-  { feature: "To start", invited: "Invitation code", own: "Public code on GitHub" },
 ];
 
 const FAQ = [
@@ -41,7 +33,7 @@ const FAQ = [
   },
   {
     question: "Can I try it without an invitation?",
-    answer: "Yes, in two ways. The samples page shows real results for three contracts, and you can run Aeqi on your own computer.",
+    answer: "Not the app itself. The samples page shows real results for three contracts, and anyone can open it.",
   },
   {
     question: "Can I delete my contracts?",
@@ -52,26 +44,6 @@ const FAQ = [
     answer: DISCLAIMERS.STUDENT_PROJECT,
   },
 ];
-
-function Cell({ value }: { value: string | boolean }) {
-  if (value === true) {
-    return (
-      <>
-        <Check aria-hidden="true" className="size-4 text-blue-03" />
-        <span className="sr-only">Yes</span>
-      </>
-    );
-  }
-  if (value === false) {
-    return (
-      <>
-        <Minus aria-hidden="true" className="size-4 text-stone-400" />
-        <span className="sr-only">No</span>
-      </>
-    );
-  }
-  return value;
-}
 
 export default function PricingPage() {
   return (
@@ -110,32 +82,6 @@ export default function PricingPage() {
         </div>
       </PageHero>
       <Spacer />
-      <Band label="Two ways to use Aeqi">
-        <SectionTitle title="Two ways to use it" />
-        <div className="relative overflow-x-auto bg-stone-50">
-          <table className="w-full text-left text-[13px] sm:text-[14.5px]">
-            <thead>
-              <tr className="border-b border-stone-200 text-stone-900">
-                <th scope="col" className="w-2/5 px-6 py-5 font-medium md:px-8 lg:px-10">
-                  <span className="sr-only">Feature</span>
-                </th>
-                <th scope="col" className="px-2 py-5 align-bottom font-medium sm:px-6">By invitation</th>
-                <th scope="col" className="px-2 py-5 align-bottom font-medium sm:px-6">On your own computer</th>
-              </tr>
-            </thead>
-            <tbody>
-              {COMPARISON.map((row) => (
-                <tr key={row.feature} className="border-b border-stone-200 transition-colors last:border-b-0 hover:bg-white">
-                  <th scope="row" className="py-4 pr-2 pl-6 sm:pr-6 font-normal text-stone-900 md:px-8 lg:px-10">{row.feature}</th>
-                  <td className="px-2 py-4 text-stone-600 sm:px-6"><Cell value={row.invited} /></td>
-                  <td className="px-2 py-4 text-stone-600 sm:px-6"><Cell value={row.own} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Band>
-      <Spacer />
       <Band id="faq" label="Questions">
         <SectionTitle title="Questions" />
         <div className="grid gap-px bg-stone-200 lg:grid-cols-2 lg:items-start">
@@ -163,10 +109,10 @@ export default function PricingPage() {
         </div>
       </Band>
       <Spacer />
-      <NextStep title="Prefer to run it yourself? The code is public.">
-        <ButtonLink href="/source">Source code</ButtonLink>
-        <ButtonLink href={`${REPO_URL}/issues`} variant="secondary">
-          Ask a question
+      <NextStep title="Have another question? Write to us.">
+        <ButtonLink href={`mailto:${CONTACT_EMAIL}`}>Ask a question</ButtonLink>
+        <ButtonLink href="/docs" variant="secondary">
+          Read the docs
         </ButtonLink>
       </NextStep>
     </SitePage>

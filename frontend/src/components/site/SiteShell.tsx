@@ -5,8 +5,6 @@ import { Footer } from "@/components/landing/Footer";
 import { CornerDots } from "@/components/landing/Icons";
 import { ScrollHighlight } from "@/components/landing/ScrollHighlight";
 
-export const REPO_URL = "https://github.com/ashmitrana24/Aeqi-v1";
-
 const COLUMNS =
   "flex w-full gap-px bg-stone-200 md:grid md:grid-cols-[1fr_minmax(0,1152px)_1fr] xl:grid-cols-[1fr_minmax(0,1280px)_1fr]";
 
@@ -165,9 +163,9 @@ export function ButtonLink({
       </a>
     );
   }
-  if (href.startsWith("http")) {
+  if (href.startsWith("mailto:")) {
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+      <a href={href} className={className}>
         {children}
       </a>
     );

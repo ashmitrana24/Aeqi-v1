@@ -63,6 +63,8 @@ const nextConfig: NextConfig = {
         destination: "/app/documents/:id",
         permanent: true,
       },
+      // The page was online for a few hours on 2026-12-28.
+      { source: "/source", destination: "/about", permanent: false },
       {
         source: "/signup",
         destination: "/login?mode=signup",

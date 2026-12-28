@@ -15,7 +15,6 @@ import ChecksPage from "@/app/checks/page";
 import DocsPage from "@/app/docs/page";
 import PricingPage from "@/app/pricing/page";
 import SamplesPage from "@/app/samples/page";
-import SourcePage from "@/app/source/page";
 import { Navbar } from "@/components/landing/Navbar";
 import { formatDate, FLAGGED_BY_TYPE, POSTS } from "@/lib/constants/blog";
 import { CHECK_GROUPS } from "@/lib/constants/checks";
@@ -23,7 +22,6 @@ import { RESULT_SETS } from "@/lib/constants/more-benchmarks";
 import { SAMPLES } from "@/lib/constants/samples";
 import { SCORE_BANDS } from "@/lib/constants/score-bands";
 import { CONTACT_EMAIL, NAV_LINKS } from "@/lib/constants/site-nav";
-import { SOURCE_FOLDERS } from "@/lib/constants/source-folders";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
@@ -38,7 +36,6 @@ const PAGES: Record<string, React.ReactElement> = {
   "/docs": <DocsPage />,
   "/pricing": <PricingPage />,
   "/samples": <SamplesPage />,
-  "/source": <SourcePage />,
 };
 
 beforeAll(async () => {
@@ -70,7 +67,6 @@ describe("links between public pages", () => {
     }
     expect(links.length).toBeGreaterThan(100);
     const broken = links.filter(([from, href]) => {
-      if (/^https:\/\/github\.com\/ashmitrana24\/Aeqi-v1/.test(href)) return false;
       if (href === `mailto:${CONTACT_EMAIL}`) return false;
       if (href.startsWith("/samples/")) return !existsSync(path.join(ROOT, "frontend/public", href));
       const [target, hash] = href.split("#");
@@ -81,8 +77,15 @@ describe("links between public pages", () => {
     expect(broken).toEqual([]);
   });
 
-  it("links only to repository files that exist", () => {
-    for (const { path: folder } of SOURCE_FOLDERS) expect(existsSync(path.join(ROOT, folder)), folder).toBe(true);
+  it("does not send people to the code, which others may not use", () => {
+    for (const page of Object.values(PAGES)) {
+      const { container, unmount } = show(page);
+      expect(container.innerHTML).not.toMatch(/github\.com|git clone|open source|on your own computer/i);
+      unmount();
+    }
+  });
+
+  it("names results files that exist", () => {
     for (const { source } of RESULT_SETS) expect(existsSync(path.join(ROOT, "eval/results", source)), source).toBe(true);
   });
 });

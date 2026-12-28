@@ -1,7 +1,7 @@
 import React from "react";
 import { BenchmarkSection } from "@/components/landing/BenchmarkSection";
 import { MoreResults } from "@/components/site/MoreResults";
-import { Band, ButtonLink, NextStep, PageHero, REPO_URL, SectionTitle, SitePage, Spacer } from "@/components/site/SiteShell";
+import { Band, ButtonLink, NextStep, PageHero, SectionTitle, SitePage, Spacer } from "@/components/site/SiteShell";
 import { BENCHMARK_VIEWS } from "@/lib/constants/benchmarks";
 
 export const metadata = {
@@ -25,8 +25,8 @@ export default function BenchmarksPage() {
         actions={
           <>
             <ButtonLink href="#benchmarks">See the results</ButtonLink>
-            <ButtonLink href={`${REPO_URL}/blob/main/docs/evaluation.md`} variant="secondary">
-              Read the method
+            <ButtonLink href="#more-results" variant="secondary">
+              More results
             </ButtonLink>
           </>
         }
@@ -43,7 +43,7 @@ export default function BenchmarksPage() {
       <Spacer />
       <BenchmarkSection />
       <Spacer />
-      <Band label="More results">
+      <Band id="more-results" label="More results">
         <SectionTitle title="Terms, comparisons and labels">
           The checks above look for altered files and contradictions. These three measure the rest of Aeqi.
         </SectionTitle>

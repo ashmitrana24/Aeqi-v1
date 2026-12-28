@@ -30,9 +30,8 @@ Added 2026-12-28. `frontend/tests/site-pages.test.tsx` checks that every link wo
 | `/docs` | Limits of the low, medium and high bands | `config.py`, `risk/clause_risk.py`, `risk/aggregate.py` |
 | `/blog` | Results on 510 contracts; the first run of the outside-tools test (0 of 9 and 5 of 9) | `cuad_band_20261228.json`; the table in [evaluation.md](evaluation.md), which no test compares |
 | `/pricing` | Invitation only, no payment taken, no price set, a charge is planned | Owner decision. Change this page before any payment is asked for |
-| `/source` | The code is open source under AGPL-3.0 | `LICENSE` |
 
-Menu names changed because the old ones promised something that does not exist: "Agents" is now "Checks" (Aeqi has no agents), and "Templates" is "Samples".
+Menu names changed because the old ones promised something that does not exist: "Agents" is now "Checks" (Aeqi has no agents), and "Templates" is "Samples". "Open source" is gone: all rights are reserved ([LICENSE](../LICENSE)), so the site does not link to the code.
 
 ## Hidden until true
 

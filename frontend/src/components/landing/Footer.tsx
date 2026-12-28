@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/constants/site-nav";
-import { AeqiLogo, GithubIcon } from "./Icons";
+import { AeqiLogo } from "./Icons";
 // Hidden until Aeqi has its own accounts: import { XTwitterIcon, LinkedInIcon } from "./Icons";
 
 export function Footer() {
@@ -36,16 +36,7 @@ export function Footer() {
               </p>
 
               {/* Social Icons */}
-              <div className="mt-5 flex items-center gap-4 text-stone-400">
-                <a
-                  href="https://github.com/ashmitrana24/Aeqi-v1"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="GitHub"
-                  className="transition-colors hover:text-stone-900"
-                >
-                  <GithubIcon className="size-4" />
-                </a>
+              <div className="mt-5 hidden items-center gap-4 text-stone-400">
                 {
                 // HIDDEN until Aeqi has its own accounts. These went to the X and LinkedIn home pages.
                 // <a
@@ -149,14 +140,6 @@ export function Footer() {
                       className="transition-colors hover:text-stone-950"
                     >
                       Blog
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/source"
-                      className="transition-colors hover:text-stone-950"
-                    >
-                      Open source
                     </Link>
                   </li>
                   <li>

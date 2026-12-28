@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { STRONG_RESULT_PERCENT } from "@/lib/constants/benchmarks";
 import { RESULT_SETS } from "@/lib/constants/more-benchmarks";
 import { ResultBars } from "./ResultBars";
-import { FOCUS, Panel, REPO_URL } from "./SiteShell";
+import { FOCUS, Panel } from "./SiteShell";
 import { useTabKeys } from "./useTabKeys";
 
 export function MoreResults() {
@@ -49,25 +49,9 @@ export function MoreResults() {
             <h4 className="text-[13px] font-medium text-stone-900">Read this with care</h4>
             <p className="mt-1 text-[13px] leading-relaxed text-stone-700">{set.caution}</p>
           </div>
-          <dl className="mt-auto grid grid-cols-2 gap-px border border-stone-200 bg-stone-200 text-[13px]">
-            <div className="bg-stone-50 p-4">
-              <dt className="text-stone-500">Measured</dt>
-              <dd className="mt-0.5 text-stone-900">{set.measured}</dd>
-            </div>
-            <div className="min-w-0 bg-stone-50 p-4">
-              <dt className="text-stone-500">Results file</dt>
-              <dd className="mt-0.5 break-words">
-                <a
-                  href={`${REPO_URL}/blob/main/eval/results/${set.source}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`text-blue-03 underline underline-offset-2 hover:text-blue-04 ${FOCUS}`}
-                >
-                  {set.source}
-                </a>
-              </dd>
-            </div>
-          </dl>
+          <p className="mt-auto border-t border-stone-200 pt-4 text-[13px] text-stone-500">
+            Measured <span className="text-stone-900">{set.measured}</span>
+          </p>
         </Panel>
       </div>
 

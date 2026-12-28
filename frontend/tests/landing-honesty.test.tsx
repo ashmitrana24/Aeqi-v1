@@ -15,7 +15,6 @@ import ChecksPage from "@/app/checks/page";
 import DocsPage from "@/app/docs/page";
 import PricingPage from "@/app/pricing/page";
 import SamplesPage from "@/app/samples/page";
-import SourcePage from "@/app/source/page";
 import { POSTS } from "@/lib/constants/blog";
 
 /** Claims that are not true of the product today. Remove one only when it becomes true. */
@@ -47,7 +46,6 @@ const PAGES: [string, React.ReactElement][] = [
   ["docs", <DocsPage key="d" />],
   ["pricing", <PricingPage key="pr" />],
   ["samples", <SamplesPage key="s" />],
-  ["source", <SourcePage key="so" />],
 ];
 
 function expectHonest(text: string) {

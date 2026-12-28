@@ -89,8 +89,8 @@ export default function AboutPage() {
       <Spacer />
       <NextStep title="Read how well it works, and where it does not.">
         <ButtonLink href="/benchmarks">Benchmarks</ButtonLink>
-        <ButtonLink href="/source" variant="secondary">
-          Source code
+        <ButtonLink href="/docs" variant="secondary">
+          Read the docs
         </ButtonLink>
       </NextStep>
     </SitePage>

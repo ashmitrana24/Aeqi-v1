@@ -2,7 +2,8 @@ import React from "react";
 import Link from "next/link";
 import { DocsNav } from "@/components/site/DocsNav";
 import { ScoreScale } from "@/components/site/ScoreScale";
-import { Band, ButtonLink, FOCUS, NextStep, PageHero, Panel, REPO_URL, SitePage, Spacer } from "@/components/site/SiteShell";
+import { Band, ButtonLink, FOCUS, NextStep, PageHero, Panel, SitePage, Spacer } from "@/components/site/SiteShell";
+import { CONTACT_EMAIL } from "@/lib/constants/site-nav";
 import { SCORE_BANDS } from "@/lib/constants/score-bands";
 
 export const metadata = {
@@ -12,11 +13,7 @@ export const metadata = {
 
 function A({ href, children }: { href: string; children: React.ReactNode }) {
   const className = `text-blue-03 underline underline-offset-4 hover:text-blue-04 ${FOCUS}`;
-  return href.startsWith("http") ? (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
-      {children}
-    </a>
-  ) : (
+  return (
     <Link href={href} className={className}>
       {children}
     </Link>
@@ -155,15 +152,6 @@ const SECTIONS: { id: string; title: string; body: React.ReactNode }[] = [
       </>
     ),
   },
-  {
-    id: "self-host",
-    title: "Run it yourself",
-    body: (
-      <p>
-        You can run the whole app on your own computer with Docker. Follow the <A href={`${REPO_URL}#quick-start`}>setup guide</A> on GitHub.
-      </p>
-    ),
-  },
 ];
 
 export default function DocsPage() {
@@ -203,8 +191,8 @@ export default function DocsPage() {
         </div>
       </Band>
       <Spacer />
-      <NextStep title="Something missing or unclear? Tell us on GitHub.">
-        <ButtonLink href={`${REPO_URL}/issues`}>Open an issue</ButtonLink>
+      <NextStep title="Something missing or unclear? Tell us.">
+        <ButtonLink href={`mailto:${CONTACT_EMAIL}`}>Write to us</ButtonLink>
         <ButtonLink href="/checks" variant="secondary">
           All checks
         </ButtonLink>

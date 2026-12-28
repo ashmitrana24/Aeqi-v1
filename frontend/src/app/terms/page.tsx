@@ -54,6 +54,10 @@ export default function TermsPage() {
                 By using Aeqi, you acknowledge that you are using an academic demonstration tool. You agree
                 not to upload sensitive confidential documents that you do not own or lack permission to analyze.
               </p>
+              <p className="mt-2">
+                Aeqi and its code belong to its owner, and all rights are reserved. You may not copy, resell or
+                offer Aeqi to others as your own service without written permission.
+              </p>
             </section>
 
             <section>
