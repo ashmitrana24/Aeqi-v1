@@ -4,7 +4,14 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api", () => ({ api: { getMe: vi.fn().mockRejectedValue(new Error("no api")) } }));
 
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 import Home from "@/app/page";
+import LoginPage from "@/app/login/page";
 import PrivacyPage from "@/app/privacy/page";
 import TermsPage from "@/app/terms/page";
 import AboutPage from "@/app/about/page";
@@ -37,6 +44,7 @@ function html(ui: React.ReactNode) {
 
 const PAGES: [string, React.ReactElement][] = [
   ["home", <Home key="h" />],
+  ["login", <LoginPage key="l" />],
   ["privacy", <PrivacyPage key="p" />],
   ["terms", <TermsPage key="t" />],
   ["about", <AboutPage key="a" />],

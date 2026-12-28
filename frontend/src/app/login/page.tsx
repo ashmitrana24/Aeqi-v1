@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
-import Image from "next/image";
+// For the hidden "Trusted by" row: import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,14 +11,15 @@ import { HeroIsometricDrawing } from "@/components/landing/HeroIsometricDrawing"
 import { api, ApiError } from "@/lib/api";
 import { isValidNextPath, sanitizeNextPath, getPasswordReasonMessage } from "@/lib/utils";
 
-const TRUSTED_COMPANIES = [
-  { name: "C.H. ROBINSON", logo: "/images/companies/ch-robinson.svg", height: 26 },
-  { name: "AMGEN", logo: "/images/companies/amgen.svg", height: 20 },
-  { name: "First American", logo: "/images/companies/first-american-new.png", height: 22 },
-  { name: "Valon", logo: "/images/companies/valon.png", height: 22 },
-  { name: "flatiron", logo: "/images/companies/flatiron.png", height: 22 },
-  { name: "checkr", logo: "/images/companies/checkr.svg", height: 20 },
-];
+// HIDDEN with the "Trusted by" row below.
+// const TRUSTED_COMPANIES = [
+//   { name: "C.H. ROBINSON", logo: "/images/companies/ch-robinson.svg", height: 26 },
+//   { name: "AMGEN", logo: "/images/companies/amgen.svg", height: 20 },
+//   { name: "First American", logo: "/images/companies/first-american-new.png", height: 22 },
+//   { name: "Valon", logo: "/images/companies/valon.png", height: 22 },
+//   { name: "flatiron", logo: "/images/companies/flatiron.png", height: 22 },
+//   { name: "checkr", logo: "/images/companies/checkr.svg", height: 20 },
+// ];
 
 function AuthForm() {
   const router = useRouter();
@@ -581,28 +582,31 @@ function AuthForm() {
           </div>
         </div>
 
-        {/* Bottom: Trusted By Teams At with Partner Logos */}
-        <div className="relative z-10 border-t border-blue-200/60 bg-white/60 backdrop-blur-md px-6 py-3.5 sm:px-8 shrink-0">
-          <h2 className="font-mono text-[10.5px] uppercase tracking-[1.4px] text-stone-600 font-semibold text-center mb-2.5">
-            Trusted by teams at
-          </h2>
-          <div className="grid grid-cols-6 items-center justify-items-center gap-3 sm:gap-6 w-full max-w-[620px] mx-auto opacity-85 hover:opacity-100 transition-opacity">
-            {TRUSTED_COMPANIES.map((company) => (
-              <div
-                key={company.name}
-                className="relative flex items-center justify-center grayscale hover:grayscale-0 transition-all duration-200 hover:scale-105 w-full h-8"
-              >
-                <Image
-                  src={company.logo}
-                  alt={company.name}
-                  width={90}
-                  height={company.height}
-                  className="max-h-4.5 sm:max-h-5 max-w-full w-auto object-contain"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
+        {
+        // HIDDEN: bring back when Aeqi has real customers whose logos it may show.
+        // {/* Bottom: Trusted By Teams At with Partner Logos */}
+        // <div className="relative z-10 border-t border-blue-200/60 bg-white/60 backdrop-blur-md px-6 py-3.5 sm:px-8 shrink-0">
+        //   <h2 className="font-mono text-[10.5px] uppercase tracking-[1.4px] text-stone-600 font-semibold text-center mb-2.5">
+        //     Trusted by teams at
+        //   </h2>
+        //   <div className="grid grid-cols-6 items-center justify-items-center gap-3 sm:gap-6 w-full max-w-[620px] mx-auto opacity-85 hover:opacity-100 transition-opacity">
+        //     {TRUSTED_COMPANIES.map((company) => (
+        //       <div
+        //         key={company.name}
+        //         className="relative flex items-center justify-center grayscale hover:grayscale-0 transition-all duration-200 hover:scale-105 w-full h-8"
+        //       >
+        //         <Image
+        //           src={company.logo}
+        //           alt={company.name}
+        //           width={90}
+        //           height={company.height}
+        //           className="max-h-4.5 sm:max-h-5 max-w-full w-auto object-contain"
+        //         />
+        //       </div>
+        //     ))}
+        //   </div>
+        // </div>
+        }
       </div>
     </div>
   );

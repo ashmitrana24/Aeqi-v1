@@ -39,7 +39,7 @@ Commented out, not deleted. Search for `HIDDEN` in `frontend/src`.
 
 | Section | Bring it back when |
 | :--- | :--- |
-| Customer logos ("Trusted by") and the "Customers" menu links | Real customers agree to be shown |
+| Customer logos ("Trusted by", on the landing and login pages) and the "Customers" menu links | Real customers agree to be shown |
 | Customer stories | There is real feedback. The quotes in the component are placeholders |
 | X and LinkedIn icons in the footer | Aeqi has its own accounts. They used to open the home pages of X and LinkedIn |
 | SOC 2, HIPAA and GDPR seals | Aeqi holds the certification |
