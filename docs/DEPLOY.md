@@ -30,7 +30,30 @@ bash scripts/server_init.sh <api-domain> <website-url>   # creates .env with ran
 sudo docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
 
-Fill in `ADMIN_EMAILS` and the `SMTP_` values in `.env` on the server (see `docs/EMAIL.md`), then run the last command again.
+Then set up email from your own computer. This asks for the addresses and the Gmail App Password, and sends a test email:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup_email.ps1
+```
+
+Turn on the nightly backup:
+
+```bash
+sudo bash scripts/server_backup.sh install
+```
+
+### Who can reach the API
+
+Only `/healthz` is public. Everything else answers on `https://<api-domain>/<PROXY_SECRET>/`, which only Vercel knows. Vercel tells the server each visitor's real address, so rate limits apply per visitor. Treat the full address as a secret.
+
+### Backups
+
+`scripts/server_backup.sh` saves the database and uploaded files to `/var/backups/aeqi` every night and keeps seven copies. They are on the same server, so they do not help if the server itself is lost. To check one, restore it into a separate database:
+
+```bash
+sudo docker exec clauseguard-postgres createdb -U clauseguard restore_test
+sudo cat /var/backups/aeqi/<date>/database.dump | sudo docker exec -i clauseguard-postgres pg_restore -U clauseguard -d restore_test --exit-on-error
+```
 
 ### Update
 
@@ -45,8 +68,7 @@ Never run the base `docker-compose.yml` alone on a server: it publishes the data
 ## Opening the app (later)
 
 1. Finish the account and payment check in the API, or keep signup invite-only.
-2. Set up real email on the server. In `console` mode nobody receives a verification link.
-3. Set up database and file backups that are stored away from the server.
-4. Make rate limits see each visitor's own address. Requests that come through Vercel currently all carry Vercel's address, so visitors would share one limit.
-5. In Vercel, set `INTERNAL_API_URL` to the server address and redeploy. The app opens.
-6. Before inviting anyone, test a 25 MB upload through Vercel.
+2. Copy the backups to a place away from the server.
+3. In Vercel, set `INTERNAL_API_URL` for Production to `https://<api-domain>/<PROXY_SECRET>`, stored as a secret, and redeploy. The app opens.
+
+Checked through a private Vercel preview on 2026-12-28: a 25 MB upload is accepted, and the server sees each visitor's own address even when the visitor sends fake address headers.
