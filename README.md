@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://aeqi-v1.vercel.app"><strong>aeqi-v1.vercel.app</strong></a><br>
-  The website is live. The app itself is not open to the public yet; you can <a href="#quick-start">run it yourself</a>.
+  The website is live. The app is open by invitation only; you can also <a href="#quick-start">run it yourself</a>.
 </p>
 
 <p align="center">

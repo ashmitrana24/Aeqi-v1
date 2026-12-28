@@ -1,6 +1,6 @@
 # Deploying Aeqi
 
-## The website on Vercel (no app yet)
+## The website on Vercel
 
 Live at https://aeqi-v1.vercel.app. Share this address: the longer `*-projects.vercel.app` ones ask visitors for a Vercel login.
 
@@ -8,7 +8,7 @@ Vercel hosts the web pages only. The API, worker, database, queue and Word conve
 
 1. In Vercel, choose **Add New, Project** and import the `Aeqi-v1` GitHub repository.
 2. Set **Root Directory** to `frontend`. Vercel detects Next.js by itself.
-3. Add no environment variables and no secrets. Click **Deploy**.
+3. Click **Deploy**. Without `INTERNAL_API_URL` only the public pages open; see [Opening the app](#opening-the-app).
 
 Every later push to `main` deploys automatically.
 
@@ -65,10 +65,16 @@ cd ~/aeqi && git pull && sudo docker compose -f docker-compose.yml -f docker-com
 
 Never run the base `docker-compose.yml` alone on a server: it publishes the database with a known password.
 
-## Opening the app (later)
+## Opening the app
 
-1. Finish the account and payment check in the API, or keep signup invite-only.
-2. Copy the backups to a place away from the server.
-3. In Vercel, set `INTERNAL_API_URL` for Production to `https://<api-domain>/<PROXY_SECRET>`, stored as a secret, and redeploy. The app opens.
+The app has been open to invited people since 2026-12-28. Signup needs an invite code, which an admin creates at `/app/admin`.
+
+- **Open:** in Vercel, set `INTERNAL_API_URL` for Production to `https://<api-domain>/<PROXY_SECRET>`, stored as a secret, and redeploy. Do not set it for Preview: test builds would then use the live server.
+- **Close:** delete that setting and redeploy. Visitors see `/opening-soon` again.
+
+Still to do before real client contracts or open signup:
+
+1. Copy the backups to a place away from the server.
+2. Build the account and payment check in the API.
 
 Checked through a private Vercel preview on 2026-12-28: a 25 MB upload is accepted, and the server sees each visitor's own address even when the visitor sends fake address headers.
