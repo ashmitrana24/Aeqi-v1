@@ -6,6 +6,34 @@ They are not re-run on every change. Metric definitions live in [eval-definition
 
 The final real-contract evaluation (`eval/eval_real.py`) has not been run yet; see the roadmap in the README.
 
+## Website figures (2026-12-28, `e4336ab`)
+
+The benchmark section on the landing page shows only these three runs. All ran locally on a clean tree with no errors and no LLM. `frontend/tests/benchmarks.test.tsx` fails if the page and the files differ.
+
+| Run | Script | Results file |
+| :--- | :--- | :--- |
+| Planted changes, 474 generated PDFs | `eval/integrity_calibration.py --report-test` | `eval/results/integrity_calibration_20261228.json` |
+| 11 real contracts altered with outside tools | `eval/independent_tamper_eval.py` | `eval/results/independent_tamper_20261228.json` |
+| All 510 CUAD contracts, not altered | `eval/cuad_band_eval.py` | `eval/results/cuad_band_20261228.json` |
+
+**Planted changes: 227 of 274.** Counted only when the expected finding was raised and scored, on both splits together: amounts 33/33, dates 34/34, cross-references 32/32, later edits 35/35, hidden text 41/41, party swaps 39/47, deleted clauses 13/52. The counts match the run of 2026-12-24. The set also holds inserted clauses (42) and amounts changed in both words and figures (35), which these checks are not built to find.
+
+**Real contracts altered: 94 of 99.** The counts match the run of 2026-12-25. The misses are invisible text (7/11) and clipped text (10/11).
+
+**Unaltered contracts flagged for review (medium or high band)**
+
+| Set | Flagged | 95% CI |
+| :--- | :--- | :--- |
+| Generated PDFs | 0 / 120 | 0% to 3.1% |
+| PDFs with CUAD wording | 3 / 30 | 3.5% to 25.6% |
+| Real PDFs, any scored finding (R03, a real edit) | 1 / 11 | 1.6% to 37.7% |
+| All CUAD contracts | 62 / 510 (59 medium, 3 high) | 9.6% to 15.3% |
+
+- CUAD is plain text, so only the consistency checks ran on it, not the PDF checks.
+- Some of the 62 are genuine drafting mistakes, such as "thirty (45) days" and "thirty (60) days'". They were not all read, so the share of wrong flags is not known.
+- Parts of CUAD were used to develop the rules, so this is not an unseen set.
+- This replaces the figure "83 of 100 unseen CUAD contracts scored low" (below), which has no script or results file and cannot be reproduced.
+
 ## Results by module
 
 ### [Module 1: Synthetic Dataset & Forgery Generator (`datagen/`)](../datagen/README.md)
@@ -243,7 +271,7 @@ Evaluated across `data/generated_seed4242` (474 contracts) and `data/generated` 
 | **Clean Synthetic** (`data/generated`) | 78 | 78 (**100.0%**) | 0 (0.0%) | 0 (0.0%) | $\ge 98\%$ Low | **MET** |
 | **Clean CUAD-Derived** (`seed4242`) | 30 | 26 (**86.7%**) | 4 (**13.3%**) | 0 (0.0%) | $\le 15\%$ Med/High | **MET** |
 | **Clean CUAD-Derived** (`data/generated`) | 22 | 20 (**90.9%**) | 2 (**9.1%**) | 0 (0.0%) | $\le 15\%$ Med/High | **MET** |
-| **Unseen CUAD Contracts** (100 Sample) | 100 | 83 (**83.0%**) | 17 (**17.0%**) | 0 (0.0%) | Diagnostic Review | **~10% FA / ~7% True Defect** |
+| **Unseen CUAD Contracts** (100 Sample) | 100 | 83 (**83.0%**) | 17 (**17.0%**) | 0 (0.0%) | Diagnostic Review | Not reproducible; replaced by [the 510-contract run](#website-figures-2026-12-28-e4336ab) |
 | `tamper_xref_break` | 32 | 0 (0.0%) | 29 (90.6%) | 3 (9.4%) | $\ge 90\%$ Med/High | **MET** (100.0%) |
 | `tamper_amount_figure_only` | 33 | 0 (0.0%) | 5 (15.2%) | 28 (84.8%) | $\ge 90\%$ Med/High | **MET** (100.0%) |
 | `tamper_date_shift` | 34 | 0 (0.0%) | 32 (94.1%) | 2 (5.9%) | $\ge 90\%$ Med/High | **MET** (100.0%) |

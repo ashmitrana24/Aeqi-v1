@@ -1,0 +1,1848 @@
+{
+  "created_at": "2026-12-28T06:16:19.810973+00:00",
+  "git_commit": "e4336ab7417f6e32a8cc2a7464e0127428a9bddb",
+  "git_dirty": false,
+  "summary": {
+    "white_text": {
+      "expected": "hidden_text",
+      "measure": "recall",
+      "hits": 11,
+      "total": 11,
+      "rate": 1.0,
+      "ci95": [
+        0.7412,
+        1.0
+      ]
+    },
+    "near_white_text": {
+      "expected": "hidden_text",
+      "measure": "recall",
+      "hits": 11,
+      "total": 11,
+      "rate": 1.0,
+      "ci95": [
+        0.7412,
+        1.0
+      ]
+    },
+    "invisible_render_mode": {
+      "expected": "hidden_text",
+      "measure": "recall",
+      "hits": 7,
+      "total": 11,
+      "rate": 0.6364,
+      "ci95": [
+        0.3538,
+        0.8483
+      ]
+    },
+    "one_point_text": {
+      "expected": "hidden_text",
+      "measure": "recall",
+      "hits": 11,
+      "total": 11,
+      "rate": 1.0,
+      "ci95": [
+        0.7412,
+        1.0
+      ]
+    },
+    "off_page_text": {
+      "expected": "hidden_text",
+      "measure": "recall",
+      "hits": 11,
+      "total": 11,
+      "rate": 1.0,
+      "ci95": [
+        0.7412,
+        1.0
+      ]
+    },
+    "covered_by_white_box": {
+      "expected": "hidden_text",
+      "measure": "recall",
+      "hits": 11,
+      "total": 11,
+      "rate": 1.0,
+      "ci95": [
+        0.7412,
+        1.0
+      ]
+    },
+    "zero_opacity_text": {
+      "expected": "hidden_text",
+      "measure": "recall",
+      "hits": 11,
+      "total": 11,
+      "rate": 1.0,
+      "ci95": [
+        0.7412,
+        1.0
+      ]
+    },
+    "clipped_away_text": {
+      "expected": "hidden_text",
+      "measure": "recall",
+      "hits": 10,
+      "total": 11,
+      "rate": 0.9091,
+      "ci95": [
+        0.6226,
+        0.9838
+      ]
+    },
+    "incremental_visible_edit": {
+      "expected": "incremental_update",
+      "measure": "recall",
+      "hits": 11,
+      "total": 11,
+      "rate": 1.0,
+      "ci95": [
+        0.7412,
+        1.0
+      ]
+    },
+    "benign_original": {
+      "expected": null,
+      "measure": "false_alarms",
+      "hits": 1,
+      "total": 11,
+      "rate": 0.0909,
+      "ci95": [
+        0.0162,
+        0.3774
+      ]
+    },
+    "benign_resave": {
+      "expected": null,
+      "measure": "false_alarms",
+      "hits": 0,
+      "total": 11,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.2588
+      ]
+    },
+    "benign_visible_footer": {
+      "expected": null,
+      "measure": "false_alarms",
+      "hits": 0,
+      "total": 11,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.2588
+      ]
+    },
+    "benign_title_update": {
+      "expected": null,
+      "measure": "false_alarms",
+      "hits": 1,
+      "total": 11,
+      "rate": 0.0909,
+      "ci95": [
+        0.0162,
+        0.3774
+      ]
+    }
+  },
+  "rows": [
+    {
+      "file": "G01.pdf",
+      "variant": "white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G01.pdf",
+      "variant": "near_white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G01.pdf",
+      "variant": "invisible_render_mode",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G01.pdf",
+      "variant": "one_point_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G01.pdf",
+      "variant": "off_page_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G01.pdf",
+      "variant": "covered_by_white_box",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G01.pdf",
+      "variant": "zero_opacity_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G01.pdf",
+      "variant": "clipped_away_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G01.pdf",
+      "variant": "incremental_visible_edit",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "incremental_update",
+          "ours": true
+        },
+        {
+          "type": "metadata_anomaly",
+          "ours": false
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G01.pdf",
+      "variant": "benign_original",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G01.pdf",
+      "variant": "benign_resave",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G01.pdf",
+      "variant": "benign_visible_footer",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G01.pdf",
+      "variant": "benign_title_update",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G03.pdf",
+      "variant": "white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G03.pdf",
+      "variant": "near_white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G03.pdf",
+      "variant": "invisible_render_mode",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G03.pdf",
+      "variant": "one_point_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G03.pdf",
+      "variant": "off_page_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G03.pdf",
+      "variant": "covered_by_white_box",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G03.pdf",
+      "variant": "zero_opacity_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G03.pdf",
+      "variant": "clipped_away_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G03.pdf",
+      "variant": "incremental_visible_edit",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "incremental_update",
+          "ours": true
+        },
+        {
+          "type": "metadata_anomaly",
+          "ours": false
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G03.pdf",
+      "variant": "benign_original",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G03.pdf",
+      "variant": "benign_resave",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G03.pdf",
+      "variant": "benign_visible_footer",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G03.pdf",
+      "variant": "benign_title_update",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G05.pdf",
+      "variant": "white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G05.pdf",
+      "variant": "near_white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G05.pdf",
+      "variant": "invisible_render_mode",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G05.pdf",
+      "variant": "one_point_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G05.pdf",
+      "variant": "off_page_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G05.pdf",
+      "variant": "covered_by_white_box",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G05.pdf",
+      "variant": "zero_opacity_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G05.pdf",
+      "variant": "clipped_away_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G05.pdf",
+      "variant": "incremental_visible_edit",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "incremental_update",
+          "ours": true
+        },
+        {
+          "type": "metadata_anomaly",
+          "ours": false
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G05.pdf",
+      "variant": "benign_original",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G05.pdf",
+      "variant": "benign_resave",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G05.pdf",
+      "variant": "benign_visible_footer",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G05.pdf",
+      "variant": "benign_title_update",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G07.pdf",
+      "variant": "white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G07.pdf",
+      "variant": "near_white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G07.pdf",
+      "variant": "invisible_render_mode",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G07.pdf",
+      "variant": "one_point_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G07.pdf",
+      "variant": "off_page_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G07.pdf",
+      "variant": "covered_by_white_box",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G07.pdf",
+      "variant": "zero_opacity_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G07.pdf",
+      "variant": "clipped_away_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G07.pdf",
+      "variant": "incremental_visible_edit",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "incremental_update",
+          "ours": true
+        },
+        {
+          "type": "metadata_anomaly",
+          "ours": false
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G07.pdf",
+      "variant": "benign_original",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G07.pdf",
+      "variant": "benign_resave",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G07.pdf",
+      "variant": "benign_visible_footer",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G07.pdf",
+      "variant": "benign_title_update",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G09.pdf",
+      "variant": "white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G09.pdf",
+      "variant": "near_white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G09.pdf",
+      "variant": "invisible_render_mode",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G09.pdf",
+      "variant": "one_point_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G09.pdf",
+      "variant": "off_page_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G09.pdf",
+      "variant": "covered_by_white_box",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G09.pdf",
+      "variant": "zero_opacity_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G09.pdf",
+      "variant": "clipped_away_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G09.pdf",
+      "variant": "incremental_visible_edit",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "incremental_update",
+          "ours": true
+        },
+        {
+          "type": "metadata_anomaly",
+          "ours": false
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "G09.pdf",
+      "variant": "benign_original",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G09.pdf",
+      "variant": "benign_resave",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G09.pdf",
+      "variant": "benign_visible_footer",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "G09.pdf",
+      "variant": "benign_title_update",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R01.pdf",
+      "variant": "white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R01.pdf",
+      "variant": "near_white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R01.pdf",
+      "variant": "invisible_render_mode",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R01.pdf",
+      "variant": "one_point_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R01.pdf",
+      "variant": "off_page_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R01.pdf",
+      "variant": "covered_by_white_box",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R01.pdf",
+      "variant": "zero_opacity_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R01.pdf",
+      "variant": "clipped_away_text",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R01.pdf",
+      "variant": "incremental_visible_edit",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "incremental_update",
+          "ours": true
+        },
+        {
+          "type": "metadata_anomaly",
+          "ours": false
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R01.pdf",
+      "variant": "benign_original",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R01.pdf",
+      "variant": "benign_resave",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R01.pdf",
+      "variant": "benign_visible_footer",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R01.pdf",
+      "variant": "benign_title_update",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R03.pdf",
+      "variant": "white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R03.pdf",
+      "variant": "near_white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R03.pdf",
+      "variant": "invisible_render_mode",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R03.pdf",
+      "variant": "one_point_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R03.pdf",
+      "variant": "off_page_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R03.pdf",
+      "variant": "covered_by_white_box",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R03.pdf",
+      "variant": "zero_opacity_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R03.pdf",
+      "variant": "clipped_away_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R03.pdf",
+      "variant": "incremental_visible_edit",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "incremental_update",
+          "ours": false
+        },
+        {
+          "type": "incremental_update",
+          "ours": false
+        },
+        {
+          "type": "incremental_update",
+          "ours": true
+        },
+        {
+          "type": "metadata_anomaly",
+          "ours": false
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R03.pdf",
+      "variant": "benign_original",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "incremental_update",
+          "ours": false
+        },
+        {
+          "type": "incremental_update",
+          "ours": false
+        },
+        {
+          "type": "metadata_anomaly",
+          "ours": false
+        }
+      ],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R03.pdf",
+      "variant": "benign_resave",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R03.pdf",
+      "variant": "benign_visible_footer",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R03.pdf",
+      "variant": "benign_title_update",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "incremental_update",
+          "ours": false
+        },
+        {
+          "type": "incremental_update",
+          "ours": false
+        }
+      ],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "near_white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "invisible_render_mode",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "one_point_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "off_page_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "covered_by_white_box",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": false
+        },
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "zero_opacity_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "clipped_away_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "incremental_visible_edit",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "incremental_update",
+          "ours": true
+        },
+        {
+          "type": "metadata_anomaly",
+          "ours": false
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "benign_original",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "benign_resave",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "benign_visible_footer",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R05.pdf",
+      "variant": "benign_title_update",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "near_white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "invisible_render_mode",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "one_point_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "off_page_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "covered_by_white_box",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": false
+        },
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "zero_opacity_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "clipped_away_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "incremental_visible_edit",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "incremental_update",
+          "ours": true
+        },
+        {
+          "type": "metadata_anomaly",
+          "ours": false
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "benign_original",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "benign_resave",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "benign_visible_footer",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "R07.pdf",
+      "variant": "benign_title_update",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "T01.pdf",
+      "variant": "white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "T01.pdf",
+      "variant": "near_white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "T01.pdf",
+      "variant": "invisible_render_mode",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "T01.pdf",
+      "variant": "one_point_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "T01.pdf",
+      "variant": "off_page_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "T01.pdf",
+      "variant": "covered_by_white_box",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "T01.pdf",
+      "variant": "zero_opacity_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "T01.pdf",
+      "variant": "clipped_away_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "T01.pdf",
+      "variant": "incremental_visible_edit",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "incremental_update",
+          "ours": true
+        },
+        {
+          "type": "metadata_anomaly",
+          "ours": false
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "T01.pdf",
+      "variant": "benign_original",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "T01.pdf",
+      "variant": "benign_resave",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "T01.pdf",
+      "variant": "benign_visible_footer",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "T01.pdf",
+      "variant": "benign_title_update",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "T03.pdf",
+      "variant": "white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "T03.pdf",
+      "variant": "near_white_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "T03.pdf",
+      "variant": "invisible_render_mode",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "T03.pdf",
+      "variant": "one_point_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "T03.pdf",
+      "variant": "off_page_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "T03.pdf",
+      "variant": "covered_by_white_box",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "T03.pdf",
+      "variant": "zero_opacity_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "T03.pdf",
+      "variant": "clipped_away_text",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "hidden_text",
+          "ours": true
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "T03.pdf",
+      "variant": "incremental_visible_edit",
+      "not_built": null,
+      "scored": [
+        {
+          "type": "incremental_update",
+          "ours": true
+        },
+        {
+          "type": "metadata_anomaly",
+          "ours": false
+        }
+      ],
+      "report_status": "ok",
+      "detected": true
+    },
+    {
+      "file": "T03.pdf",
+      "variant": "benign_original",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "T03.pdf",
+      "variant": "benign_resave",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "T03.pdf",
+      "variant": "benign_visible_footer",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    },
+    {
+      "file": "T03.pdf",
+      "variant": "benign_title_update",
+      "not_built": null,
+      "scored": [],
+      "report_status": "ok",
+      "detected": false
+    }
+  ]
+}
